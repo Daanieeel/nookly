@@ -254,6 +254,20 @@ async function accessToken(api: ApiClient): Promise<string> {
   return token;
 }
 
+describe("the iPhone app", () => {
+  it("is named by the server, so iOS can offer its saved sign in and codes", async () => {
+    server = await startServer();
+    const answer = await fetch(`${server.baseUrl}/.well-known/apple-app-site-association`, {
+      redirect: "manual",
+    });
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("content-type")).toStartWith("application/json");
+    expect(await answer.json()).toEqual({
+      webcredentials: { apps: ["KZ4H5SVM83.app.nookly.mobile"] },
+    });
+  });
+});
+
 describe("browsers", () => {
   it("only lets the desktop app's origins in", async () => {
     server = await startServer();

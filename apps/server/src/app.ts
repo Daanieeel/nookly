@@ -58,6 +58,10 @@ export interface AppDeps {
   storage?: BlobStore | null;
 }
 
+/// The iPhone app (team id, then bundle id) that shares saved sign ins with this domain.
+/// nookly.work serves the same (apps/web/public/.well-known).
+const APP_SITE_ASSOCIATION = { webcredentials: { apps: ["KZ4H5SVM83.app.nookly.mobile"] } };
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /// How long a fresh WebSocket has to sign in before it is closed.
@@ -323,6 +327,10 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
       },
       { detail: { summary: "Health check", tags: ["Server"] } },
     )
+    // Apple reads this to tie the iPhone app to this server's saved sign ins and codes.
+    .get("/.well-known/apple-app-site-association", () => Response.json(APP_SITE_ASSOCIATION), {
+      detail: { hide: true },
+    })
     // Pages the links in emails open, and the logo they and the emails show.
     .get(
       "/logo.png",

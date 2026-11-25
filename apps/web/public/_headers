@@ -4,6 +4,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
 
+# Apple reads this to tie the iPhone app to the site's saved sign ins; it has no extension.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
 # Next names the social images without an extension.
 /opengraph-image-*
   Content-Type: image/png
