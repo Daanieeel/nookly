@@ -28,6 +28,7 @@ allow = [
   "MPL-2.0",
   "NCSA",
   "Unicode-3.0",
+  "Unicode-DFS-2016",
   "Unlicense",
   "Zlib",
   "bzip2-1.0.6",

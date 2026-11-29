@@ -33,6 +33,8 @@ export const keys = {
   recipeTags: ["local", "recipe-tags"] as const,
   files: (spaceId: string | null) => ["local", "files", spaceId] as const,
   file: (id: string) => ["local", "file", id] as const,
+  fileTextStates: ["local", "file-text-states"] as const,
+  filesContaining: (query: string) => ["local", "files-containing", query] as const,
   fileWithOrigin: (origin: string) => ["local", "file-origin", origin] as const,
   subtasks: (id: string) => ["local", "subtasks", id] as const,
   progress: (id: string) => ["local", "subtask-progress", id] as const,

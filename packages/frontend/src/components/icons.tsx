@@ -94,6 +94,7 @@ import {
   CopyPlusIcon,
   DashboardIcon,
   DatabaseIcon,
+  DesktopAlertIcon,
   DesktopIcon,
   DevicesIcon,
   DotsIcon,
@@ -174,6 +175,7 @@ import {
   ListNumbersIcon,
   LoaderIcon,
   LockIcon,
+  LockOpenIcon,
   LogoutIcon,
   MailAlertIcon,
   MailIcon,
@@ -429,6 +431,7 @@ export const IconCpu = /* @__PURE__ */ icon(ChipIcon);
 export const IconCut = /* @__PURE__ */ icon(ScissorsIcon);
 export const IconDatabase = /* @__PURE__ */ icon(DatabaseIcon);
 export const IconDeviceDesktop = /* @__PURE__ */ icon(DesktopIcon);
+export const IconDeviceDesktopExclamation = /* @__PURE__ */ icon(DesktopAlertIcon);
 export const IconDeviceFloppy = /* @__PURE__ */ icon(FloppyIcon);
 export const IconDeviceLaptop = /* @__PURE__ */ icon(LaptopIcon);
 export const IconDeviceLaptopOff = /* @__PURE__ */ icon(LaptopOffIcon);
@@ -513,6 +516,7 @@ export const IconListDetails = /* @__PURE__ */ icon(ListDetailsIcon);
 export const IconListNumbers = /* @__PURE__ */ icon(ListNumbersIcon);
 export const IconLoader2 = /* @__PURE__ */ icon(LoaderIcon);
 export const IconLock = /* @__PURE__ */ icon(LockIcon);
+export const IconLockOpen = /* @__PURE__ */ icon(LockOpenIcon);
 export const IconLogout = /* @__PURE__ */ icon(LogoutIcon);
 export const IconMail = /* @__PURE__ */ icon(MailIcon);
 export const IconMailExclamation = /* @__PURE__ */ icon(MailAlertIcon);

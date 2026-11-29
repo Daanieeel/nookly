@@ -1,4 +1,8 @@
 {
+  "deviceTables": [
+    "CREATE TABLE file_reads (\n            entity_id TEXT PRIMARY KEY,\n            path TEXT NOT NULL,\n            source_blob TEXT,\n            state TEXT NOT NULL,\n            reason TEXT,\n            attempts INTEGER NOT NULL DEFAULT 0,\n            engine_version INTEGER NOT NULL DEFAULT 0,\n            forced INTEGER NOT NULL DEFAULT 0,\n            updated_at TEXT NOT NULL\n        )",
+    "CREATE TABLE file_search (\n            entity_id TEXT PRIMARY KEY,\n            source TEXT NOT NULL,\n            content TEXT NOT NULL\n        )"
+  ],
   "entityTypes": [
     {
       "description": "A gradeable assignment belonging to exactly one Course.",
@@ -433,7 +437,7 @@
           "writableOnUpdate": true
         },
         {
-          "description": "Update only: true re-runs content extraction for this File, even if it already has search content. For every File missing an index at once, use the `reindex` bulk action instead: nookly cli file reindex [--space <space-id>].",
+          "description": "Update only: true reads this File's text again, even if it already has search content. For every File missing an index at once, use the `reindex` bulk action instead: nookly cli file reindex [--space <space-id>].",
           "kind": "boolean",
           "name": "reindexContent",
           "requiredOnCreate": false,
@@ -1079,7 +1083,7 @@
       "toType": null
     }
   ],
-  "schemaVersion": 54,
+  "schemaVersion": 55,
   "seeds": [
     {
       "rows": [
@@ -1270,6 +1274,9 @@
     "CREATE TRIGGER sync_exams_delete AFTER DELETE ON exams\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('exams', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_exams_insert AFTER INSERT ON exams\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('exams', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_exams_update AFTER UPDATE ON exams\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('exams', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'exams', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_file_texts_delete AFTER DELETE ON file_texts\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', OLD.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_file_texts_insert AFTER INSERT ON file_texts\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', NEW.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_file_texts_update AFTER UPDATE ON file_texts\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', NEW.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'file_texts', OLD.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.id IS NOT NEW.id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_files_delete AFTER DELETE ON files\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('files', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_files_insert AFTER INSERT ON files\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('files', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_files_update AFTER UPDATE ON files\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('files', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'files', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
@@ -1383,6 +1390,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1428,6 +1436,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1474,6 +1483,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1519,6 +1529,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1564,6 +1575,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1657,6 +1669,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_entities_key ON entities(key_prefix, key_number)",
         "CREATE INDEX idx_entities_space ON entities(space_id)",
@@ -1721,6 +1734,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_rel_from ON relationships(from_entity_id, relationship_type)",
         "CREATE INDEX idx_rel_to ON relationships(to_entity_id, relationship_type)"
@@ -1752,6 +1766,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1811,6 +1826,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1887,6 +1903,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_blocks_entity ON blocks(entity_id, position)"
       ],
@@ -1917,6 +1934,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -1951,6 +1969,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2009,6 +2028,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2073,6 +2093,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2143,6 +2164,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_sessions_template ON sessions(template_id)"
       ],
@@ -2173,6 +2195,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2250,6 +2273,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2332,6 +2356,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_calendar_entries_template ON calendar_entries(template_id)"
       ],
@@ -2392,6 +2417,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2432,6 +2458,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2502,6 +2529,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2524,6 +2552,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -2648,6 +2677,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_index_cards_deck ON index_cards(deck_entity_id)"
       ],
@@ -2714,6 +2744,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_index_card_reviews_card ON index_card_reviews(card_id, reviewed_at)"
       ],
@@ -2782,6 +2813,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [
         "local_path",
@@ -2843,6 +2875,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [
         "last_seen_at",
@@ -2858,6 +2891,84 @@
         "kind": "column"
       },
       "sql": "CREATE TABLE entity_references (\n            entity_id TEXT PRIMARY KEY REFERENCES entities(id),\n            provider TEXT NOT NULL,\n            remote_id TEXT NOT NULL,\n            last_known_title TEXT,\n            last_seen_at TEXT,\n            last_result TEXT,\n            origin_device_id TEXT\n        )"
+    },
+    {
+      "columns": [
+        {
+          "default": null,
+          "name": "id",
+          "notNull": false,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "entity_id",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "platform",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "source_blob",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "status",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "engine_version",
+          "notNull": true,
+          "type": "INTEGER"
+        },
+        {
+          "default": null,
+          "name": "blob",
+          "notNull": false,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "path",
+          "notNull": false,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "updated_at",
+          "notNull": true,
+          "type": "TEXT"
+        }
+      ],
+      "derived": [
+        "source_blob",
+        "status"
+      ],
+      "indexes": [
+        "CREATE INDEX file_texts_entity ON file_texts (entity_id)"
+      ],
+      "localColumns": [
+        "path"
+      ],
+      "merge": "record",
+      "name": "file_texts",
+      "pk": [
+        "id"
+      ],
+      "scope": {
+        "column": "entity_id",
+        "kind": "column"
+      },
+      "sql": "CREATE TABLE file_texts (\n            id TEXT PRIMARY KEY,\n            entity_id TEXT NOT NULL REFERENCES entities(id),\n            platform TEXT NOT NULL,\n            source_blob TEXT NOT NULL,\n            status TEXT NOT NULL,\n            engine_version INTEGER NOT NULL,\n            blob TEXT,\n            path TEXT,\n            updated_at TEXT NOT NULL\n        )"
     },
     {
       "columns": [
@@ -2922,6 +3033,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [
         "screenshot_path"
@@ -2970,6 +3082,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [
         "banner_path"
@@ -3030,6 +3143,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_recipe_ingredients_recipe ON recipe_ingredients(recipe_entity_id, position)"
       ],
@@ -3096,6 +3210,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_recipe_steps_recipe ON recipe_steps(recipe_entity_id, position)"
       ],
@@ -3126,6 +3241,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",
@@ -3167,6 +3283,7 @@
           "type": "INTEGER"
         }
       ],
+      "derived": [],
       "indexes": [
         "CREATE INDEX idx_views_module ON views(module)"
       ],
@@ -3203,6 +3320,7 @@
           "type": "TEXT"
         }
       ],
+      "derived": [],
       "indexes": [],
       "localColumns": [],
       "merge": "field",

@@ -6,6 +6,7 @@ import {
   IconChevronRight,
   IconChevronUp,
   IconLayoutSidebar,
+  IconLock,
   IconSearch,
   IconShare,
 } from "@tabler/icons-react-native";
@@ -13,16 +14,18 @@ import { useQuery } from "@tanstack/react-query";
 import { File } from "expo-file-system";
 import { Stack } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { FileViewHandle } from "../../modules/nookly-file-viewer/src/index.tsx";
 import { useFileViewer } from "../ui/file-viewer.tsx";
+import { useTextReader } from "../data/context.tsx";
 import { useFile } from "../data/queries.ts";
 import { barButton } from "../ui/bar.ts";
 import { Button, IconButton } from "../ui/Button.tsx";
 import { useIsTablet, usePageWidth } from "../ui/pane.tsx";
 import { EmptyState, LoadingState } from "../ui/kit/States.tsx";
 import { SearchField } from "../ui/kit/SearchField.tsx";
+import { PasswordSheet } from "../ui/PasswordSheet.tsx";
 import { Text } from "../ui/Text.tsx";
 import { CORNER, RADIUS } from "../ui/tokens.ts";
 import { useTheme } from "../ui/theme.ts";
@@ -191,22 +194,30 @@ export function FileContents({
   kind,
   missing,
   actions = [],
+  onUnlocked,
 }: {
   name: string;
   path: string | null;
   kind: ViewerKind;
   missing: string;
   actions?: ReturnType<typeof barButton>[];
+  /// Called with the password that opened a locked PDF.
+  onUnlocked?: (password: string) => void;
 }) {
   const device = useDeviceWord();
-  const { available, View: FileView } = useFileViewer();
+  const { available, View: FileView, unlocks } = useFileViewer();
+  // A locked PDF, and the password the person typed for it, kept while the file is open.
+  const [locked, setLocked] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [password, setPassword] = useState<string>();
+  const onLocked = useCallback(() => setLocked(true), []);
   const viewer = useRef<FileViewHandle>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ count: number; index: number } | null>(null);
   const [page, setPage] = useState<{ page: number; count: number } | null>(null);
   const shown = kind === "text" || ((kind === "pdf" || kind === "system") && available);
-  const canSearch = kind === "pdf" && available;
+  const canSearch = kind === "pdf" && available && !locked;
   const tablet = useIsTablet();
   // The page strip beside a PDF's pages where the page is wide, as the desktop's (6.13).
   const [pages, setPages] = useState(usePageWidth() >= THUMBNAILS_FROM);
@@ -275,6 +286,8 @@ export function FileContents({
             accessibilityLabel={name}
             uri={path}
             name={name}
+            password={password}
+            onLocked={onLocked}
             query={searching ? query : ""}
             onPageChange={setPage}
             onSearchResult={setResult}
@@ -290,6 +303,27 @@ export function FileContents({
               <Text variant="small">{`${page.page} of ${page.count}`}</Text>
             </View>
           ) : null}
+          {locked ? (
+            <View className="absolute inset-0 bg-background">
+              <EmptyState
+                glyph={IconLock}
+                title="This file has a password"
+                message="Enter it to see the file."
+                action={{ label: "Enter Password", onPress: () => setAsking(true) }}
+              />
+            </View>
+          ) : null}
+          <PasswordSheet
+            open={asking}
+            onOpenChange={setAsking}
+            onSubmit={async (typed) => {
+              if (!(await unlocks(path, typed))) return false;
+              setPassword(typed);
+              setLocked(false);
+              onUnlocked?.(typed);
+              return true;
+            }}
+          />
         </>
       )}
     </View>
@@ -302,10 +336,14 @@ export function FileContents({
 export function FileViewerScreen({ id }: { id: string }) {
   const device = useDeviceWord();
   const { data: file, isPending } = useFile(id);
+  const reader = useTextReader();
   if (isPending) return <LoadingState />;
   if (!file) return <EmptyState title="This file is gone" />;
   return (
     <FileContents
+      // Replaced contents start closed again.
+      key={pathOf(file)}
+      onUnlocked={(password) => void reader.unlock(id, password)}
       name={nameOf(file)}
       path={pathOf(file)}
       kind={viewerFor(file)}

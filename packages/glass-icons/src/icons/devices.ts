@@ -3,22 +3,28 @@
 import { createGlassIcon } from "../glass-icon.tsx";
 import { circle, line, path, rect } from "../parts.tsx";
 import {
+  BERRY,
   BLUE,
   CLOUD_BACK,
   CLOUD_FRONT,
   CLOUD_SHINE,
+  EXCLAMATION,
   PINK,
   SLATE,
   TEAL,
+  badged,
   drawn,
   struck,
 } from "./shapes.ts";
 
-export const DesktopIcon = /* @__PURE__ */ createGlassIcon(
-  drawn("desktop", TEAL, {
-    back: [rect(8.4, 15, 7.2, 6.6, 1.6), rect(6, 19.4, 12, 3, 1.5)],
-    front: [rect(1.6, 2.6, 20.8, 14.4, 4)],
-  }),
+const DESKTOP = drawn("desktop", TEAL, {
+  back: [rect(8.4, 15, 7.2, 6.6, 1.6), rect(6, 19.4, 12, 3, 1.5)],
+  front: [rect(1.6, 2.6, 20.8, 14.4, 4)],
+});
+
+export const DesktopIcon = /* @__PURE__ */ createGlassIcon(DESKTOP);
+export const DesktopAlertIcon = /* @__PURE__ */ createGlassIcon(
+  badged("desktop-alert", { ...DESKTOP, hue: BERRY }, EXCLAMATION),
 );
 
 const LAPTOP = drawn("laptop", SLATE, {

@@ -41,6 +41,8 @@ export const BLOB_COLUMNS: BlobColumn[] = [
   { table: "files", key: "entity_id", path: "local_path", blob: "blob", name: "original_filename" },
   { table: "recipes", key: "entity_id", path: "banner_path", blob: "banner_blob" },
   { table: "bookmarks", key: "entity_id", path: "screenshot_path", blob: "screenshot_blob" },
+  // The words read from a File, compressed.
+  { table: "file_texts", key: "id", path: "path", blob: "blob" },
 ];
 
 export interface BlobTarget {

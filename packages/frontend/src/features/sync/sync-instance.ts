@@ -1,3 +1,4 @@
+import { FILE_TEXT_CHANGED_EVENT } from "#/hooks/use-file-text-changes.ts";
 import { ApiClient, type DeviceInfo } from "@nookly/shared/api";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
@@ -100,10 +101,13 @@ function watchLocalChanges(queryClient: QueryClient): () => void {
       syncRuntime.notifyLocalChange();
     }
   });
-  const unlisten = listen(EXTERNAL_CHANGE_EVENT, () => syncRuntime.notifyLocalChange());
+  // Text read from a File is written in the background, and goes to the account too.
+  const unlisten = [EXTERNAL_CHANGE_EVENT, FILE_TEXT_CHANGED_EVENT].map((event) =>
+    listen(event, () => syncRuntime.notifyLocalChange()),
+  );
   return () => {
     unsubscribe();
-    void unlisten.then((stop) => stop());
+    for (const stopping of unlisten) void stopping.then((stop) => stop());
   };
 }
 

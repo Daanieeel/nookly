@@ -13,6 +13,8 @@ on:
       - "apps/web/**"
       - "packages/ui/**"
       - "packages/frontend/src/classes.ts"
+      - "packages/frontend/src/components/icons.tsx"
+      - "packages/glass-icons/**"
       - "bun.lock"
       - ".github/workflows/website.yml"
   push:
@@ -21,6 +23,8 @@ on:
       - "apps/web/**"
       - "packages/ui/**"
       - "packages/frontend/src/classes.ts"
+      - "packages/frontend/src/components/icons.tsx"
+      - "packages/glass-icons/**"
       - "bun.lock"
       - ".github/workflows/website.yml"
   schedule:

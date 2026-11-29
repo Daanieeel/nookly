@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { preferences } from "#/lib/preferences.ts";
 import { STORAGE_KEYS } from "#/lib/storage-keys.ts";
+import type { FileEntity } from "#/lib/api/types.ts";
 import { makeEntity, makeFile, makeLabel, makeView } from "#/test/fixtures.ts";
 import { renderWithProviders } from "#/test/render.tsx";
 import {
@@ -38,11 +39,8 @@ beforeEach(() => {
   ]);
   mockCommand("list_views", []);
 });
-// The page stops listening for reindex progress a tick after it unmounts: let that reach the
-// fake backend before it goes.
-afterEach(async () => {
+afterEach(() => {
   cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 0));
   uninstallTauriMock();
 });
 
@@ -208,5 +206,80 @@ describe("finding files by searching and by what they are filed under", () => {
     // SAFETY: the call was made with the `{ config }` that `createView` sends.
     const sent = callsOf("create_view")[0] as { config: string };
     expect(JSON.parse(sent.config).query).toBe("fourier");
+  });
+});
+
+describe("where each file's text is", () => {
+  const reading = (id: string, title: string, textState: FileEntity["textState"]) =>
+    makeFile({ localPath: `/files/${id}.pdf`, textState }, { id, title });
+
+  it("marks only the files that are not done", async () => {
+    mockCommand("list_files", [
+      reading("a", "Waiting file", "waiting"),
+      reading("b", "Reading file", "reading"),
+      reading("c", "Broken file", "failed"),
+      reading("d", "Done file", "searchable"),
+      reading("e", "Blank file", "noText"),
+      reading("f", "Song", null),
+    ]);
+    renderWithProviders(<FilesListView spaceId="space-1" />);
+    await screen.findByText("Done file");
+    expect(screen.getByRole("button", { name: "Waiting" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reading text" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Could not read this file" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Searchable|No text found/ })).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it("offers Reindex only while a file could not be read, and asks for them all", async () => {
+    mockCommand("list_files", [reading("a", "Blank file", "noText")]);
+    const first = renderWithProviders(<FilesListView spaceId="space-1" />);
+    await screen.findByText("Blank file");
+    expect(screen.queryByRole("button", { name: "Reindex" })).toBeNull();
+    first.unmount();
+
+    mockCommand("list_files", [reading("c", "Broken file", "failed")]);
+    mockCommand("reindex_missing_files", 1);
+    const { user } = renderWithProviders(<FilesListView spaceId="space-1" />);
+    await user.click(await screen.findByRole("button", { name: "Reindex" }));
+    await waitFor(() => expect(callsOf("reindex_missing_files")).toEqual([{ spaceId: "space-1" }]));
+  });
+});
+
+// The system draws a File with a password as a large padlock, cut off by the tile.
+describe("the tile of a file with a password", () => {
+  const letter = (textState: FileEntity["textState"]) =>
+    makeFile(
+      { localPath: "/files/a.docx", originalFilename: "a.docx", textState },
+      { id: "a", title: "Letter" },
+    );
+
+  it("is a large lock of the app's own, not the system's picture", async () => {
+    mockCommand("list_files", [letter("searchable")]);
+    mockCommand("file_has_password", true);
+    mockCommand("office_thumbnail", "/thumbs/a.png");
+    renderWithProviders(<FilesListView spaceId="space-1" />);
+    const lock = await screen.findByRole("img", { name: "Has a password" });
+    expect(lock.querySelector("svg")).toHaveAttribute("width", "30");
+    expect(lock).not.toHaveClass("text-caution");
+    expect(callsOf("office_thumbnail")).toEqual([]);
+    expect(document.querySelector("img")).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it("stands out while the file still waits for its password", async () => {
+    mockCommand("list_files", [letter("locked")]);
+    renderWithProviders(<FilesListView spaceId="space-1" />);
+    expect(await screen.findByRole("img", { name: "Has a password" })).toHaveClass("text-caution");
+    expect(callsOf("office_thumbnail")).toEqual([]);
+  });
+
+  it("leaves the picture of a file without one", async () => {
+    mockCommand("list_files", [letter("searchable")]);
+    mockCommand("file_has_password", false);
+    mockCommand("office_thumbnail", "/thumbs/a.png");
+    renderWithProviders(<FilesListView spaceId="space-1" />);
+    await waitFor(() => expect(document.querySelector("img")).not.toBeNull());
+    expect(screen.queryByRole("img", { name: "Has a password" })).toBeNull();
   });
 });

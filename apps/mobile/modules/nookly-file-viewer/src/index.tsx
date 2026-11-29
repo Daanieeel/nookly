@@ -4,6 +4,7 @@ import type { NativeSyntheticEvent, ViewProps } from "react-native";
 
 interface NativeViewer {
   thumbnail(uri: string, name: string, size: number): Promise<string | null>;
+  hasPassword(uri: string, name: string): Promise<boolean>;
   pagesToPdf(uris: string[]): Promise<string>;
 }
 
@@ -18,6 +19,11 @@ export const fileViewerAvailable = native !== null;
 /// null when the system has none for it.
 export async function fileThumbnail(uri: string, name: string, size: number) {
   return native ? native.thumbnail(uri, name, size) : null;
+}
+
+/// Whether a stored PDF or Office file asks for a password.
+export async function fileHasPassword(uri: string, name: string): Promise<boolean> {
+  return native ? native.hasPassword(uri, name) : false;
 }
 
 /// Scanned pages (pictures) as one PDF, a `file://` URI in the caches folder.
@@ -49,11 +55,12 @@ interface NativeHandle {
 }
 
 interface NativeProps extends ViewProps {
-  source: { uri: string; name: string };
+  source: { uri: string; name: string; password?: string };
   query?: string;
   thumbnails?: boolean;
   onPageChange?: (event: NativeSyntheticEvent<PageChange>) => void;
   onSearchResult?: (event: NativeSyntheticEvent<SearchResult>) => void;
+  onLocked?: () => void;
   ref?: Ref<NativeHandle>;
 }
 
@@ -65,6 +72,10 @@ export interface FileViewProps extends ViewProps {
   /// The stored file and its original name (which tells the system what kind it is).
   uri: string;
   name: string;
+  /// The password of a locked PDF, once the person typed it.
+  password?: string;
+  /// Called for a PDF that stays closed without its password.
+  onLocked?: () => void;
   /// Text to find in a PDF; every match is highlighted.
   query?: string;
   /// A PDF's page strip down its left side (the desktop's thumbnails).
@@ -79,10 +90,12 @@ export interface FileViewProps extends ViewProps {
 export function FileView({
   uri,
   name,
+  password,
   query,
   thumbnails = false,
   onPageChange,
   onSearchResult,
+  onLocked,
   ref,
   ...props
 }: FileViewProps) {
@@ -96,11 +109,12 @@ export function FileView({
     <NativeFileView
       {...props}
       ref={inner}
-      source={{ uri, name }}
+      source={password === undefined ? { uri, name } : { uri, name, password }}
       query={query ?? ""}
       thumbnails={thumbnails}
       onPageChange={(event) => onPageChange?.(event.nativeEvent)}
       onSearchResult={(event) => onSearchResult?.(event.nativeEvent)}
+      onLocked={() => onLocked?.()}
     />
   );
 }

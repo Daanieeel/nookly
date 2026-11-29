@@ -183,6 +183,13 @@ export const LockIcon = /* @__PURE__ */ createGlassIcon(
   }),
 );
 
+export const LockOpenIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("lock-open", SLATE, {
+    front: [line("M7.4 12V7a4.6 4.6 0 0 1 9-1.3", 2.9), rect(3.4, 10.6, 17.2, 11.8, 4)],
+    mark: [circle(12, 16.5, 2.2)],
+  }),
+);
+
 export const KeyIcon = /* @__PURE__ */ createGlassIcon(
   drawn("key", YELLOW, {
     front: [circle(7.6, 12, 6.4), line("M12 12h9.8M17.8 12.4v4.2M21.6 12.4v3", 2.9)],

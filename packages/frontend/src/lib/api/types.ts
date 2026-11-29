@@ -1,3 +1,4 @@
+import type { TextState } from "@nookly/shared/file-text";
 import type { Block, BlockAttrs, BlockType } from "@nookly/shared/blocks";
 
 export type { Block, BlockAttrs, BlockType };
@@ -482,6 +483,10 @@ export interface FileEntity {
   /// code/plain text files) with no search content yet — never indexed, or
   /// the last attempt found nothing.
   needsReindex: boolean;
+  /// Where the File's search text is; null for a File with nothing to read.
+  textState: TextState | null;
+  /// Why a `failed` File could not be read.
+  textError: string | null;
   /// Read only. The SHA-256 of the contents in the account's storage once uploaded;
   /// a device without a copy yet downloads them by it.
   blob: string | null;

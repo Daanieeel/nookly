@@ -319,6 +319,8 @@ function standIn(file: MoodleFile, path: string, spaceId: string): FileEntity {
     origin: null,
     blob: null,
     needsReindex: false,
+    textState: null,
+    textError: null,
     labelIds: [],
     attachedTo: [],
     courses: [],

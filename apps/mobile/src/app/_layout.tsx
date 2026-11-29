@@ -24,7 +24,7 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, AppState, View } from "react-native";
 import { SidebarDrawer } from "../shell/SidebarDrawer.tsx";
 import { TabletShell, tabletScreen } from "../shell/TabletShell.tsx";
 import { useHandOver } from "../shell/hand-over.ts";
@@ -35,6 +35,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { type AppData, AppDataProvider, useAppData } from "../data/context.tsx";
 import { backUpBeforeSync } from "../data/backup.ts";
 import { openLocalDb } from "../data/database.ts";
+import { NO_TEXT_READER, createTextReader } from "../data/file-reader.ts";
+import { fileArrived, phoneTextEngine, phoneTextStore } from "../data/file-text.ts";
 import { runOnce } from "../data/run-once.ts";
 import { keys } from "../data/keys.ts";
 import { restoreTheme } from "../data/appearance.ts";
@@ -65,7 +67,29 @@ const queryClient = runOnce(
 /// Opens the phone's database and carries on with the saved sync sign in, if any.
 async function start(): Promise<AppData> {
   const db = await openLocalDb();
-  const sync = createSync(db, () => void queryClient.invalidateQueries({ queryKey: keys.local }));
+  let reader = NO_TEXT_READER;
+  const sync = createSync(
+    db,
+    () => {
+      void queryClient.invalidateQueries({ queryKey: keys.local });
+      reader.wake();
+    },
+    (arrival) => fileArrived(db, arrival, () => reader.wake()),
+  );
+  reader = createTextReader({
+    db,
+    engine: phoneTextEngine,
+    store: phoneTextStore,
+    isActive: () => AppState.currentState === "active",
+    onChange: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.local });
+      sync.notifyLocalChange();
+    },
+    onError: (error) => console.warn("Couldn't read a file", error),
+  });
+  // Reading stops when the app leaves the screen, and goes on when it is back.
+  AppState.addEventListener("change", () => reader.wake());
+  reader.wake();
   void sync.restore(serverUrlStore.get());
   // Back in front, the phone finds the server at once.
   resumeWhenActive(sync);
@@ -98,6 +122,7 @@ async function start(): Promise<AppData> {
     theme: themeStore,
     onboarded: onboardedStore,
     backup: () => backUpBeforeSync(db.sqlite),
+    textReader: reader,
   };
 }
 

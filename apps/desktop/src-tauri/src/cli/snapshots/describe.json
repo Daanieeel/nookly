@@ -1760,7 +1760,7 @@
     "bulkActions": [
       {
         "command": "nookly cli file reindex [--space <space-id>]",
-        "description": "Runs content extraction for every File missing search content (never indexed, or an earlier attempt found nothing) — the backfill for Files imported before this File type became indexable. Safe to run repeatedly; an already-indexed File is left untouched.",
+        "description": "Reads every File without search text again (never read, no words found, or it could not be read). Safe to run repeatedly; a File that has search text is left untouched.",
         "name": "reindex"
       }
     ],
@@ -1792,7 +1792,7 @@
         "name": "indexedContent"
       },
       {
-        "description": "Read only. True for an indexable File (pdf, png/jpg, docx, pptx, xlsx, code/plain text files) with no search content yet — never indexed, or the last attempt found nothing. See the `reindex` bulk action.",
+        "description": "Read only. True for a File with something to read (a document, a picture, text) and no search content yet. See textState and the `reindex` bulk action.",
         "kind": "boolean",
         "name": "needsReindex"
       },
@@ -1805,6 +1805,16 @@
         "description": "Read only. Present when the File only points at a file or link elsewhere: `{ provider, remoteId, lastKnownTitle, lastSeenAt, lastResult, pathOnThisDevice, status }`. `null` for a File Nookly stores itself. See the `locate` and `check` actions.",
         "kind": "object",
         "name": "reference"
+      },
+      {
+        "description": "Read only. Why a failed File could not be read: locked, damaged, timeout, crashed, unavailable or missing.",
+        "kind": "text",
+        "name": "textError"
+      },
+      {
+        "description": "Read only. Where the File's search text is: waiting, reading, searchable, noText or failed. Null for a File with nothing to read.",
+        "kind": "text",
+        "name": "textState"
       }
     ],
     "convertsTo": [
@@ -1868,7 +1878,7 @@
         "writableOnUpdate": true
       },
       {
-        "description": "Update only: true re-runs content extraction for this File, even if it already has search content. For every File missing an index at once, use the `reindex` bulk action instead: nookly cli file reindex [--space <space-id>].",
+        "description": "Update only: true reads this File's text again, even if it already has search content. For every File missing an index at once, use the `reindex` bulk action instead: nookly cli file reindex [--space <space-id>].",
         "kind": "boolean",
         "name": "reindexContent",
         "requiredOnCreate": false,

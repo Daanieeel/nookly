@@ -21,6 +21,7 @@ pub mod entities;
 pub mod exams;
 #[cfg(test)]
 mod exams_tests;
+pub mod file_texts;
 pub mod files;
 #[cfg(test)]
 mod forward_compat_tests;
@@ -39,8 +40,6 @@ pub(crate) mod migration_upgrade_tests;
 mod migrations;
 pub mod mindmap_layout;
 pub mod notes;
-mod ocr;
-mod office_text;
 pub mod page_json;
 #[cfg(test)]
 mod perf_baseline;
@@ -254,6 +253,8 @@ pub fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             return Err(e);
         }
     };
+    // The app reads files for search on a thread of its own (`commands::reader`).
+    files::read_in_background(&conn)?;
     // A debug build (`bun run dev`) adds the sample data once.
     #[cfg(debug_assertions)]
     match dev_seed::seed_if_missing(&conn) {

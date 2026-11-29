@@ -91,8 +91,8 @@ Each decision: what, the alternatives, why. ⚑ marks the ones worth a second lo
 
 ## D15. Desktop only features stay desktop only
 
-- **Decision:** CLI, agent files, tabs and split view, keyboard shortcuts, folder backups, Office conversion and OCR are not built on mobile.
-- **Why:** a phone has no shell for the CLI, agent files feed a coding agent on the computer, tabs, split view and shortcuts are keyboard and window concepts (the iPad gets a persistent sidebar), and Office conversion and OCR need LibreOffice and macOS Vision, so the phone hands those files to the system viewer.
+- **Decision:** CLI, agent files, tabs and split view, keyboard shortcuts, folder backups and Office conversion are not built on mobile. Reading the text of files is built for the iPhone since 1.2.0 (see the decisions log).
+- **Why:** a phone has no shell for the CLI, agent files feed a coding agent on the computer, tabs, split view and shortcuts are keyboard and window concepts (the iPad gets a persistent sidebar), and Office conversion needs LibreOffice, so the phone hands those files to the system viewer.
 
 ## D16. One dev stack command
 

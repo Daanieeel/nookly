@@ -43,7 +43,13 @@ const thumbnails = createThumbnails({
 });
 
 /// First page of a PDF, filling its box width.
-export default function PdfThumb({ src, onError }: { src: string; onError: () => void }) {
+export default function PdfThumb({
+  src,
+  onError,
+}: {
+  src: string;
+  onError: (locked: boolean) => void;
+}) {
   const [url, setUrl] = useState(() => thumbnails.cached(src));
   // A new callback each render must not take the request back and ask again.
   const failed = useRef(onError);
@@ -52,14 +58,14 @@ export default function PdfThumb({ src, onError }: { src: string; onError: () =>
     const drawn = thumbnails.cached(src);
     setUrl(drawn);
     if (drawn) return;
-    return thumbnails.request(src, setUrl, () => failed.current());
+    return thumbnails.request(src, setUrl, (locked) => failed.current(locked));
   }, [src]);
   if (!url) return null;
   return (
     <img
       src={url}
       alt=""
-      onError={() => failed.current()}
+      onError={() => failed.current(false)}
       className="size-full object-cover object-top"
     />
   );

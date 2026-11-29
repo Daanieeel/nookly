@@ -2,13 +2,37 @@
 
 All notable changes to Nookly are listed here.
 
-## 1.2.0 (2026-11-27)
+## 1.3.0 (2026-11-29)
 
 ### Changed
 
 - Nookly has its own new icons across the whole desktop app, with a soft glass look where they are large enough to show it.
 - A Space without its own icon now shows a glass folder in its color.
 - The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.
+
+## 1.2.0 (2026-11-28)
+
+### Added
+
+- Search now finds the words inside pictures, photos, scanned pages, handwriting and old Office files. Everything is read on your own device.
+- With sync on, text read on one device can be searched on your other devices too.
+- Your iPhone and iPad read PDFs, pictures and text files themselves. Office files get their text from your computer.
+- Search on your phone now looks inside your files too.
+- Files show an icon while they still wait to be read, and when they could not be read.
+- A file that could not be read has a Try Again button.
+- Files with a password open inside Nookly: PDF, Word, Excel and PowerPoint on your computer, and PDF on your iPhone and iPad. Type the password and their text becomes searchable. Nookly never saves the password. The list of files shows them with a large lock.
+
+### Changed
+
+- Files are read in the background, newest first. Files you added before are read once after this update.
+- Reindex on the Files page now reads every file without search text again, while you keep working.
+- Update Nookly on all your devices so file text can sync between them.
+
+### Fixed
+
+- Fixed many pictures and scanned documents never becoming searchable.
+- Fixed a PDF with a password staying on Loading without asking for it.
+- Fixed search getting slow, and holding up the rest of the app, when files contain a lot of text.
 
 ## 1.1.1 (2026-11-27)
 

@@ -665,6 +665,24 @@ A mind map is the `mindmap` block, an indented list with one idea per line, not 
 
 ---
 
+### File text is read on the device, one result per platform
+
+Every File with text becomes searchable, with no cloud OCR. The desktop reads with Xberg in a worker process (the same binary, no database, a time limit, one File at a time), using Apple Vision on macOS and PaddleOCR run by `tract`, with its models built in, on Windows and Linux (ONNX Runtime's ready made builds need a newer Linux than releases are built on). The iPhone uses PDFKit and Vision through our own module and gets Office files only through sync. Android reads nothing yet.
+
+Results sync (see [sync protocol](development/sync-protocol.md)). Each platform writes only its own result, so nothing merges. Every device picks the same one: read from the current contents, then text over none, then macOS, iOS, others, then the newer engine. A Mac reads a File again when only a weaker platform's result exists. Empty or failed reads never replace text.
+
+**Why:** a crash in a young PDF reader would close a release build, so it runs apart. Text in a file in storage keeps database rows small and the server's database free of file contents.
+
+**Rejected:** merging results (parts of two reads can't be matched), cloud OCR (files would leave the device), a third party OCR package on the phone, and Tesseract (weaker than Vision and PaddleOCR).
+
+### Locked files open with a password that is never kept
+
+A File with a password shows "Needs a password". Typing it opens the File and reads it once, and that text is stored and synced like any other file text, so it is readable outside the locked File from then on. The password is held in memory only: not in the database, not in a keychain, not synced, and it reaches the worker over its input. Viewing asks again each time. Computers open PDF, Word, Excel and PowerPoint (`office-crypto`; PDFs are opened in memory with `lopdf`, as Xberg loses the password when it reads scanned pages). Nothing unlocked is written to disk, except for the formats LibreOffice has to convert, which go into a private temporary folder removed right after. The iPhone opens PDF only; Office text reaches it through sync.
+
+**Why:** search should cover every File, without Nookly becoming a place that holds passwords.
+
+**Not covered:** old Excel workbooks (`.xls`) and locked OpenDocument and iWork files. They open in their own app.
+
 ### The desktop draws its own icons
 
 Every desktop icon comes from `packages/glass-icons`, published as `@d_danieeel/glass-icons`. An icon is glass from 18 pixels up (a solid shape with a pane of frosted glass over it, at a quarter of the full glass strength) and flat below: the same drawing in one colour, details cut out, the back shape faint behind a gap. Small symbols (arrows, plus, close, text formatting, layouts) are drawn the same way, from thick solid shapes. In the sidebar and the titlebar the glass is grey, near white on dark and near black on light; everywhere else an icon takes the colour of the text around it. A Space's default folder takes the Space color, a sync state that needs a look takes its state color, and a chosen icon keeps its saved name and color.

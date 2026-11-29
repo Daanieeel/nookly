@@ -7,6 +7,7 @@ import {
   IconFileUpload,
   IconInbox,
   IconLink,
+  IconLock,
   IconPaperclip,
   IconRefresh,
   IconSchool,
@@ -16,7 +17,6 @@ import {
   IconX,
 } from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -56,9 +56,8 @@ import {
   importFileFromUrl,
   listFiles,
   referenceFile,
-  REINDEX_PROGRESS_EVENT,
-  type ReindexProgress,
   reindexMissingFiles,
+  fileHasPassword,
 } from "#/lib/api/files.ts";
 import type { Entity, FileEntity } from "#/lib/api/types.ts";
 import { EntityIcon } from "#/components/entity-icon.tsx";
@@ -78,13 +77,13 @@ import {
   isReference,
   isViewable,
 } from "./file-kind";
+import { FileTextMark } from "./file-text-status.tsx";
 import {
   FILE_VIEW_PRESETS,
   describeFileDisplay,
   fileGroupDefs,
   isUnsorted,
   normalizeDisplay,
-  reindexLabel,
   orderFiles,
   readDisplay,
   writeDisplay,
@@ -274,22 +273,13 @@ export function FilesListView({ spaceId, viewId }: { spaceId: string; viewId?: s
     },
   });
 
-  /// Backfills search content for every File missing an index — the header's
-  /// "Reindex" button, shown only while at least one File still needs it.
+  /// Asks for every File without search text to be read again: the header's "Reindex"
+  /// button, shown while a File could not be read.
   const reindexMissing = useMutation({
     mutationFn: () => reindexMissingFiles(spaceId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.files.bySpace(spaceId) }),
   });
   const reindexStatus = useActionStatus(reindexMissing);
-  const [reindexProgress, setReindexProgress] = useState<ReindexProgress | null>(null);
-  useEffect(() => {
-    const unlisten = listen<ReindexProgress>(REINDEX_PROGRESS_EVENT, (event) =>
-      setReindexProgress(event.payload),
-    );
-    return () => {
-      void unlisten.then((stop) => stop());
-    };
-  }, []);
 
   const pickStatusRaw = useActionStatus(pickAndImport);
   // A cancelled native open dialog resolves `null`: back to rest, not success.
@@ -426,7 +416,7 @@ export function FilesListView({ spaceId, viewId }: { spaceId: string; viewId?: s
               ariaLabel="Search files by name, content and label"
             />
             <div className="ml-auto flex items-center gap-1">
-              {files.some((f) => f.needsReindex) && (
+              {(reindexStatus !== "idle" || files.some((f) => f.textState === "failed")) && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -440,17 +430,13 @@ export function FilesListView({ spaceId, viewId }: { spaceId: string; viewId?: s
                       <StatusButtonContent
                         status={reindexStatus}
                         icon={<IconRefresh />}
-                        label={reindexLabel(reindexMissing.isPending ? reindexProgress : null)}
-                        successLabel={
-                          reindexMissing.data
-                            ? `${reindexMissing.data.reindexed} reindexed`
-                            : "Reindexed"
-                        }
+                        label="Reindex"
+                        successLabel="Reading again"
                         errorLabel="Couldn't reindex, try again"
                       />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Index older files for search</TooltipContent>
+                  <TooltipContent>Read files without search text again</TooltipContent>
                 </Tooltip>
               )}
               {!view && (
@@ -682,7 +668,8 @@ function Thumbnail({
 }: {
   file: FileEntity;
   path: string;
-  onError: () => void;
+  /// No picture could be made; `locked` when a password is the reason.
+  onError: (locked: boolean) => void;
 }) {
   const kind = fileKind(file);
   const src = convertFileSrc(path);
@@ -692,13 +679,13 @@ function Thumbnail({
         src={src}
         alt=""
         loading="lazy"
-        onError={() => onError()}
+        onError={() => onError(false)}
         className="size-full object-cover"
       />
     );
   }
   if (officeFormat(file) !== null) {
-    return <OfficeThumb file={file} onError={onError} />;
+    return <OfficeThumb file={file} src={src} onError={onError} />;
   }
   if (kind.id === "video") {
     return (
@@ -706,7 +693,7 @@ function Thumbnail({
         src={`${src}#t=0.1`}
         preload="metadata"
         muted
-        onError={() => onError()}
+        onError={() => onError(false)}
         className="size-full object-cover"
       />
     );
@@ -724,24 +711,41 @@ function Thumbnail({
 }
 
 /// Quick Look's rendering, which only exists on macOS: elsewhere the tile keeps its icon.
-function OfficeThumb({ file, onError }: { file: FileEntity; onError: () => void }) {
+/// A File with a password keeps it too, as Quick Look draws it as a huge padlock.
+function OfficeThumb({
+  file,
+  src,
+  onError,
+}: {
+  file: FileEntity;
+  src: string;
+  onError: (locked: boolean) => void;
+}) {
+  const password = useQuery({
+    queryKey: qk.files.hasPassword(file.entity.id, src),
+    queryFn: () => fileHasPassword(file.entity.id),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const locked = password.data === true;
   const { data, isError, isSuccess } = useQuery({
     queryKey: qk.files.officeThumbnailOf(file.entity.id, filePath(file)),
     queryFn: () => officeThumbnail(file.entity.id),
+    enabled: !locked && !password.isPending,
     staleTime: Infinity,
     retry: false,
   });
   const failed = isError || (isSuccess && !data);
   useEffect(() => {
-    if (failed) onError();
-  }, [failed, onError]);
+    if (locked || failed) onError(locked);
+  }, [locked, failed, onError]);
   if (!data) return null;
   return (
     <img
       src={convertFileSrc(data)}
       alt=""
       loading="lazy"
-      onError={onError}
+      onError={() => onError(false)}
       className="size-full object-cover object-top"
     />
   );
@@ -754,12 +758,37 @@ function hasThumbnail(file: FileEntity): boolean {
   );
 }
 
+/// The tile of a File with a password: a large lock, yellow while the File still waits
+/// for it.
+function LockedPreview({ file, waits }: { file: FileEntity; waits: boolean }) {
+  const kind = fileKind(file);
+  return (
+    <>
+      <div className="file-thumb-cutout absolute inset-0 flex items-center justify-center rounded-md border border-border/60 bg-muted/40">
+        <span
+          role="img"
+          aria-label="Has a password"
+          className={cn(
+            "flex size-14 items-center justify-center rounded-2xl",
+            waits ? "bg-caution/15 text-caution" : "bg-foreground/10 text-foreground",
+          )}
+        >
+          <IconLock size={30} aria-hidden />
+        </span>
+      </div>
+      <kind.icon size={20} className={cn("absolute right-0.5 bottom-0.5", kind.tone)} />
+    </>
+  );
+}
+
 function FilePreview({ file }: { file: FileEntity }) {
   const kind = fileKind(file);
   const ext = fileExtension(file);
   const path = filePath(file);
-  const [broken, setBroken] = useState(false);
-  const onThumbError = useCallback(() => setBroken(true), []);
+  const [broken, setBroken] = useState<{ locked: boolean } | null>(null);
+  const onThumbError = useCallback((locked: boolean) => setBroken({ locked }), []);
+  const waits = file.textState === "locked";
+  if (waits || broken?.locked) return <LockedPreview file={file} waits={waits} />;
   if (path && hasThumbnail(file) && !broken) {
     return (
       <>
@@ -840,7 +869,10 @@ export function FileTile({
       </div>
       <div className="pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-0.5">
         <span className="truncate text-sm">{title}</span>
-        <span className="truncate text-xs text-muted-foreground">{fileMeta(file)}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-xs text-muted-foreground">{fileMeta(file)}</span>
+          <FileTextMark file={file} onOpen={onOpen} />
+        </span>
       </div>
       {file.url && (
         <OpenLinkButton
@@ -884,6 +916,9 @@ export function FileRow({
         <EntityKeyCopyInline entityKey={file.entity.key} className="-ml-1" />
       </span>
       <span className="pointer-events-none relative min-w-0 flex-1 truncate text-sm">{title}</span>
+      <span className="pointer-events-none relative flex w-4 shrink-0 justify-center">
+        <FileTextMark file={file} onOpen={onOpen} />
+      </span>
       <span className="pointer-events-none relative w-28 shrink-0 truncate text-xs text-muted-foreground @max-lg:hidden">
         {kind.label}
       </span>
