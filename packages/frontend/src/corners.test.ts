@@ -91,6 +91,16 @@ describe("the squircle corners", () => {
     expect(squircled("rounded-md px-2")).toBe(true);
   });
 
+  it("round the file block, empty or filled", () => {
+    for (const name of ["media-picker", "media-card"]) {
+      const editor = document.createElement("div");
+      editor.className = "tiptap-content";
+      const block = editor.appendChild(document.createElement("div"));
+      block.className = name;
+      expect(block.matches(selector)).toBe(true);
+    }
+  });
+
   it("leave pills, circles and whatever clips its content plainly rounded", () => {
     expect(squircled("size-2 rounded-full")).toBe(false);
     for (const clip of [

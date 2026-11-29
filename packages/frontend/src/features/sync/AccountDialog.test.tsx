@@ -247,6 +247,18 @@ describe("the account dialog", () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
+  // The bug: the button sat under the field, which pushed the icon and the `https://` off the
+  // line being typed. jsdom does no layout, so this pins that it lies on top of the field.
+  it("puts the revert button inside the server field, not under it", async () => {
+    const { user } = open("signUp");
+    await user.click(screen.getByRole("button", { name: "Change Server" }));
+    await user.type(screen.getByLabelText(/^Server/), "x");
+    const revert = await screen.findByRole("button", { name: "Revert Server" });
+    expect(revert.parentElement).toBe(screen.getByLabelText(/^Server/).parentElement);
+    expect(revert.className).toMatch(/(^|\s)absolute(\s|$)/);
+    expect(revert.className).toMatch(/(^|\s)top-1\/2(\s|$)/);
+  });
+
   it("reverts a changed server to the one the dialog opened with, even when it was emptied", async () => {
     const { user } = open("signUp");
     expect(screen.queryByRole("button", { name: "Revert Server" })).not.toBeInTheDocument();

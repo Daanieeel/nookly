@@ -682,3 +682,13 @@ A File with a password shows "Needs a password". Typing it opens the File and re
 **Why:** search should cover every File, without Nookly becoming a place that holds passwords.
 
 **Not covered:** old Excel workbooks (`.xls`) and locked OpenDocument and iWork files. They open in their own app.
+
+### A toggle heading's section has a saved end
+
+Where a toggle heading's section stops is saved as an empty paragraph with a `toggleEnd` attr naming the heading. The editor never shows it. Only moving the cursor past it leaves the section; no block written inside ends it. A toggle heading without one (written before this, or through the CLI) still reaches to the next heading of its level, and the first edit of the page saves the end where the section is at that moment. Ends pair with their headings by id and, where ids changed (a copy, an import), like brackets.
+
+**Why:** a section that ends at "the next heading" cannot be left at the end of a page, and any heading written inside cuts it short.
+
+**Compatibility:** an attribute, not a new node, so older versions keep reading and writing these pages. They show the end as a blank line, and editing there can drop the attribute, which brings back the old rule for that section without losing any text.
+
+**Rejected:** a new block type (older apps would open such pages read only), ending a section at a divider, a count of blocks on the heading (it drifts when two devices add blocks), and a pointer to the first block outside (it breaks when blocks are copied).

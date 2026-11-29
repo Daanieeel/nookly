@@ -15,7 +15,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // The media, link and card blocks are forms in the page: paste a link, pick a file or an item,
 // and once they hold one a card to open or replace, with a caption for the media.
-function open(type: MediaBlockType, attrs: Attrs = {}, found: FoundItem[] = []) {
+function open(type: MediaBlockType, attrs: Attrs = {}, found: FoundItem[] = [], moodle = false) {
   const host = document.createElement("div");
   document.body.append(host);
   const opened: string[] = [];
@@ -27,6 +27,8 @@ function open(type: MediaBlockType, attrs: Attrs = {}, found: FoundItem[] = []) 
       return found;
     },
     upload: async () => ({ rows: "[lecture.pdf](mention:file-1)" }),
+    moodleReady: async () => moodle,
+    moodle: async () => ({ rows: "[slides.pdf](mention:file-2)" }),
     bookmark: async (url) =>
       url.includes("bad")
         ? { error: "Couldn't add the bookmark, try again" }
@@ -96,6 +98,26 @@ describe("an image, video, audio or file block", () => {
     expect(result?.textContent).toContain("Lecture.mp4");
     result?.click();
     expect(b.attr("rows")).toBe("[Lecture.mp4](mention:f1)");
+  });
+});
+
+describe("a file block and Moodle", () => {
+  const button = (host: HTMLElement) => host.querySelector('[aria-label="From Moodle"]');
+
+  it("brings a file in from Moodle once Moodle is connected", async () => {
+    const b = open("file", {}, [], true);
+    await flush();
+    b.press("From Moodle");
+    await flush();
+    expect(b.attr("rows")).toBe("[slides.pdf](mention:file-2)");
+  });
+
+  it("offers Moodle only on a file, and only when it is connected", async () => {
+    const unconnected = open("file");
+    const image = open("image", {}, [], true);
+    await flush();
+    expect(button(unconnected.host)).toBeNull();
+    expect(button(image.host)).toBeNull();
   });
 });
 

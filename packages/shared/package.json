@@ -34,20 +34,22 @@
     "./editor-schema": "./src/editor-schema.ts",
     "./blocks": "./src/blocks/index.ts",
     "./blocks/*": "./src/blocks/*.ts",
-    "./vim": "./src/editor/index.ts"
+    "./vim": "./src/editor/index.ts",
+    "./toggle-bounds": "./src/editor/toggle-bounds.ts",
+    "./toggle-sections": "./src/editor/toggle-sections.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@hocuspocus/provider": "4.8.0",
+    "@hocuspocus/provider": "4.9.0",
     "@zxcvbn-ts/core": "4.3.0",
     "@zxcvbn-ts/language-common": "4.2.0",
     "@zxcvbn-ts/language-en": "4.1.2",
     "prosemirror-model": "1.25.13",
     "prosemirror-state": "1.4.4",
-    "prosemirror-view": "1.42.9",
+    "prosemirror-view": "1.44.0",
     "toqr": "0.1.1",
     "yjs": "13.6.33",
     "zod": "^4",
@@ -56,6 +58,6 @@
   "devDependencies": {
     "@nookly/config": "workspace:*",
     "@types/node": "^26",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   }
 }

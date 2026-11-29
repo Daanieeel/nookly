@@ -26,6 +26,10 @@ Import opens a dialog first (`MoodleImport.tsx`): the name (the item's name with
 
 The File keeps its `origin` (`moodle:<address of the file on the site>`), which is how the module knows it was imported: such a file shows Show in Nookly instead of Import. A File in the trash counts as not imported. Files imported before `origin` existed have none and still offer the import.
 
+## From a file block
+
+An empty File block offers **From Moodle** once Moodle was connected (`MoodleFilePicker.tsx`, on the phone `MoodleFileSheet.tsx`): a course, one of its files, then the same import form. The block then points at the new File. A file imported before is used as it is, without a second copy. Links and Moodle pages are not offered.
+
 ## Storage
 
 Code lives in `apps/desktop/src-tauri/src/moodle/`. The connection (no token) is `moodle.json` in the app data folder. The last answers are cached in `moodle-cache/` for offline reading, not backed up, and removed on disconnect. Downloaded files are in `moodle-files/`, are backed up, and are never removed by disconnecting.

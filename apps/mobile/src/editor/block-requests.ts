@@ -21,6 +21,13 @@ export interface BlockEnv {
   write: (change: (db: LocalDb) => Promise<string>) => Promise<string>;
   /// Asks for a file from the phone's Files app, kept in the app's folder; null when none was picked.
   pick: () => Promise<{ name: string; uri: string } | null>;
+  moodle: {
+    /// Whether Moodle is connected.
+    ready: () => Promise<boolean>;
+    /// Asks for a file of a Moodle course for this Space, as the rows of a block; null when
+    /// none was picked.
+    pick: (spaceId: string) => Promise<string | null>;
+  };
 }
 
 const MAX_FOUND = 8;
@@ -41,10 +48,18 @@ export async function answerBlockRequest(raw: string, env: BlockEnv): Promise<st
         .map((e) => ({ id: e.id, title: e.title, key: e.key })),
     );
   }
+  if (asked.op === "moodle-ready") {
+    return JSON.stringify({ ready: await env.moodle.ready() });
+  }
   if (env.spaceId === null) {
     return JSON.stringify({ error: "This page is not in a Space yet." });
   }
   const spaceId = env.spaceId;
+  if (asked.op === "moodle") {
+    // The picker says on its own screen what went wrong.
+    const rows = await env.moodle.pick(spaceId);
+    return JSON.stringify(rows === null ? { canceled: true } : { rows });
+  }
   try {
     if (asked.op === "upload") {
       const picked = await env.pick();

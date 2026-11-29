@@ -2,6 +2,27 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.2.1 (2026-11-29)
+
+### Added
+
+- You can now bring a file in from Moodle right from a file block in your notes: choose From Moodle, then pick the course and the file.
+
+### Changed
+
+- A toggle heading now holds everything you write under it, other headings too. While you type inside, a gray area fades in to show what it holds.
+- Leave a toggle with the down arrow on its last line, or click the line below it.
+- Devices still on an older version show a blank line where a toggle heading ends.
+- Empty file, picture, video and audio blocks look tidier in narrow windows.
+
+### Fixed
+
+- Fixed toggle headings losing their toggle when you changed their size by typing #.
+- Fixed links to a block breaking when you typed # to turn it into a heading.
+- Fixed the extra space at the right edge of the window's title bar.
+- Fixed the server field in the account window breaking apart when you change the server.
+- Fixed the bottom of the sidebar showing a box in the wrong colour, stripes and a hard edge. The list now fades out smoothly there.
+
 ## 1.2.0 (2026-11-28)
 
 ### Added
