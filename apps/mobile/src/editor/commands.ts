@@ -1,3 +1,4 @@
+import { toggleBoundsPlugin } from "@nookly/shared/toggle-bounds";
 import { setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
 import {
   InputRule,
@@ -204,6 +205,10 @@ export function active(state: EditorState) {
     quote: inside(state, "blockquote"),
   };
 }
+
+/// The outline around the toggle being typed in. The phone folds nothing, so it outlines a
+/// closed toggle heading's section too.
+export const toggleOutline = () => toggleBoundsPlugin({ showClosed: true });
 
 /// `# ` to `###### `: only the level changes, so a toggle heading stays a toggle and the
 /// block stays the same one, as on the desktop.

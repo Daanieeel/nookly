@@ -641,7 +641,7 @@ function MediaPicker({
 
   return (
     <div className="media-picker">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span className="media-picker-title flex items-center gap-2 text-sm text-muted-foreground">
         <Icon className="size-4" />
         Add {kind === "image" ? "an" : "a"} {noun}
       </span>
@@ -654,7 +654,7 @@ function MediaPicker({
           onCancel={() => setLinking(false)}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="media-picker-actions">
           <Button
             variant="secondary"
             size="sm"

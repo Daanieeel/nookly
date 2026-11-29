@@ -1,3 +1,4 @@
+import { toggleBoundsPlugin } from "@nookly/shared/toggle-bounds";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -198,6 +199,8 @@ export const ToggleHeading = Extension.create({
 
   addProseMirrorPlugins() {
     return [
+      // The outline around the toggle being typed in, plain toggles included.
+      toggleBoundsPlugin(),
       new Plugin({
         key: toggleHeadingKey,
         state: {

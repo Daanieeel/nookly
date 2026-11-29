@@ -2,7 +2,7 @@
 import type { Attrs } from "prosemirror-model";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { blockIds, markdownRules, SLASH_ITEMS, toggleHeading } from "./commands.ts";
+import { blockIds, markdownRules, SLASH_ITEMS, toggleHeading, toggleOutline } from "./commands.ts";
 import { pageSchema as schema } from "./schema.ts";
 
 /// A page of one block, the cursor at the start of its text.
@@ -50,5 +50,22 @@ describe("a toggle heading on the phone", () => {
     page.type("## ");
     expect(page.first().type.name).toBe("heading");
     expect(page.first().attrs).toMatchObject({ level: 2, toggle: null, blockId: "b1" });
+  });
+});
+
+describe("typing inside a toggle on the phone", () => {
+  // The phone shows a folded section's text, so it outlines closed toggle headings too.
+  it.each(["open", "closed"])("outlines the section of an %s toggle heading", (toggle) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const block = schema.nodes.heading.create({ blockId: "b1", level: 2, toggle });
+    const doc = schema.nodes.doc.create(null, [block]);
+    const view = new EditorView(host, {
+      state: EditorState.create({ doc, plugins: [toggleOutline()] }),
+    });
+    view.focus();
+    view.dom.dispatchEvent(new FocusEvent("focus"));
+    expect(host.querySelector<HTMLElement>(".toggle-bounds")?.hidden).toBe(false);
+    view.destroy();
   });
 });

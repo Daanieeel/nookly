@@ -61,6 +61,7 @@ import {
   slashMatches,
   toggleTasks,
   typingKeys,
+  toggleOutline,
 } from "./commands.ts";
 import { loadGate } from "./load-gate.ts";
 import { findPlugin, findQuery, findResult, findStep } from "./find.ts";
@@ -236,6 +237,9 @@ const MEDIA_BLOCK_CSS = `
 .mb-go:disabled { opacity: .4; }
 .mb-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 8px 0; }
 .mb-action { border: 1px solid var(--border); background: transparent; color: var(--fg); }
+/* Wrapped choices share their row evenly, with no ragged right edge. */
+.mb-action { flex: 1 0 auto; }
+@supports (corner-shape: superellipse(1.6)) { .mb-action, .mb-go, .mb-url { corner-shape: superellipse(1.6); } }
 .mb-action:active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 .mb-error { padding: 6px 12px 0; color: var(--accent-red, #e5484d); font-size: 13px; }
 .mb-error:empty { display: none; }
@@ -292,6 +296,10 @@ ${PLACEHOLDER_CSS}
 .pm td, .pm th { border: 1px solid var(--border); padding: .35em .5em; vertical-align: top; }
 .pm .callout { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; border: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .pm .toggle { margin: 0 0 .6em; padding-left: .9em; border-left: 3px solid var(--border); }
+/* The outline around the toggle being typed in. */
+.toggle-bounds { position: absolute; margin: -4px 0 0 -8px; padding: 4px 4px 4px 8px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 5%, transparent); box-shadow: inset 2px 0 0 color-mix(in srgb, var(--fg) 25%, transparent); pointer-events: none; }
+.toggle-bounds[hidden] { display: none; }
+@supports (corner-shape: superellipse(1.6)) { .toggle-bounds { corner-shape: superellipse(1.6); } }
 .pm .card { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); font-size: .9em; user-select: none; }
 .pm .math { font-family: ui-monospace, Menlo, monospace; color: var(--muted); }
 ${ROW_BLOCK_CSS}
@@ -506,6 +514,7 @@ export default function PageEditorDom({
           gapCursor(),
           codeHighlightPlugin(codeSpans),
           findPlugin(),
+          toggleOutline(),
         ],
       }),
       nodeViews: {

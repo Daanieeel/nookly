@@ -58,3 +58,37 @@ describe("typing # at the start of another block", () => {
     expect(block?.attrs).toMatchObject({ level: 2, toggle: null, blockId: "p1" });
   });
 });
+
+describe("typing inside a toggle", () => {
+  /// What the editor outlines once it has the keyboard.
+  const outline = (target: Editor) => {
+    target.view.dom.dispatchEvent(new FocusEvent("focus"));
+    return target.view.dom.parentElement?.querySelector<HTMLElement>(".toggle-bounds");
+  };
+
+  it.each([
+    ["a toggle heading", heading({ level: 2, toggle: "open" })],
+    [
+      "a toggle",
+      {
+        type: "toggle",
+        attrs: { blockId: "t1", toggle: "open" },
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Summary" }] }],
+      },
+    ],
+  ])("outlines %s, so its end shows", (_name, block) => {
+    const target = open(block);
+    document.body.append(target.view.dom.parentElement ?? target.view.dom);
+    target.view.focus();
+    expect(outline(target)?.hidden).toBe(false);
+    document.body.replaceChildren();
+  });
+
+  it("outlines nothing in a plain heading", () => {
+    const target = open(heading({ level: 2 }));
+    document.body.append(target.view.dom.parentElement ?? target.view.dom);
+    target.view.focus();
+    expect(outline(target)?.hidden).toBe(true);
+    document.body.replaceChildren();
+  });
+});

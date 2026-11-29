@@ -33,7 +33,8 @@
     "./editor-schema": "./src/editor-schema.ts",
     "./blocks": "./src/blocks/index.ts",
     "./blocks/*": "./src/blocks/*.ts",
-    "./vim": "./src/editor/index.ts"
+    "./vim": "./src/editor/index.ts",
+    "./toggle-bounds": "./src/editor/toggle-bounds.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
