@@ -163,7 +163,7 @@ describe("small sizes", () => {
 
   it("takes a colour when flat", () => {
     expect(svgOf(<FolderIcon size={14} color="#3b82f6" />).innerHTML).toContain("#3b82f6");
-    expect(svgOf(<CalendarIcon size={14} tone="color" />).innerHTML).toContain("#f03a68");
+    expect(svgOf(<CalendarIcon size={14} tone="color" />).innerHTML).toContain("#f86b8d");
   });
 
   it("names a flat icon for screen readers", () => {
@@ -360,6 +360,37 @@ describe.each([
 
   it("keeps the two tones when flat", () => {
     expect(new Set(sheets(svgOf(<Icon size={14} />), "g[opacity='0.5']")).size).toBe(2);
+  });
+});
+
+// Small and large are one icon, so a coloured one has to keep its look as it shrinks.
+describe("a small icon in the colour tone", () => {
+  const small = () => svgOf(<SheetStackIcon size={14} tone="color" />);
+
+  it("takes the middle of the colours the large one is shaded with", () => {
+    const [top, bottom] = backColors(svgOf(<SheetStackIcon tone="color" />));
+    const middle = over(top ?? "", 0.5, bottom ?? "");
+    expect(small().innerHTML).toContain(middle);
+  });
+
+  it("is a shade deeper on a dark surface, where the large glass lets the dark through", () => {
+    const front = (theme: "light" | "dark") =>
+      svgOf(<FolderIcon size={14} tone="color" theme={theme} />)
+        .querySelector(":scope > rect, :scope > path")
+        ?.getAttribute("fill") ?? "";
+    const brightness = (hex: string) => channels(hex).reduce((sum, value) => sum + value, 0);
+    expect(brightness(front("dark"))).toBeLessThan(brightness(front("light")));
+  });
+
+  it("shows the back shape in the lighter colour, nearly solid, as the large one does", () => {
+    const [top] = backColors(svgOf(<SheetStackIcon tone="color" />));
+    expect(small().querySelector("g[opacity='0.85'] rect")?.getAttribute("fill")).toBe(top);
+  });
+
+  it("draws its lines in white, as the large one does", () => {
+    const svg = small();
+    expect(svg.querySelector("[data-part='mark'] path")?.getAttribute("stroke")).toBe("#ffffff");
+    expect(svg.querySelector("mask[id$='-cut']")).toBeNull();
   });
 });
 

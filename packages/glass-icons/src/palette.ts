@@ -115,6 +115,21 @@ function mixColor(from: string, to: string, amount: number): string {
   return start && end ? toHex(mixRgb(start, end, amount)) : to;
 }
 
+/// How a small icon is painted in its own colour, to match the large one: the front in the
+/// middle of that one's shading (deeper on a dark surface, which shows through the glass), the
+/// back shape light and nearly solid, details in white, and a line over a detail in the shade
+/// under its edge.
+export function flatTint([top, bottom, deep]: Hue, theme: GlassTheme) {
+  const middle = mixColor(top, bottom, 0.5);
+  return {
+    paint: theme === "dark" ? mixColor(middle, "#000000", 0.15) : middle,
+    back: top,
+    backOpacity: 0.85,
+    mark: "#ffffff",
+    over: deep,
+  };
+}
+
 /// The hue of any hex colour: lighter at the top, darker under the edge. Null for anything
 /// that is not a hex colour.
 export function hueFrom(color: string): Hue | null {

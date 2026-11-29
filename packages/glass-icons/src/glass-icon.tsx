@@ -7,7 +7,7 @@ import {
   IconFrame,
   ownProps,
 } from "./frame.tsx";
-import { type Hue, type Look, hueFrom, lookFor } from "./palette.ts";
+import { type Hue, type Look, flatTint, hueFrom, lookFor } from "./palette.ts";
 import { AREA, type Part, Parts } from "./parts.tsx";
 
 /// How strong the glass is unless a caller asks for more or less: subtle, not showy.
@@ -220,20 +220,23 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   const id = `glass-${useId().replace(/[^\w-]/g, "")}`;
   const { theme, tone, strength, color, variant = "auto", size = 24, ...svg } = ownProps(props);
   const own = (tone ?? defaults.tone ?? "neutral") === "color" ? drawing.hue : null;
+  const surface = theme ?? defaults.theme ?? "light";
 
   if (variant === "flat" || (variant === "auto" && Number(size) < GLASS_FROM)) {
+    // A colour asked for is used exactly; the icon's own is matched to the large drawing.
+    const tint = color === undefined && own ? flatTint(own, surface) : undefined;
     return (
       <IconFrame {...svg} size={size} name={drawing.name} variant="flat">
         <FlatDrawing
           id={id}
           drawing={drawing.flat ?? drawing}
-          paint={color ?? own?.[1] ?? "currentColor"}
+          paint={color ?? tint?.paint ?? "currentColor"}
+          details={tint}
         />
       </IconFrame>
     );
   }
 
-  const surface = theme ?? defaults.theme ?? "light";
   const asked = color === "currentColor" ? color : hueFrom(color ?? "");
   const paint = color === undefined ? own : asked;
   const look = lookFor(paint, surface, strength ?? defaults.strength ?? DEFAULT_STRENGTH);
