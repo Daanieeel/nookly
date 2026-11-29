@@ -6,7 +6,9 @@ import {
   ChartIcon,
   FolderIcon,
   GlassIconProvider,
+  PapersIcon,
   PlusIcon,
+  SheetStackIcon,
   StackIcon,
   TopologyIcon,
   type GlassIcon,
@@ -316,6 +318,48 @@ describe("the stack icon", () => {
     for (let i = 1; i < layers.length; i++) {
       expect(layers[i].top - layers[i - 1].bottom).toBeGreaterThanOrEqual(1.5);
     }
+  });
+});
+
+// Large, there is room to show layers seen at an angle, which would be mush at 14 pixels.
+describe("a large stack", () => {
+  it("draws a layer in front of the edges of two more", () => {
+    const svg = svgOf(<StackIcon size={32} />);
+    expect(svg.querySelectorAll("mask[id$='-inside'] path")).toHaveLength(1);
+    expect(svg.querySelectorAll("mask[id$='-inside'] rect")).toHaveLength(0);
+    expect(svg.querySelectorAll("g[mask$='-outside)'] path[stroke]")).toHaveLength(2);
+  });
+
+  it("has two relatives drawn as sheets and as papers", () => {
+    const names = [SheetStackIcon, PapersIcon].map((Icon) =>
+      svgOf(<Icon />).getAttribute("data-glass-icon"),
+    );
+    expect(names).toEqual(["sheet-stack", "papers"]);
+  });
+});
+
+// The layering only reads if each sheet behind shows through the others.
+describe.each([
+  ["papers", PapersIcon],
+  ["sheet stack", SheetStackIcon],
+])("the %s icon", (_name, Icon) => {
+  const sheets = (svg: Element, within: string) =>
+    [...svg.querySelectorAll(`${within} rect[opacity]`)].map((sheet) =>
+      Number(sheet.getAttribute("opacity")),
+    );
+
+  it("draws two see through sheets behind, each in a tone of its own", () => {
+    const svg = svgOf(<Icon size={48} />);
+    const tones = sheets(svg, "g[mask$='-outside)']");
+    expect(tones).toHaveLength(2);
+    expect(new Set(tones).size).toBe(2);
+    expect(Math.max(...tones)).toBeLessThan(1);
+    // Each is shaded on its own, so its edge shows where the two cross.
+    expect(svg.querySelectorAll("g[mask$='-outside)'] g[filter$='-jelly)']")).toHaveLength(2);
+  });
+
+  it("keeps the two tones when flat", () => {
+    expect(new Set(sheets(svgOf(<Icon size={14} />), "g[opacity='0.5']")).size).toBe(2);
   });
 });
 

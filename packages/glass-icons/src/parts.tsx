@@ -4,7 +4,12 @@
 /// The area filters and masks work on, wide enough for shapes that reach past the grid.
 export const AREA = { x: -5, y: -5, width: 34, height: 34 };
 
-export type Part =
+export type Part = Geometry & {
+  /// For a see through sheet of the back shape: how solid it is, from 0 to 1.
+  opacity?: number;
+};
+
+type Geometry =
   | {
       kind: "rect";
       x: number;
@@ -39,6 +44,9 @@ export const path = (d: string): Part => ({ kind: "path", d });
 
 export const line = (d: string, width: number): Part => ({ kind: "line", d, width });
 
+/// The same shape, see through.
+export const sheer = (opacity: number, part: Part): Part => ({ ...part, opacity });
+
 /// The same shapes, all turned or moved together.
 export const turned = (transform: string, parts: Part[]): Part[] =>
   parts.map((part) => ({ ...part, transform }));
@@ -48,7 +56,7 @@ const widened = (paint: string, grow: number | undefined) =>
   grow ? { stroke: paint, strokeWidth: grow, strokeLinejoin: "round" as const } : {};
 
 function Drawn({ part, paint, grow }: { part: Part; paint: string; grow?: number }) {
-  const { transform } = part;
+  const { transform, opacity } = part;
   const around = widened(paint, grow);
   switch (part.kind) {
     case "rect":
@@ -61,6 +69,7 @@ function Drawn({ part, paint, grow }: { part: Part; paint: string; grow?: number
           rx={part.radius}
           fill={paint}
           transform={transform}
+          opacity={opacity}
           {...around}
         />
       );
@@ -72,11 +81,12 @@ function Drawn({ part, paint, grow }: { part: Part; paint: string; grow?: number
           r={part.r}
           fill={paint}
           transform={transform}
+          opacity={opacity}
           {...around}
         />
       );
     case "path":
-      return <path d={part.d} fill={paint} transform={transform} {...around} />;
+      return <path d={part.d} fill={paint} transform={transform} opacity={opacity} {...around} />;
     case "line":
       return (
         <path
@@ -87,6 +97,7 @@ function Drawn({ part, paint, grow }: { part: Part; paint: string; grow?: number
           strokeLinecap="round"
           strokeLinejoin="round"
           transform={transform}
+          opacity={opacity}
         />
       );
   }

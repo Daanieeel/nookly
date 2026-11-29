@@ -13,7 +13,7 @@ export function FlatDrawing({
   paint,
 }: {
   id: string;
-  drawing: Drawing;
+  drawing: Pick<Drawing, "back" | "front" | "hole" | "mark" | "over" | "overWidth">;
   paint: string;
 }) {
   const { back, front, hole, mark, over, overWidth } = drawing;

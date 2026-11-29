@@ -305,12 +305,21 @@ export const FileImportIcon = /* @__PURE__ */ createGlassIcon({
   shine: [path("M4.5 9.4C4.6 8.2 5.3 7.3 6.4 7")],
 });
 
+// Layers seen at an angle. At 14 pixels their edges would run together, so flat it is a card
+// with the tops of two more above it.
 export const StackIcon = /* @__PURE__ */ createGlassIcon({
   name: "stack",
   hue: GRAPE,
-  back: [rect(6.8, 1.4, 10.4, 3, 1.5), rect(4.4, 6.2, 15.2, 3, 1.5)],
-  front: [rect(2, 11, 20, 11.6, 4)],
-  shine: [path("M4 15.4C4.1 14 4.9 13.2 6.3 13")],
+  back: [line("M3 12.4l9 4.5 9-4.5", 3), line("M3 17.4l9 4.5 9-4.5", 3)],
+  front: [
+    path(
+      "M10.3 2.1Q12 1.3 13.7 2.1L21.4 5.9Q23.2 7 21.4 8.1L13.7 11.9Q12 12.7 10.3 11.9L2.6 8.1Q.8 7 2.6 5.9Z",
+    ),
+  ],
+  flat: {
+    back: [rect(6.8, 1.4, 10.4, 3, 1.5), rect(4.4, 6.2, 15.2, 3, 1.5)],
+    front: [rect(2, 11, 20, 11.6, 4)],
+  },
 });
 
 export const CloudIcon = /* @__PURE__ */ createGlassIcon({

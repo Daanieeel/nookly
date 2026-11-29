@@ -32,6 +32,8 @@ export interface Drawing {
   overWidth?: number;
   /// Where the glass catches the light.
   shine?: Part[];
+  /// Drawn instead when flat, for the rare picture that has to say it more simply when small.
+  flat?: Pick<Drawing, "back" | "front">;
 }
 
 const FILTER = {
@@ -154,12 +156,23 @@ function Glint({ parts, look }: { parts: Part[]; look: Look }) {
   );
 }
 
-function GlassDrawing({ id, drawing, look }: { id: string; drawing: Drawing; look: Look }) {
-  const back = (
-    <g filter={`url(#${id}-jelly)`}>
-      <Parts parts={drawing.back} paint={`url(#${id}-back)`} />
+/// The back shape, rounded off as one. See through sheets are each rounded off on their own,
+/// so their edges show where they cross.
+function Back({ id, parts }: { id: string; parts: Part[] }) {
+  const sheets = parts.some((part) => part.opacity !== undefined)
+    ? parts.map((part) => [part])
+    : [parts];
+  return sheets.map((sheet, index) => (
+    // A drawing never changes, so a sheet's place in it is its identity.
+    // oxlint-disable-next-line react/no-array-index-key
+    <g key={index} filter={`url(#${id}-jelly)`}>
+      <Parts parts={sheet} paint={`url(#${id}-back)`} />
     </g>
-  );
+  ));
+}
+
+function GlassDrawing({ id, drawing, look }: { id: string; drawing: Drawing; look: Look }) {
+  const back = <Back id={id} parts={drawing.back} />;
   return (
     <>
       <Definitions id={id} drawing={drawing} look={look} />
@@ -211,7 +224,11 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   if (variant === "flat" || (variant === "auto" && Number(size) < GLASS_FROM)) {
     return (
       <IconFrame {...svg} size={size} name={drawing.name} variant="flat">
-        <FlatDrawing id={id} drawing={drawing} paint={color ?? own?.[1] ?? "currentColor"} />
+        <FlatDrawing
+          id={id}
+          drawing={drawing.flat ?? drawing}
+          paint={color ?? own?.[1] ?? "currentColor"}
+        />
       </IconFrame>
     );
   }

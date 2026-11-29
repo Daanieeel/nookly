@@ -1,7 +1,7 @@
 /// Files, folders and the other things that hold writing.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { type Part, circle, line, path, rect, turned } from "../parts.tsx";
+import { type Part, circle, line, path, rect, turned, sheer } from "../parts.tsx";
 import {
   BERRY,
   BLUE,
@@ -12,6 +12,7 @@ import {
   FOLDER_BACK,
   FOLDER_FRONT,
   FOLDER_SHINE,
+  GRAPE,
   LIME,
   ORANGE,
   PLUS,
@@ -145,6 +146,26 @@ const twoCards = (name: string, mark?: Part[]) =>
 export const CopyIcon = /* @__PURE__ */ createGlassIcon(twoCards("copy"));
 export const CopyPlusIcon = /* @__PURE__ */ createGlassIcon(
   twoCards("copy-plus", [line("M8.8 11.4v7.6M5 15.2h7.6", 2.6)]),
+);
+
+export const SheetStackIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("sheet-stack", GRAPE, {
+    back: [sheer(0.55, rect(6.2, 1.4, 11.6, 13, 3.6)), sheer(0.85, rect(4, 5.4, 16, 13, 4))],
+    front: [rect(2, 10.4, 20, 12.2, 4)],
+    mark: [line("M7.2 15.2h9.6M7.2 18.8h5.8", 2.2)],
+    shine: [path("M4 14.6C4.1 13.3 4.9 12.5 6.3 12.3")],
+  }),
+);
+export const PapersIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("papers", GRAPE, {
+    back: [
+      sheer(0.55, rect(2.8, 3.2, 13, 15.4, 3.4, "rotate(-15 9.5 11)")),
+      sheer(0.85, rect(8.4, 2.2, 13, 15.4, 3.4, "rotate(13 15 10)")),
+    ],
+    front: [rect(4, 7.4, 16, 15.2, 4)],
+    mark: [line("M8.4 13.2h7.2M8.4 17.4h4.4", 2.2)],
+    shine: [path("M6 11.6C6.1 10.3 6.9 9.5 8.3 9.3")],
+  }),
 );
 
 export const ArchiveIcon = /* @__PURE__ */ createGlassIcon(
