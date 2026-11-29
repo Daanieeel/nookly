@@ -23,6 +23,7 @@ pub mod office;
 pub mod office_install;
 pub mod office_thumbnail;
 pub mod portable;
+pub mod reader;
 pub mod recipes;
 pub mod references;
 pub mod relationships;
@@ -33,6 +34,7 @@ pub mod spaces;
 pub mod spell;
 pub mod sync;
 pub mod tasks;
+pub mod unlock;
 pub mod views;
 
 #[cfg(test)]

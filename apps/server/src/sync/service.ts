@@ -1,6 +1,6 @@
 import { sharedSpaceId } from "@nookly/shared/api";
 import { moduleForEntityType } from "@nookly/shared/modules";
-import { syncedTable } from "@nookly/shared/schema";
+import { isDerived, syncedTable } from "@nookly/shared/schema";
 import {
   type Change,
   type DeviceName,
@@ -282,7 +282,9 @@ export class SyncService {
         const merged = mergeRecords(before, incoming);
         // Losses first: a change that lost on every field leaves the record as it was,
         // and must still be kept, or the device that sent it drops it as taken.
-        const losses = findPushLosses(current ? before : null, incoming);
+        const table = syncedTable(change.table);
+        const losses =
+          table && isDerived(table) ? [] : findPushLosses(current ? before : null, incoming);
         if (losses.length > 0) {
           await tx.insert(conflicts).values(
             losses.map((loss) => ({

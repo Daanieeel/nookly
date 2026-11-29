@@ -6,7 +6,12 @@ export interface Thumbnails {
   cached: (src: string) => string | null;
   /// Asks for the image of `src` and returns how to take the request back. A request taken
   /// back before its turn came is never drawn.
-  request: (src: string, done: (url: string) => void, failed: () => void) => () => void;
+  request: (
+    src: string,
+    done: (url: string) => void,
+    /// `locked`: the PDF has a password, so there is no page to draw.
+    failed: (locked: boolean) => void,
+  ) => () => void;
   /// Forgets every drawn image.
   forget: () => void;
 }
@@ -58,8 +63,8 @@ export function createThumbnails({
               remember(src, url);
               if (!cancelled) done(url);
             })
-            .catch(() => {
-              if (!cancelled) failed();
+            .catch((error: Error) => {
+              if (!cancelled) failed(error.name === "PasswordException");
             })
             .finally(() => {
               drawing -= 1;

@@ -1,6 +1,52 @@
 {
   "versions": [
     {
+      "version": "1.2.0",
+      "date": "2026-11-28",
+      "title": "Search inside your files",
+      "summary": "Search inside pictures, scans, handwriting and old Office files, and open files that have a password.",
+      "highlights": [
+        {
+          "title": "Find words in pictures and scans",
+          "description": "Search now looks inside photos, scanned pages, handwriting and more kinds of files, all read on your own device.",
+          "icon": "file-text",
+          "tag": "New"
+        },
+        {
+          "title": "Searchable on every device",
+          "description": "With sync on, text read on your computer can be searched on your phone too.",
+          "icon": "cloud",
+          "tag": "New"
+        },
+        {
+          "title": "Your phone reads files too",
+          "description": "Your iPhone and iPad read PDFs, pictures and text files themselves. Office files get their text from your computer.",
+          "icon": "device-mobile",
+          "tag": "New"
+        },
+        {
+          "title": "Open files with a password",
+          "description": "Type the password to see the file in Nookly and make its text searchable. Nookly never saves the password. Word, Excel and PowerPoint open on your computer, PDF on your phone too.",
+          "icon": "shield-lock",
+          "tag": "New"
+        }
+      ],
+      "more": {
+        "Improved": [
+          "Files show an icon while they still wait to be read, and when they could not be read.",
+          "A file that could not be read has a Try Again button.",
+          "Reindex on the Files page now reads every file without search text again, while you keep working.",
+          "Files you added before are read once after this update, in the background.",
+          "Update Nookly on all your devices so file text can sync between them."
+        ],
+        "Fixed": [
+          "Fixed many pictures and scanned documents never becoming searchable.",
+          "Fixed a PDF with a password staying on Loading without asking for it.",
+          "Fixed search getting slow, and holding up the rest of the app, when files contain a lot of text."
+        ]
+      }
+    },
+    {
       "version": "1.1.1",
       "date": "2026-11-27",
       "highlights": [],

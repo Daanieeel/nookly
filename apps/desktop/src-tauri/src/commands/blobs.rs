@@ -172,7 +172,12 @@ pub fn upload_file(
 }
 
 /// Where Nookly keeps the files it owns, under the data folder.
-const STORED_FOLDERS: [&str; 3] = ["files", "recipe-banners", "bookmark-previews"];
+const STORED_FOLDERS: [&str; 4] = [
+    "files",
+    "recipe-banners",
+    "bookmark-previews",
+    crate::db::file_texts::TEXT_FOLDER,
+];
 
 /// Deletes a stored file the account holds, when the device signs out. Only a plain
 /// file inside Nookly's own folders (never one a File merely points at elsewhere, nor a
@@ -319,6 +324,7 @@ pub async fn blob_download(
         "files" => "files",
         "recipes" => "recipe-banners",
         "bookmarks" => "bookmark-previews",
+        "file_texts" => crate::db::file_texts::TEXT_FOLDER,
         _ => return Err(AppError::InvalidInput(format!("no files in {table}"))),
     };
     let dir = data_dir(&app)?.join(folder);
@@ -329,7 +335,7 @@ pub async fn blob_download(
 }
 
 /// Points the row a download was for at where it landed. A File's text is read afterwards,
-/// without the database: reading a picture or a PDF takes seconds.
+/// by the reader and without the database: reading a picture or a PDF takes seconds.
 async fn point_row_at<R: Runtime>(
     app: &AppHandle<R>,
     table: &str,
@@ -340,6 +346,7 @@ async fn point_row_at<R: Runtime>(
     blocking_db(app, move |conn| {
         match table.as_str() {
             "files" => crate::db::files::attach_synced(conn, &pk, &path)?,
+            "file_texts" => crate::db::file_texts::attach_synced(conn, &pk, &path)?,
             "recipes" => {
                 conn.execute(
                     "UPDATE recipes SET banner_path = ?1 WHERE entity_id = ?2",
@@ -390,7 +397,6 @@ mod tests {
     #[test]
     fn a_downloaded_file_is_read_after_the_database_is_let_go() {
         use tauri::test::{mock_builder, mock_context, noop_assets};
-        use tauri::Listener;
 
         let app = mock_builder()
             .manage(DbState(std::sync::Mutex::new(crate::db::test_conn())))
@@ -420,22 +426,21 @@ mod tests {
             .unwrap();
             entity.id
         };
-        let (told, heard) = std::sync::mpsc::channel();
-        app.listen_any(crate::db::EXTERNAL_CHANGE_EVENT, move |_| {
-            told.send(()).ok();
-        });
+        crate::db::files::read_in_background(&app.state::<DbState>().conn().unwrap()).unwrap();
 
         tauri::async_runtime::block_on(point_row_at(app.handle(), "files", &id, &path)).unwrap();
 
         // Reading a PDF or a picture takes seconds, and every command waits for the database:
-        // the text is read on a thread of its own, which says so once it can be searched.
-        heard
-            .recv_timeout(Duration::from_secs(10))
-            .expect("the file's text was read while the database was held");
+        // the text is left to the reader, which works without it.
         let state = app.state::<DbState>();
         let conn = state.conn().unwrap();
-        let hits = crate::db::search::search(&conn, "zebra", None).unwrap();
-        assert!(hits.iter().any(|hit| hit.entity_id == id), "{hits:?}");
+        let file = crate::db::files::get_file(&conn, &id).unwrap();
+        assert_eq!(
+            file.text_state,
+            Some(crate::db::file_texts::TextState::Waiting)
+        );
+        let waiting = crate::db::file_texts::pending(&conn).unwrap();
+        assert!(waiting.iter().any(|job| job.entity_id == id));
         fs::remove_dir_all(dir).ok();
     }
 
@@ -471,6 +476,17 @@ mod tests {
         assert_eq!(read_in(Duration::ZERO), [4, 8, 10]);
         // Not every chunk of a fast one, but always the first and the last.
         assert_eq!(read_in(Duration::from_secs(60)), [4, 10]);
+    }
+
+    #[test]
+    fn synced_text_is_one_of_its_own_files() {
+        let data = std::env::temp_dir().join(format!("nookly-remove-text-{}", crate::db::new_id()));
+        let texts = data.join(crate::db::file_texts::TEXT_FOLDER);
+        fs::create_dir_all(&texts).unwrap();
+        let stored = texts.join("a.txt.gz");
+        fs::write(&stored, b"lecture").unwrap();
+        assert!(remove_stored(&data, &stored, &hex(&Sha256::digest(b"lecture"))).unwrap());
+        fs::remove_dir_all(data).ok();
     }
 
     #[test]

@@ -52,6 +52,11 @@ pub struct SyncedTable {
     /// Columns that only mean something on this device, like a path into its data
     /// folder. They never leave it and a remote change never touches them.
     pub local_columns: &'static [&'static str],
+    /// For rows a device works out from other data, so any device can work them out
+    /// again: an edit that loses is not kept as a conflict. Names the columns that say
+    /// what the row's local columns hold a copy of; when another device changes one of
+    /// them, the copy is dropped. Empty for everything a person writes.
+    pub derived: &'static [&'static str],
 }
 
 const fn table(name: &'static str, pk: &'static [&'static str], scope: Scope) -> SyncedTable {
@@ -61,6 +66,7 @@ const fn table(name: &'static str, pk: &'static [&'static str], scope: Scope) ->
         scope,
         merge: Merge::Field,
         local_columns: &[],
+        derived: &[],
     }
 }
 
@@ -141,6 +147,14 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         local_columns: &["last_seen_at", "last_result"],
         ..table("entity_references", ENTITY_PK, ENTITY_ID)
     },
+    // The words read from a File, by each kind of device that read it. The words
+    // themselves are a file of their own, carried by file sync.
+    SyncedTable {
+        merge: Merge::Record,
+        local_columns: &["path"],
+        derived: &["source_blob", "status"],
+        ..table("file_texts", ID, ENTITY_ID)
+    },
     SyncedTable {
         local_columns: &["screenshot_path"],
         ..table("bookmarks", ENTITY_PK, ENTITY_ID)
@@ -181,6 +195,10 @@ pub const EXCLUDED_TABLES: &[&str] = &[
     // Search indexes, rebuilt from the synced rows on each device.
     "search_index",
     "blocks_fts",
+    // The same for the text of Files on the phone, which keeps its own.
+    "file_search",
+    // How far this device is with reading each File.
+    "file_reads",
     // The backlink index, rebuilt from page content.
     "mentions",
     // Sync's own bookkeeping, per device.

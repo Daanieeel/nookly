@@ -7,6 +7,7 @@ import UIKit
 class NooklyFileView: ExpoView, QLPreviewControllerDataSource {
   let onPageChange = EventDispatcher()
   let onSearchResult = EventDispatcher()
+  let onLocked = EventDispatcher()
 
   private var loadedKey = ""
   private var pdfView: PDFView?
@@ -48,13 +49,18 @@ class NooklyFileView: ExpoView, QLPreviewControllerDataSource {
     return FileManager.default.fileExists(atPath: link.path) ? link : url
   }
 
-  func load(uri: String, name: String) {
-    let key = "\(uri)\n\(name)"
+  /// `password` opens a locked PDF; without it the app is told to ask for one.
+  func load(uri: String, name: String, password: String?) {
+    let key = "\(uri)\n\(name)\n\(password ?? "")"
     if key == loadedKey { return }
     loadedKey = key
     tearDown()
     guard let url = Self.viewableURL(uri: uri, name: name) else { return }
     if url.pathExtension.lowercased() == "pdf", let document = PDFDocument(url: url) {
+      if document.isLocked && !(password.map { document.unlock(withPassword: $0) } ?? false) {
+        onLocked([:])
+        return
+      }
       showPDF(document)
     } else {
       showPreview(url)

@@ -198,6 +198,11 @@ ipc_commands![
     views::update_view_config,
     files::set_file_added_at,
     files::export_file,
+    files::reindex_missing_files,
+    reader::retry_file_text,
+    reader::unlock_file_text,
+    unlock::file_has_password,
+    unlock::open_locked_file,
     files::list_open_with_apps,
     office::office_converter_available,
     office_install::libreoffice_install_options,
@@ -324,10 +329,6 @@ const NOT_INVOKED: &[(&str, &str)] = &[
         "files_open_reveal_and_open_with_resolve_the_path",
     ),
     ("list_files", "files_list_and_get_underlying_db_calls"),
-    (
-        "reindex_missing_files",
-        "files_reindex_missing_matches_the_db_summary",
-    ),
     ("get_file", "files_list_and_get_underlying_db_calls"),
     ("set_recipe_banner", "recipes_set_banner_underlying_db_call"),
     (
@@ -3858,16 +3859,51 @@ fn files_set_added_at_rejects_invalid_dates() {
 }
 
 #[test]
-fn files_reindex_missing_matches_the_db_summary() {
+fn files_reindex_missing_asks_for_the_files_without_text() {
     let h = Harness::new();
     let space = h.space("S");
     h.stored_file(&space, "a.txt", b"searchable words");
-    // `reindex_missing_files` takes an `AppHandle`, so it can't run on the mock
-    // runtime; it lists `reindex_jobs` and stores what `extract_file_text` finds.
-    let jobs = h.db(|c| db::files::reindex_jobs(c, Some(&space)).unwrap());
-    assert_eq!(jobs.len(), 0, "a plain text file is indexed on import");
-    let summary = h.db(|c| db::files::reindex_missing(c, Some(&space)).unwrap());
-    assert_eq!(summary.reindexed, 0);
+    let blank = h.stored_file(&space, "blank.txt", b"   ");
+    assert_eq!(
+        h.ok("reindex_missing_files", json!({ "spaceId": space })),
+        json!(1)
+    );
+    let asked = h.db(|c| db::files::get_file(c, &blank.entity.id).unwrap());
+    assert_eq!(asked.text_state, Some(db::file_texts::TextState::Waiting));
+}
+
+#[test]
+fn files_try_again_asks_for_one_file() {
+    let h = Harness::new();
+    let space = h.space("S");
+    let file = h.stored_file(&space, "a.txt", b"   ");
+    let asked = h.ok("retry_file_text", json!({ "entityId": file.entity.id }));
+    assert_eq!(asked["textState"], "waiting");
+    h.app_err(
+        "retry_file_text",
+        json!({ "entityId": MISSING }),
+        "NotFound",
+    );
+}
+
+#[test]
+fn files_without_a_password_have_nothing_to_unlock() {
+    let h = Harness::new();
+    let space = h.space("S");
+    let file = h.stored_file(&space, "a.txt", b"open words");
+    let id = json!({ "entityId": file.entity.id });
+    assert_eq!(h.ok("file_has_password", id), json!(false));
+    let gone = json!({ "entityId": MISSING });
+    h.app_err("file_has_password", gone, "NotFound");
+    let open = json!({ "entityId": MISSING, "password": "secret" });
+    h.app_err("open_locked_file", open, "NotFound");
+}
+
+#[test]
+fn files_unlocking_returns_before_reading() {
+    let h = Harness::new();
+    let args = json!({ "entityId": MISSING, "password": "secret" });
+    assert_eq!(h.ok("unlock_file_text", args), json!(null));
 }
 
 #[test]

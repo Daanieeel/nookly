@@ -10,6 +10,7 @@ export function localSchemaStatements(): string[] {
     ...DESKTOP_SCHEMA.syncTables,
     ...DESKTOP_SCHEMA.syncIndexes,
     ...DESKTOP_SCHEMA.syncTriggers,
+    ...DESKTOP_SCHEMA.deviceTables,
   ];
 }
 
@@ -70,7 +71,11 @@ export async function ensureSchema(driver: SqlDriver): Promise<void> {
     }
     for (const index of table.indexes) add(ifMissing(index));
   }
-  for (const sql of [...DESKTOP_SCHEMA.syncTables, ...DESKTOP_SCHEMA.syncIndexes])
+  for (const sql of [
+    ...DESKTOP_SCHEMA.syncTables,
+    ...DESKTOP_SCHEMA.syncIndexes,
+    ...DESKTOP_SCHEMA.deviceTables,
+  ])
     add(ifMissing(sql));
   for (const trigger of DESKTOP_SCHEMA.syncTriggers) {
     const name = /^CREATE TRIGGER (\w+)/i.exec(trigger)?.[1];

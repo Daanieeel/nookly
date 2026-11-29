@@ -30,8 +30,22 @@ export function safeName(filename: string): string {
   return cleaned === "" ? "file" : cleaned;
 }
 
-/// How the shared file sync stores, hashes, uploads and downloads files here.
-export function phoneBlobs(serverUrl: string, api: ApiClient, driver: SqlDriver): BlobPlatform {
+/// A download that has landed: which row it was for, and where that row's file was before.
+export interface Arrival {
+  table: string;
+  pk: string;
+  previous: string | null;
+  path: string;
+}
+
+/// How the shared file sync stores, hashes, uploads and downloads files here. `arrived`
+/// hears of each download once its row points at it.
+export function phoneBlobs(
+  serverUrl: string,
+  api: ApiClient,
+  driver: SqlDriver,
+  arrived: (arrival: Arrival) => Promise<void> = async () => {},
+): BlobPlatform {
   const base = serverUrl.replace(/\/+$/, "");
   return {
     async hash(path) {
@@ -94,12 +108,22 @@ export function phoneBlobs(serverUrl: string, api: ApiClient, driver: SqlDriver)
       partial.move(stored);
       const column = BLOB_COLUMNS.find((c) => c.table === target.table);
       if (!column) throw new Error(`No files in ${target.table}.`);
+      const [before] = await driver.query(
+        `SELECT "${column.path}" AS path FROM "${column.table}" WHERE "${column.key}" = ?`,
+        [target.pk],
+      );
       await driver.batch([
         {
           sql: `UPDATE "${column.table}" SET "${column.path}" = ? WHERE "${column.key}" = ?`,
           params: [stored.uri, target.pk],
         },
       ]);
+      await arrived({
+        table: column.table,
+        pk: target.pk,
+        previous: before?.path ? String(before.path) : null,
+        path: stored.uri,
+      });
       return stored.uri;
     },
   };

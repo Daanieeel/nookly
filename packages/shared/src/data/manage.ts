@@ -58,6 +58,10 @@ const BY_ENTITY = [
   "study_blocks",
   "assignments",
   "files",
+  // The text read from a File, and this device's own notes about reading it.
+  "file_texts",
+  "file_reads",
+  "file_search",
   "bookmarks",
   "note_settings",
   "views",

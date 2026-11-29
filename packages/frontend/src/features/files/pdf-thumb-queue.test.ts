@@ -94,3 +94,21 @@ describe("createThumbnails", () => {
     expect(small.released).toEqual(["img:a"]);
   });
 });
+
+describe("a PDF with a password", () => {
+  it.each([
+    ["PasswordException", true],
+    ["InvalidPDFException", false],
+  ])("is told apart when drawing fails with %s", async (name, locked) => {
+    const thumbnails = createThumbnails({
+      draw: () => Promise.reject(Object.assign(new Error("no"), { name })),
+      atOnce: 1,
+      keep: 1,
+      release: ignore,
+    });
+    const answer = await new Promise<boolean>((resolve) =>
+      thumbnails.request("a.pdf", ignore, resolve),
+    );
+    expect(answer).toBe(locked);
+  });
+});

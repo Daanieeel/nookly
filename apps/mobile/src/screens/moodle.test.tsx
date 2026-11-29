@@ -29,6 +29,8 @@ const standIn: FileViewer = {
     <View accessibilityLabel={props.accessibilityLabel} testID={`viewer ${props.uri}`} />
   ),
   thumbnail: async () => null,
+  hasPassword: async () => false,
+  unlocks: async () => false,
 };
 
 const SLIDES = {
