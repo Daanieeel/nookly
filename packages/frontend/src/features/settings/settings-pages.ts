@@ -10,8 +10,8 @@ import {
   IconRobot,
   IconSettings,
   IconUserCircle,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import type { SettingCategory } from "#/lib/settings/registry.ts";
 
 /// The pages of the Settings dialog. A page is what the navigation lists; it is not the
@@ -35,7 +35,7 @@ export type PageId =
 export interface PageDef {
   id: PageId;
   label: string;
-  icon: TablerIcon;
+  icon: AppIcon;
 }
 
 export const PAGES = {

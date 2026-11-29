@@ -1,4 +1,4 @@
-import { IconShare } from "@tabler/icons-react";
+import { IconShare } from "#/components/icons.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { StatusIcon, statusOf } from "#/components/action-feedback.tsx";

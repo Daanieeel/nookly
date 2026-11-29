@@ -6,8 +6,8 @@ import {
   IconDeviceLaptopOff,
   IconFileOff,
   IconFolder,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
@@ -32,7 +32,7 @@ function Point({
   tone,
   children,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   tone?: "caution";
   children: ReactNode;
 }) {

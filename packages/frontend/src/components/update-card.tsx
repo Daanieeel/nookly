@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconDownload, IconLoader2 } from "@tabler/icons-react";
+import { IconAlertTriangle, IconDownload, IconLoader2 } from "#/components/icons.tsx";
 import { StatusAnnouncer } from "#/components/action-feedback.tsx";
 import { useAppUpdate, useUpdateInstall } from "#/lib/updater.ts";
 import { cn } from "@nookly/ui/lib/utils";

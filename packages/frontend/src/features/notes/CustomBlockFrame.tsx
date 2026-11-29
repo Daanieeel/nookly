@@ -1,4 +1,4 @@
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconPlus, IconX } from "#/components/icons.tsx";
 import { Selection } from "@tiptap/pm/state";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from "react";

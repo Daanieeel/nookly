@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { IconMail } from "@tabler/icons-react";
+import { IconMail } from "#/components/icons.tsx";
 import { describe, expect, it } from "vitest";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { expectNoA11yViolations } from "#/test/axe.ts";

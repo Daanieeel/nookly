@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconLink, IconPlus } from "@tabler/icons-react";
+import { IconLink, IconPlus } from "#/components/icons.tsx";
 import { type Query, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusButtonContent, StatusIcon, statusOf } from "#/components/action-feedback.tsx";
 import { Button } from "@nookly/ui/components/button";

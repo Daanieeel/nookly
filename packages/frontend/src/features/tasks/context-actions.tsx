@@ -1,4 +1,4 @@
-import { IconCircleCheck, IconCircleDot, IconPlus, IconSubtask } from "@tabler/icons-react";
+import { IconCircleCheck, IconCircleDot, IconPlus, IconSubtask } from "#/components/icons.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { useCloseAfterSuccess } from "#/components/action-feedback.tsx";

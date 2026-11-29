@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FieldError } from "#/components/action-feedback.tsx";
 import type { RowSpec } from "#/features/settings/setting-rows.tsx";
 import { useSetting } from "#/lib/settings/settings.ts";
-import { IconServer } from "@tabler/icons-react";
+import { IconServer } from "#/components/icons.tsx";
 import { UrlInput } from "#/components/url-input.tsx";
 import { normalizeServerUrl } from "@nookly/shared/sync";
 import { useSyncState } from "./sync-instance.ts";

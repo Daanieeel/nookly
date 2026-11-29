@@ -1,4 +1,4 @@
-import { IconProgress } from "@tabler/icons-react";
+import { IconProgress } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { cn } from "@nookly/ui/lib/utils";

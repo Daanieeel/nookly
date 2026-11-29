@@ -1,4 +1,4 @@
-import { IconFileCode } from "@tabler/icons-react";
+import { IconFileCode } from "#/components/icons.tsx";
 import type { SelectFieldOption } from "#/components/select-field.tsx";
 import { CODE_LANGUAGES } from "./code-languages";
 import { PLAIN_TEXT } from "./default-code-language";

@@ -1,5 +1,5 @@
 import { SHAREABLE_TYPES, isSharedSpace } from "@nookly/shared/api";
-import { IconUsers } from "@tabler/icons-react";
+import { IconUsers } from "#/components/icons.tsx";
 import { registerActions } from "#/components/context-menu/registry.ts";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { syncRuntime } from "./sync-instance.ts";

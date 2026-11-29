@@ -6,7 +6,7 @@ import { ConfirmPermanentDialog } from "#/components/confirm-permanent-dialog.ts
 import { FormField } from "#/components/form-field.tsx";
 import { PasswordInput } from "#/components/password-input.tsx";
 import { qk } from "#/lib/query-keys.ts";
-import { IconTrash } from "@tabler/icons-react";
+import { IconTrash } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { syncRuntime } from "./sync-instance.ts";
 

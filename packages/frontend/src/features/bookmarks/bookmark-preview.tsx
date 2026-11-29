@@ -1,4 +1,4 @@
-import { IconWorld } from "@tabler/icons-react";
+import { IconWorld } from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { type ReactNode, useState } from "react";
 import { StatusIcon } from "#/components/action-feedback.tsx";
@@ -10,7 +10,10 @@ export function Favicon({ bookmark, large = false }: { bookmark: Bookmark; large
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   if (!bookmark.faviconUrl || brokenSrc === bookmark.faviconUrl) {
     return (
-      <IconWorld className={cn("shrink-0 text-muted-foreground", large ? "size-7" : "size-3.5")} />
+      <IconWorld
+        size={large ? 28 : 14}
+        className={cn("shrink-0 text-muted-foreground", large ? "size-7" : "size-3.5")}
+      />
     );
   }
   return (

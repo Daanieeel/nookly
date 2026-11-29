@@ -11,7 +11,8 @@ import {
   IconSchool,
   IconWifiOff,
   IconEyeOff,
-} from "@tabler/icons-react";
+  DarkIconLooks,
+} from "@/components/icons";
 import { cn } from "@nookly/ui/lib/utils";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";
@@ -174,7 +175,7 @@ export function Agents({ locale }: { locale: Locale }) {
             {t.points.map((point) => (
               <li key={point} className="flex gap-3 text-sm/relaxed ">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-positive/15 text-positive">
-                  <IconCheck size={12} stroke={2.5} />
+                  <IconCheck size={12} />
                 </span>
                 {point}
               </li>
@@ -203,36 +204,38 @@ const PRIVACY_ICONS = [IconWifiOff, IconEyeOff, IconFileExport, IconCode];
 export function Privacy({ locale }: { locale: Locale }) {
   const t = dictionary(locale).privacy;
   return (
-    <section className="relative overflow-hidden bg-[#151210] px-4 py-16 text-white sm:px-6 sm:py-20">
-      <div
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(45%_80%_at_50%_100%,rgba(255,122,58,0.28),transparent)]"
-      />
-      <div className="relative mx-auto max-w-6xl">
-        <div className="relative flex flex-col items-center text-center">
-          <span className="flex size-12 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-            <IconLock size={22} className="text-[#ffb27a]" />
-          </span>
-          <h2 className="mt-6 font-display text-[clamp(2rem,4.4vw,3.1rem)] leading-tight font-semibold">
-            {t.title}
-          </h2>
-          <p className="mt-3 max-w-xl text-base text-white/60 sm:text-lg">{t.body}</p>
+    <DarkIconLooks>
+      <section className="relative overflow-hidden bg-[#151210] px-4 py-16 text-white sm:px-6 sm:py-20">
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(45%_80%_at_50%_100%,rgba(255,122,58,0.28),transparent)]"
+        />
+        <div className="relative mx-auto max-w-6xl">
+          <div className="relative flex flex-col items-center text-center">
+            <span className="flex size-12 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+              <IconLock size={22} className="text-[#ffb27a]" />
+            </span>
+            <h2 className="mt-6 font-display text-[clamp(2rem,4.4vw,3.1rem)] leading-tight font-semibold">
+              {t.title}
+            </h2>
+            <p className="mt-3 max-w-xl text-base text-white/60 sm:text-lg">{t.body}</p>
+          </div>
+          <div className="relative mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            {t.points.map((point, i) => {
+              // SAFETY: four points, four icons.
+              const Icon = PRIVACY_ICONS[i]!;
+              return (
+                <div key={point.title} className="flex flex-col gap-2 bg-[#151210] p-6">
+                  <Icon size={18} className="text-[#ffb27a]" />
+                  <h3 className="mt-1 text-sm font-medium">{point.title}</h3>
+                  <p className="text-sm text-white/60">{point.body}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="relative mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-          {t.points.map((point, i) => {
-            // SAFETY: four points, four icons.
-            const Icon = PRIVACY_ICONS[i]!;
-            return (
-              <div key={point.title} className="flex flex-col gap-2 bg-[#151210] p-6">
-                <Icon size={18} className="text-[#ffb27a]" />
-                <h3 className="mt-1 text-sm font-medium">{point.title}</h3>
-                <p className="text-sm text-white/60">{point.body}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+      </section>
+    </DarkIconLooks>
   );
 }
 

@@ -1,4 +1,4 @@
-import { IconBookmarkPlus, IconEyeOff, IconTextSpellcheck } from "@tabler/icons-react";
+import { IconBookmarkPlus, IconEyeOff, IconTextSpellcheck } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { registerActions } from "#/components/context-menu/registry.ts";
 import type { MenuSubItem } from "#/components/context-menu/registry.ts";

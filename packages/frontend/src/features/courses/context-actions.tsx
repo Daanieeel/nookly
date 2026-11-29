@@ -3,7 +3,7 @@ import {
   IconChalkboard,
   IconClipboardList,
   IconNotes,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import {
   type EntityRecord,
   type MenuAction,

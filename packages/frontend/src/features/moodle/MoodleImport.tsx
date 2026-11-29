@@ -5,7 +5,7 @@ import {
   IconPlus,
   IconTag,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type MouseEvent, type ReactNode, useId, useMemo, useState } from "react";
 import {

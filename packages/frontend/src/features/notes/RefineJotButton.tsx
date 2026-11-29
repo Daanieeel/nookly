@@ -1,4 +1,4 @@
-import { IconArrowRight } from "@tabler/icons-react";
+import { IconArrowRight } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
 import { Button } from "@nookly/ui/components/button";

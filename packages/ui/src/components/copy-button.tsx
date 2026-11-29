@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "@d_danieeel/glass-icons";
 import { cn } from "@nookly/ui/lib/utils";
 
 interface CopyButtonProps extends Omit<ComponentProps<"button">, "children"> {
@@ -42,9 +42,9 @@ export function CopyButton({
     >
       {children}
       {copied ? (
-        <CheckIcon className={cn("text-positive", iconClassName)} />
+        <CheckIcon variant="flat" className={cn("text-positive", iconClassName)} />
       ) : (
-        <CopyIcon className={iconClassName} />
+        <CopyIcon variant="flat" className={iconClassName} />
       )}
     </button>
   );

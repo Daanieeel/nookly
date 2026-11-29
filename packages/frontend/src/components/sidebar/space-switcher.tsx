@@ -10,7 +10,7 @@ import {
   type CollisionDetection,
 } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
-import { IconDots, IconFolderPlus, IconLayoutGridAdd, IconPlus } from "@tabler/icons-react";
+import { IconDots, IconFolderPlus, IconLayoutGridAdd, IconPlus } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AddModulePicker } from "#/components/add-module-picker.tsx";

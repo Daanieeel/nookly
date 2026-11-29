@@ -115,7 +115,7 @@ describe("a macro row", () => {
       within(actions)
         .getByRole("button", { name: "Edit \\N" })
         .querySelector("svg")
-        ?.getAttribute("class"),
+        ?.getAttribute("class") ?? "",
     ).not.toMatch(/destructive/);
   });
 });

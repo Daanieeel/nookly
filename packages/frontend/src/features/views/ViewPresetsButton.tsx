@@ -1,4 +1,4 @@
-import { IconCheck, IconLayoutList } from "@tabler/icons-react";
+import { IconCheck, IconLayoutList } from "#/components/icons.tsx";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { iconLibraryValue, renderIconValue } from "#/components/entity-icon.tsx";

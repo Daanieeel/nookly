@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconCards } from "@tabler/icons-react";
+import { IconCards } from "#/components/icons.tsx";
 import { StatusPropertyRow } from "#/features/tasks/StatusPropertyRow.tsx";
 import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { differenceInCalendarDays, parseISO } from "date-fns";

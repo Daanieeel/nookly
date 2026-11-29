@@ -1,4 +1,4 @@
-import { IconRepeat } from "@tabler/icons-react";
+import { IconRepeat } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DateInput } from "#/components/date-input.tsx";
 import { EntityDetailLayout } from "#/components/entity-detail-layout.tsx";

@@ -6,7 +6,7 @@ import {
   IconLayoutDashboard,
   IconPlus,
   IconSearch,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { type MenuAction, registerActions } from "./registry";
 

@@ -1,4 +1,4 @@
-import { IconChevronRight, IconExternalLink, IconRefresh } from "@tabler/icons-react";
+import { IconChevronRight, IconExternalLink, IconRefresh } from "#/components/icons.tsx";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";

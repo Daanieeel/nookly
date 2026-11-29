@@ -1,4 +1,4 @@
-import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "@tabler/icons-react";
+import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "#/components/icons.tsx";
 import { Fragment, type ReactNode, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { cn } from "@nookly/ui/lib/utils";

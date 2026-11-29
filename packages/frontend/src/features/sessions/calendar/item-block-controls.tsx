@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react";
+import { IconX } from "#/components/icons.tsx";
 import { format } from "date-fns";
 import type { OccurrenceOverride } from "#/lib/api/types.ts";
 import { type ActionStatus, StatusIcon } from "#/components/action-feedback.tsx";

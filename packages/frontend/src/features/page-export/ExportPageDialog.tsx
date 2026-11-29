@@ -7,7 +7,7 @@ import {
   IconMarkdown,
   IconRectangle,
   IconRectangleVertical,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, useState } from "react";
 import { StatusButtonContent, StatusIcon, statusOf } from "#/components/action-feedback.tsx";

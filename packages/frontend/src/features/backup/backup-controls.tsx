@@ -1,4 +1,9 @@
-import { IconAlertTriangle, IconArchive, IconCircleCheck, IconFolder } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconArchive,
+  IconCircleCheck,
+  IconFolder,
+} from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@nookly/ui/lib/utils";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

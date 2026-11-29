@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconCopy, IconExternalLink, IconRefresh } from "@tabler/icons-react";
+import { IconCopy, IconExternalLink, IconRefresh } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { registerEntityType } from "#/components/context-menu/registry.ts";

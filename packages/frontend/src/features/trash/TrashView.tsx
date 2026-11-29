@@ -6,7 +6,7 @@ import {
   IconSearch,
   IconTrash,
   IconTrashX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ColumnDef, type SortingState, useTable } from "@tanstack/react-table";
 import { useMemo, useState } from "react";

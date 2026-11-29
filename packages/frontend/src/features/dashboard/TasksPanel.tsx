@@ -1,4 +1,4 @@
-import { IconMoodSmile, IconTargetArrow } from "@tabler/icons-react";
+import { IconMoodSmile, IconTargetArrow } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { TaskStatusIcon } from "#/features/tasks/task-properties.tsx";

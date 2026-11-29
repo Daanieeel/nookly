@@ -1,4 +1,4 @@
-import { IconClipboardCheck, IconMoodSmile } from "@tabler/icons-react";
+import { IconClipboardCheck, IconMoodSmile } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { assignmentStatus, isDone, statusKindOf } from "#/features/assignments/assignment-model.ts";

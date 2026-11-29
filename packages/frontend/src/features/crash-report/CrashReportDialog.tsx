@@ -1,4 +1,4 @@
-import { IconBrandGithub, IconCheck, IconCopy } from "@tabler/icons-react";
+import { IconBrandGithub, IconCheck, IconCopy } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useState } from "react";

@@ -1,4 +1,4 @@
-import { IconArrowUpRight, IconSchool } from "@tabler/icons-react";
+import { IconArrowUpRight, IconSchool } from "#/components/icons.tsx";
 import { useQueries } from "@tanstack/react-query";
 import { useCoursesRelationships, useSpaceCourses } from "#/features/courses/course-queries.ts";
 import { StatusIcon } from "#/components/action-feedback.tsx";

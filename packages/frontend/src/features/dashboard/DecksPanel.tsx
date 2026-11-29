@@ -1,4 +1,4 @@
-import { IconCards, IconSparkles } from "@tabler/icons-react";
+import { IconCards, IconSparkles } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { entityTarget } from "#/components/context-menu/registry.ts";
 import { listDeckSummariesAllSpaces } from "#/lib/api/decks.ts";

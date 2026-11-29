@@ -1,4 +1,4 @@
-import { IconPencil, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
+import { IconPencil, IconPlus, IconSearch, IconTrash } from "#/components/icons.tsx";
 import { includesFolded } from "#/lib/text-search.ts";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

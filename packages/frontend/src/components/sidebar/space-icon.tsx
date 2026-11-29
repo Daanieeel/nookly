@@ -1,11 +1,12 @@
-import { IconFolder } from "@tabler/icons-react";
+import { FolderIcon } from "@d_danieeel/glass-icons";
 import type { CSSProperties } from "react";
 import { renderIconValue } from "#/components/entity-icon.tsx";
 import type { Space } from "#/lib/api/types.ts";
 import { cn } from "@nookly/ui/lib/utils";
 
 /// A Space's own icon (an emoji or a library icon) in its accent color, the one icon that
-/// is not neutral. Without a chosen icon it is a folder.
+/// is not neutral. Without a chosen icon it is a glass folder, drawn a little past its box
+/// since the folder leaves a margin inside its own.
 export function SpaceIcon({
   space,
   size = 16,
@@ -25,7 +26,11 @@ export function SpaceIcon({
       // `--space-size` a pixel length — `CSSProperties` just doesn't model custom properties.
       style={{ "--space-color": space.color, "--space-size": `${size}px` } as CSSProperties}
     >
-      {space.icon ? renderIconValue(space.icon, size) : <IconFolder size={size} />}
+      {space.icon ? (
+        renderIconValue(space.icon, size)
+      ) : (
+        <FolderIcon color={space.color} size={Math.round(size * 1.25)} className="shrink-0" />
+      )}
     </span>
   );
 }

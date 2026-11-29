@@ -10,8 +10,8 @@ import {
   IconSchool,
   IconStar,
   IconWand,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import {
   addDays,
   addWeeks,
@@ -162,7 +162,7 @@ export type Grouping =
 /// "auto" keeps the order that fits the grouping.
 export type Ordering = "auto" | "due" | "created" | "updated" | "title" | "status" | "grade";
 
-export const GROUPINGS: { id: Grouping; label: string; icon: TablerIcon }[] = [
+export const GROUPINGS: { id: Grouping; label: string; icon: AppIcon }[] = [
   { id: "deadline", label: "Deadline", icon: IconCalendarEvent },
   { id: "created", label: "Created", icon: IconClockPlus },
   { id: "updated", label: "Updated", icon: IconClockEdit },
@@ -173,7 +173,7 @@ export const GROUPINGS: { id: Grouping; label: string; icon: TablerIcon }[] = [
   { id: "none", label: "No grouping", icon: IconBan },
 ];
 
-export const ORDERINGS: { id: Ordering; label: string; icon: TablerIcon }[] = [
+export const ORDERINGS: { id: Ordering; label: string; icon: AppIcon }[] = [
   { id: "auto", label: "Automatic", icon: IconWand },
   { id: "due", label: "Due date", icon: IconCalendarEvent },
   { id: "created", label: "Created", icon: IconClockPlus },

@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconArrowBackUp } from "@tabler/icons-react";
+import { IconArrowBackUp } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { listMentioningEntities } from "#/lib/api/notes.ts";
 import type { Entity } from "#/lib/api/types.ts";

@@ -1,4 +1,4 @@
-import { IconSchool } from "@tabler/icons-react";
+import { IconSchool } from "#/components/icons.tsx";
 import { MoodleIcon } from "@nookly/ui/components/moodle-icon";
 import { cn } from "@nookly/ui/lib/utils";
 import type { MoodleCourse, MoodleStatus } from "#/lib/api/moodle.ts";

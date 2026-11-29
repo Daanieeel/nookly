@@ -1,4 +1,4 @@
-import { IconCalendarEvent } from "@tabler/icons-react";
+import { IconCalendarEvent } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { contextTarget } from "#/components/context-menu/registry.ts";

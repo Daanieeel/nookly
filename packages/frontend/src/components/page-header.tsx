@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react";
+import type { Icon as AppIcon } from "#/components/icons.tsx";
 import type { ReactNode } from "react";
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -16,13 +16,7 @@ export function PageHeader({ children }: { children: ReactNode }) {
 }
 
 /// A page's title with its icon. It stays on one line.
-export function PageHeaderTitle({
-  icon: Icon,
-  children,
-}: {
-  icon: TablerIcon;
-  children: ReactNode;
-}) {
+export function PageHeaderTitle({ icon: Icon, children }: { icon: AppIcon; children: ReactNode }) {
   return (
     <h1 className="flex shrink-0 items-center gap-2 text-sm font-medium whitespace-nowrap">
       <Icon size={16} className="text-muted-foreground" />

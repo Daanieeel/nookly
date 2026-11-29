@@ -10,7 +10,7 @@ import {
   IconPencil,
   IconPlus,
   IconWand,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { useCallback, useEffect, useRef, useState } from "react";

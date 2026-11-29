@@ -1,4 +1,4 @@
-import { IconSchool } from "@tabler/icons-react";
+import { IconSchool } from "#/components/icons.tsx";
 import {
   type ActiveFilter,
   entityFilterOption,

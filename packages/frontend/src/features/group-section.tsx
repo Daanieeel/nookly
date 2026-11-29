@@ -1,4 +1,4 @@
-import { IconCaretDownFilled, IconCaretRightFilled } from "@tabler/icons-react";
+import { IconCaretDownFilled, IconCaretRightFilled } from "#/components/icons.tsx";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   buildGroups,

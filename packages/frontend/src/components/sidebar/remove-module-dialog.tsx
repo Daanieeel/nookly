@@ -1,4 +1,4 @@
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { IconAlertTriangle } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   StatusButtonContent,

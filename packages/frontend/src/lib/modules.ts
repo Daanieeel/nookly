@@ -1,21 +1,21 @@
 import {
   IconBook2,
   IconBookmark,
+  IconCalendarClock,
   IconCalendarEvent,
-  IconCalendarStats,
-  IconCalendarWeek,
+  IconCalendarGrid,
   IconCards,
   IconChalkboard,
   IconChecklist,
-  IconClipboardList,
+  IconClipboardCheck,
   IconFeather,
   IconFile,
   IconNotes,
   IconReportAnalytics,
   IconSchool,
   IconToolsKitchen2,
-} from "@tabler/icons-react";
-import type { Icon as TablerIcon } from "@tabler/icons-react";
+} from "#/components/icons.tsx";
+import type { Icon as AppIcon } from "#/components/icons.tsx";
 import type { Entity } from "#/lib/api/types.ts";
 import { type ModuleKey, MODULE_KEYS, type View } from "#/lib/store/nav.ts";
 
@@ -47,18 +47,18 @@ export const MODULE_ICONS = {
   notes: IconNotes,
   jots: IconFeather,
   courses: IconBook2,
-  semesters: IconCalendarWeek,
+  semesters: IconCalendarGrid,
   sessions: IconChalkboard,
   calendar: IconCalendarEvent,
-  exams: IconCalendarStats,
+  exams: IconCalendarClock,
   decks: IconCards,
-  assignments: IconClipboardList,
+  assignments: IconClipboardCheck,
   files: IconFile,
   bookmarks: IconBookmark,
   recipes: IconToolsKitchen2,
   grades: IconReportAnalytics,
   moodle: IconSchool,
-} satisfies Record<ModuleKey, TablerIcon>;
+} satisfies Record<ModuleKey, AppIcon>;
 
 import { MODULE_ENTITY_TYPES } from "@nookly/shared/modules";
 

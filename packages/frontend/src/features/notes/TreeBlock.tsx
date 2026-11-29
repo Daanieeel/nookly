@@ -1,4 +1,4 @@
-import { IconBinaryTree } from "@tabler/icons-react";
+import { IconBinaryTree } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { cn } from "@nookly/ui/lib/utils";

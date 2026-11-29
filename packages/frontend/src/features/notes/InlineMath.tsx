@@ -7,7 +7,7 @@ import {
   type ReactNodeViewProps,
 } from "@tiptap/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IconRefresh } from "@tabler/icons-react";
+import { IconRefresh } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { Popover, PopoverAnchor, PopoverContent } from "@nookly/ui/components/popover";

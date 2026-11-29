@@ -1,4 +1,4 @@
-import { IconFolder } from "@tabler/icons-react";
+import { IconFolder } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { statusOf, useCloseAfterSuccess } from "#/components/action-feedback.tsx";

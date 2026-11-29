@@ -1,5 +1,5 @@
 import { ConfirmPermanentDialog } from "#/components/confirm-permanent-dialog.tsx";
-import { IconPlus, IconTag, IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconTag, IconTrash } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";

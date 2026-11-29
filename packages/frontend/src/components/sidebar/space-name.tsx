@@ -1,5 +1,5 @@
 import { isSharedSpace } from "@nookly/shared/api";
-import { IconUsers } from "@tabler/icons-react";
+import { IconUsers } from "#/components/icons.tsx";
 import type { Space } from "#/lib/api/types.ts";
 
 /// A Space's name in the sidebar. The Space that holds what someone shared with this

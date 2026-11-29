@@ -1,0 +1,112 @@
+import * as library from "@d_danieeel/glass-icons";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { GalleryShell } from "@/components/gallery-shell";
+import { IconsPage } from "@/components/icons-page";
+import { ICON_FAMILIES } from "./icon-families";
+
+const EXPORTED = Object.keys(library)
+  .filter((name) => name.endsWith("Icon"))
+  .toSorted();
+
+// Every icon is drawn at four sizes, which takes jsdom a while.
+const SLOW = 60_000;
+
+const tiles = (container: HTMLElement) => [...container.querySelectorAll("figure")];
+
+const names = (container: HTMLElement) =>
+  tiles(container).map((tile) => tile.querySelector("figcaption")?.textContent);
+
+/// How a tile's icon is drawn at each of its sizes.
+const drawn = (container: HTMLElement, name: string) =>
+  [
+    ...(tiles(container)
+      .find((tile) => tile.querySelector("figcaption")?.textContent === name)
+      ?.querySelectorAll("svg") ?? []),
+  ].map((svg) => `${svg.getAttribute("width")} ${svg.getAttribute("data-glass-variant")}`);
+
+const filterFor = (value: string) =>
+  fireEvent.change(screen.getByRole("searchbox", { name: "Filter icons" }), {
+    target: { value },
+  });
+
+describe("icon families", () => {
+  it("hold every icon of the package, each once", () => {
+    const listed = ICON_FAMILIES.flatMap((family) => family.icons.map((icon) => icon.name));
+    expect(listed.toSorted()).toEqual(EXPORTED);
+  });
+});
+
+describe("icons page", () => {
+  it(
+    "shows every icon by name",
+    () => {
+      const { container } = render(<IconsPage />);
+      expect(names(container).toSorted()).toEqual(EXPORTED);
+      expect(screen.getByText(`${EXPORTED.length} of ${EXPORTED.length}`)).toBeInTheDocument();
+    },
+    SLOW,
+  );
+
+  it(
+    "draws every icon as glass when large and flat when small, symbols too",
+    () => {
+      const { container } = render(<IconsPage />);
+      expect(drawn(container, "TrashIcon")).toEqual(["48 glass", "20 glass", "16 flat", "14 flat"]);
+      expect(drawn(container, "PlusIcon")).toEqual(["48 glass", "20 glass", "16 flat", "14 flat"]);
+    },
+    SLOW,
+  );
+
+  it(
+    "filters by name, spaces and capitals aside",
+    () => {
+      const { container } = render(<IconsPage />);
+
+      filterFor("calendar CLOCK");
+      expect(names(container)).toEqual(["CalendarClockIcon"]);
+      // Only the family it is in keeps its heading.
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Sidebar and titlebar" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { level: 2, name: "Arrows" })).not.toBeInTheDocument();
+
+      // The drawing's own name finds it too.
+      filterFor("star-outline");
+      expect(names(container)).toEqual(["StarIcon"]);
+
+      filterFor("no such icon");
+      expect(names(container)).toEqual([]);
+      expect(screen.getByText("Nothing matches “no such icon”.")).toBeInTheDocument();
+    },
+    SLOW,
+  );
+
+  it(
+    "draws the glass for the theme on screen",
+    async () => {
+      const { container } = render(<IconsPage />);
+      filterFor("TrashIcon");
+      const surface = () => container.querySelector("figure svg")?.getAttribute("data-glass-theme");
+      expect(surface()).toBe("light");
+
+      fireEvent.click(screen.getByRole("button", { name: "Toggle theme" }));
+      await waitFor(() => expect(surface()).toBe("dark"));
+      document.documentElement.classList.remove("dark");
+    },
+    SLOW,
+  );
+
+  it(
+    "leads to the components, and they lead here",
+    () => {
+      const { unmount } = render(<GalleryShell />);
+      expect(screen.getByRole("link", { name: "Icons" })).toHaveAttribute("href", "/icons");
+      unmount();
+
+      render(<IconsPage />);
+      expect(screen.getByRole("link", { name: "Components" })).toHaveAttribute("href", "/");
+    },
+    SLOW,
+  );
+});

@@ -7,7 +7,7 @@ import {
   IconLink,
   IconTag,
   IconWorld,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

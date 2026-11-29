@@ -18,6 +18,7 @@
       "name": "@nookly/components",
       "version": "0.1.0",
       "dependencies": {
+        "@d_danieeel/glass-icons": "workspace:*",
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
         "@tabler/icons-react": "^3.52.0",
@@ -50,7 +51,7 @@
     },
     "apps/desktop": {
       "name": "@nookly/desktop",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "dependencies": {
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
@@ -71,7 +72,7 @@
     },
     "apps/mobile": {
       "name": "@nookly/mobile",
-      "version": "1.0.0",
+      "version": "1.1.1",
       "dependencies": {
         "@blobatar/react-native": "^2.7.0",
         "@expo-google-fonts/inter": "0.4.2",
@@ -157,7 +158,7 @@
     },
     "apps/server": {
       "name": "@nookly/server",
-      "version": "1.3.0",
+      "version": "1.6.0",
       "dependencies": {
         "@aws-sdk/client-s3": "3.1169.0",
         "@elysiajs/cors": "1.4.3",
@@ -184,13 +185,13 @@
     },
     "apps/web": {
       "name": "@nookly/web",
-      "version": "0.3.3",
+      "version": "0.4.0",
       "dependencies": {
         "@blobatar/react": "2.7.0",
+        "@d_danieeel/glass-icons": "workspace:*",
         "@fontsource/nanum-pen-script": "^5.3.0",
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
-        "@tabler/icons-react": "^3.52.0",
         "blobatar": "2.7.0",
         "devices.css": "0.2.0",
         "next": "16.4.6",
@@ -228,6 +229,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@blobatar/react": "^2.7.0",
+        "@d_danieeel/glass-icons": "workspace:*",
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
@@ -294,7 +296,6 @@
         "exceljs": "^4.4.0",
         "jszip": "3.10.2",
         "katex": "^0.19",
-        "lucide-react": "^1.73.0",
         "mathjax-full": "3.2.2",
         "mermaid": "^12",
         "motion": "^14.14.0",
@@ -340,6 +341,23 @@
         "react-dom": "^19",
       },
     },
+    "packages/glass-icons": {
+      "name": "@d_danieeel/glass-icons",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/react": "^16.3.3",
+        "@types/react": "^19.1.8",
+        "@types/react-dom": "^19.1.6",
+        "jsdom": "^30.1.3",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0",
+        "vitest": "^5.1.0",
+      },
+      "peerDependencies": {
+        "react": "^18.0.0 || ^19.0.0",
+      },
+    },
     "packages/shared": {
       "name": "@nookly/shared",
       "version": "0.0.0",
@@ -366,6 +384,7 @@
       "name": "@nookly/ui",
       "version": "0.0.0",
       "dependencies": {
+        "@d_danieeel/glass-icons": "workspace:*",
         "@fontsource-variable/inter": "^5.3.0",
         "@fontsource-variable/inter-tight": "^5.3.0",
         "@radix-ui/react-alert-dialog": "^1.1.24",
@@ -692,6 +711,8 @@
     "@csstools/css-syntax-patches-for-csstree": ["@csstools/css-syntax-patches-for-csstree@1.1.17", "", { "peerDependencies": { "css-tree": "^3.2.1" }, "optionalPeers": ["css-tree"] }, "sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw=="],
 
     "@csstools/css-tokenizer": ["@csstools/css-tokenizer@4.0.3", "", {}, "sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA=="],
+
+    "@d_danieeel/glass-icons": ["@d_danieeel/glass-icons@workspace:packages/glass-icons"],
 
     "@dnd-kit/accessibility": ["@dnd-kit/accessibility@3.1.1", "", { "dependencies": { "tslib": "^2.0.0" }, "peerDependencies": { "react": ">=16.8.0" } }, "sha512-2P+YgaXF+gRsIihwwY1gCsQSYnu9Zyj2py8kY5fFvUM1qm2WA2u639R6YNVfU4GWr+ZM5mqEsfHZZLoRONbemw=="],
 
@@ -2339,7 +2360,7 @@
 
     "docx-preview": ["docx-preview@0.4.1", "", { "dependencies": { "jszip": ">=3.0.0" } }, "sha512-Dv4g+LeE0swHpPvNC0lAT0YsR5Zq5pAxw7d3vHQ8EChBLgIrqqe9VPL5nVt2HBJap8bEZbXUI0TJob7kBeNU9w=="],
 
-    "dom-accessibility-api": ["dom-accessibility-api@0.6.3", "", {}, "sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w=="],
+    "dom-accessibility-api": ["dom-accessibility-api@0.5.16", "", {}, "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg=="],
 
     "dom-serializer": ["dom-serializer@2.0.0", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.2", "entities": "^4.2.0" } }, "sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg=="],
 
@@ -3985,7 +4006,7 @@
 
     "@tanstack/pacer/@tanstack/devtools-event-client": ["@tanstack/devtools-event-client@0.5.0", "", { "bin": { "intent": "./bin/intent.js" } }, "sha512-H+OH3zC6Vhu/K0NaVfQKknEKawc/+2PT+D3SB3Ox0V8SiMlTo0abbmH2rH0721R2aNYbjdMXA1oENOd8E2UVoA=="],
 
-    "@testing-library/dom/dom-accessibility-api": ["dom-accessibility-api@0.5.16", "", {}, "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg=="],
+    "@testing-library/jest-dom/dom-accessibility-api": ["dom-accessibility-api@0.6.3", "", {}, "sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w=="],
 
     "@testing-library/react-native/pretty-format": ["pretty-format@30.5.1", "", { "dependencies": { "@jest/react-is-18": "npm:react-is@^18.3.1", "@jest/react-is-19": "npm:react-is@^19.2.5", "@jest/schemas": "30.5.0", "ansi-styles": "^5.2.0" } }, "sha512-byhRAPguVKMQIj4kjJwJ5lAskVhfuiSdiYl/aLTWpgkGEmic2jYhJh1yE9ih8Ox44Xg9ccCT11/S6QrzSJuNrg=="],
 
@@ -4316,8 +4337,6 @@
     "unicode-trie/pako": ["pako@0.2.9", "", {}, "sha512-NUcwaKxUxWrZLpDG+z/xZaCgQITkA/Dv4V/T6bw7VON6l1Xz/VnrBqrYjZQ12TamKHzITTfOEIYUj48y2KXImA=="],
 
     "unzipper/readable-stream": ["readable-stream@2.3.8", "", { "dependencies": { "core-util-is": "~1.0.0", "inherits": "~2.0.3", "isarray": "~1.0.0", "process-nextick-args": "~2.0.0", "safe-buffer": "~5.1.1", "string_decoder": "~1.1.1", "util-deprecate": "~1.0.1" } }, "sha512-8p0AUk4XODgIewSi0l8Epjs+EVnWiK7NoDIEGU0HhE7+ZyY8D1IMY7odu5lRrFXGg71L15KG8QrPmum45RTtdA=="],
-
-    "vitest-axe/dom-accessibility-api": ["dom-accessibility-api@0.5.16", "", {}, "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg=="],
 
     "which-builtin-type/isarray": ["isarray@2.0.5", "", {}, "sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw=="],
 

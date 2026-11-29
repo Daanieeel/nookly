@@ -1,5 +1,5 @@
 import { accentInsensitiveFilter } from "#/lib/command-filter.ts";
-import { IconChevronLeft, IconPlus } from "@tabler/icons-react";
+import { IconChevronLeft, IconPlus } from "#/components/icons.tsx";
 import { Command } from "cmdk";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";

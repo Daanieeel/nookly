@@ -11,7 +11,7 @@ import {
   IconFileUpload,
   IconFolderOpen,
   IconMapPin,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -394,7 +394,7 @@ function LinkOnly({ file }: { file: FileEntity }) {
   return (
     <div className="flex size-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border p-6 text-center">
       <div className="flex size-16 items-center justify-center rounded-xl bg-muted/60">
-        <kind.icon size={32} stroke={1.5} className={kind.tone} />
+        <kind.icon size={32} className={kind.tone} />
       </div>
       <div className="flex max-w-full flex-col gap-1">
         <p className="text-sm font-medium">
@@ -444,7 +444,7 @@ function Placeholder({
   return (
     <div className="flex size-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border p-6 text-center">
       <div className="flex size-16 items-center justify-center rounded-xl bg-muted/60">
-        <kind.icon size={32} stroke={1.5} className={kind.tone} />
+        <kind.icon size={32} className={kind.tone} />
       </div>
       <div className="flex max-w-full flex-col gap-1">
         <p className="truncate text-sm font-medium">{name}</p>
@@ -836,7 +836,7 @@ function FileUnreachable({ file, status }: { file: FileEntity; status: Reference
   return (
     <div className="flex size-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border p-6 text-center">
       <div className="flex size-16 items-center justify-center rounded-xl bg-muted/60">
-        <kind.icon size={32} stroke={1.5} className={kind.tone} />
+        <kind.icon size={32} className={kind.tone} />
       </div>
       <div className="flex max-w-full flex-col items-center gap-2">
         <p className="truncate text-sm font-medium">{name}</p>

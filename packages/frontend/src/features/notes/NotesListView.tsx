@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconNotes, IconPin, IconPlus } from "@tabler/icons-react";
+import { IconNotes, IconPin, IconPlus } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type ColumnDef,

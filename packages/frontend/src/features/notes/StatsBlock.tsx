@@ -1,4 +1,4 @@
-import { IconNumber } from "@tabler/icons-react";
+import { IconNumber } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { cn } from "@nookly/ui/lib/utils";

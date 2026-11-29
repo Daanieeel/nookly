@@ -7,7 +7,7 @@ import {
   IconCircleDashed,
   IconPlus,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { StatusPropertyRow } from "./StatusPropertyRow";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";

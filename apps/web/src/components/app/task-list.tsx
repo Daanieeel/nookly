@@ -1,4 +1,4 @@
-import { IconCalendarDue, IconChecklist, IconRepeat, IconSubtask } from "@tabler/icons-react";
+import { IconCalendarDue, IconChecklist, IconRepeat, IconSubtask } from "@/components/icons";
 import { LIST_ROW_CLASSES } from "@nookly/frontend/classes";
 import { cn } from "@nookly/ui/lib/utils";
 import { samples } from "@/content/samples";

@@ -15,7 +15,7 @@ import {
   IconCaretRightFilled,
   IconEyeOff,
   IconPlus,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ContextTargetProps } from "#/components/context-menu/registry.ts";
 import { Button } from "@nookly/ui/components/button";

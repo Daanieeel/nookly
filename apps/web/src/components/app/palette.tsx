@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconBook2, IconClipboardList, IconNotes, IconPlus } from "@tabler/icons-react";
+import { IconBook2, IconClipboardList, IconNotes, IconPlus } from "@/components/icons";
 import {
   Command,
   CommandGroup,

@@ -17,7 +17,7 @@ import {
   IconTextSize,
   IconTransform,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection } from "@tiptap/pm/state";
 import type { ChainedCommands, Editor } from "@tiptap/react";

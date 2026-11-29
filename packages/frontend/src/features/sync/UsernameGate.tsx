@@ -1,7 +1,7 @@
 import { USERNAME_PATTERN, USERNAME_RULE, suggestUsername } from "@nookly/shared/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
-import { IconUser } from "@tabler/icons-react";
+import { IconUser } from "#/components/icons.tsx";
 import { useEffect, useId } from "react";
 import { z } from "zod";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

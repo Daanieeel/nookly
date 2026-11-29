@@ -1,7 +1,7 @@
 import { useInvalidateRecipe } from "./use-invalidate-recipe.ts";
 import { type DurationUnit, IngredientsSection, StepsSection, toUnit } from "./RecipeLists";
 import { qk } from "#/lib/query-keys.ts";
-import { IconCamera, IconToolsKitchen2 } from "@tabler/icons-react";
+import { IconCamera, IconToolsKitchen2 } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";

@@ -24,12 +24,12 @@ import {
   IconTerminal2,
   IconTable,
   IconUserCircle,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 
 /// The icons a highlight in `whats-new.json` can name. Anything else shows the sparkles,
 /// and a test fails for a name that is missing here, so a typo is caught before release.
-const ICONS = new Map<string, TablerIcon>([
+const ICONS = new Map<string, AppIcon>([
   ["bell", IconBell],
   ["cards", IconCards],
   ["chart-line", IconChartLine],
@@ -59,6 +59,6 @@ const ICONS = new Map<string, TablerIcon>([
 
 export const ICON_NAMES = [...ICONS.keys()];
 
-export function whatsNewIcon(name: string | undefined): TablerIcon {
+export function whatsNewIcon(name: string | undefined): AppIcon {
   return (name ? ICONS.get(name) : undefined) ?? IconSparkles;
 }

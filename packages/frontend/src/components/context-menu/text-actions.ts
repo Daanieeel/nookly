@@ -1,4 +1,4 @@
-import { IconClipboard, IconCopy, IconCut, IconSelectAll } from "@tabler/icons-react";
+import { IconClipboard, IconCopy, IconCut, IconSelectAll } from "#/components/icons.tsx";
 import { copyText, readClipboardText } from "#/lib/clipboard.ts";
 import { registerActions } from "./registry";
 

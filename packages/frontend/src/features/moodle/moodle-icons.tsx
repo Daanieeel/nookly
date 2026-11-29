@@ -5,7 +5,7 @@ import {
   IconFile,
   IconMessages,
   type Icon,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 
 /// An icon with the colors of its tile, from the theme's accents.
 export interface Look {

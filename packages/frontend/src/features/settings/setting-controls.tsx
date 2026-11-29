@@ -1,4 +1,4 @@
-import { IconUser } from "@tabler/icons-react";
+import { IconUser } from "#/components/icons.tsx";
 import { type CSSProperties, useEffect, useState } from "react";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { Textarea } from "@nookly/ui/components/textarea";

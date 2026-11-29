@@ -1,6 +1,6 @@
 import { CreateNameDialog } from "#/features/CreateNameDialog.tsx";
 import { qk } from "#/lib/query-keys.ts";
-import { IconClock, IconPlus, IconTag, IconToolsKitchen2 } from "@tabler/icons-react";
+import { IconClock, IconPlus, IconTag, IconToolsKitchen2 } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useState } from "react";

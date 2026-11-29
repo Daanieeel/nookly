@@ -662,3 +662,17 @@ A mind map is the `mindmap` block, an indented list with one idea per line, not 
 **Dragging:** dragged positions are editor owned layout data in a versioned `layout` block attr, the way the circuit block keeps its drawing. The attr holds an id per outline line (a parallel list) and, for each moved node, its offset from the automatic place; a node's offset adds to its parent's, so a dragged branch takes its subtree along. Dragging never changes the outline, and "Reset layout" clears the attr. Ids are never written into the outline text. Every outline edit, from the editor or the CLI, goes through a line diff (longest common subsequence) between the old and new text: unchanged lines, lines moved elsewhere and lines edited in place keep their id, new lines get a fresh one, deleted lines drop theirs, and positions that match no line are cleaned up. A layout made for other text (a pasted or externally written outline) is cleared, so its nodes use the automatic layout and the outline is never touched. The editor follows its own edits in a plugin; a write without a layout of its own, such as the CLI's, is followed in `update_block`. The two implementations share their test cases. Exports and markdown ignore positions and lay out from the outline alone.
 
 **Rejected:** inline markers like `{#a1b2}` (they would leak into markdown, the CLI and every export), and keying positions by path or text (renaming or reordering would lose them).
+
+---
+
+### The desktop draws its own icons
+
+Every desktop icon comes from `packages/glass-icons`, published as `@d_danieeel/glass-icons`. An icon is glass from 18 pixels up (a solid shape with a pane of frosted glass over it, at a quarter of the full glass strength) and flat below: the same drawing in one colour, details cut out, the back shape faint behind a gap. Small symbols (arrows, plus, close, text formatting, layouts) are drawn the same way, from thick solid shapes. In the sidebar and the titlebar the glass is grey, near white on dark and near black on light; everywhere else an icon takes the colour of the text around it. A Space's default folder takes the Space color, a sync state that needs a look takes its state color, and a chosen icon keeps its saved name and color.
+
+`components/icons.tsx` is the app's set. Its names are the Tabler names, so the phone keeps using Tabler and still gives each thing one icon, and a test stops any other desktop file from importing Tabler.
+
+**Why:** the app gets a character of its own. Glass cannot be told apart at the 12 to 16 pixels most of the app uses, and its filters are too costly for long lists. A separate package with no dependency on Nookly can be published on its own.
+
+**Limits:** the phone and tablet apps keep Tabler icons, so the tablet shell differs from the desktop one until it follows. Brand logos, the code language marks (shared with the phone as SVG) and the icons inside `packages/ui` primitives stay as they were, apart from the copy button's, which now draws ours. The website uses the same icons, and its pictures of the app draw the sidebar and titlebar in glass like the desktop, the iPhone and iPad pictures included although those apps have not followed yet.
+
+**Rejected:** glass at every size, line glyphs for small symbols (tried first; next to the pictures they read as stock icons), keeping Tabler below 18 pixels, drawing on the phone in the same step, and coloring every row (the neutral default icon rule stands).

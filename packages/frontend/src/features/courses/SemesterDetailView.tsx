@@ -4,7 +4,7 @@ import {
   IconClipboardList,
   IconPlus,
   IconWriting,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCoursesRelationships,

@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconReplace } from "@tabler/icons-react";
+import { IconReplace } from "#/components/icons.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { formatDistanceToNow } from "date-fns";

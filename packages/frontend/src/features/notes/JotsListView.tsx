@@ -10,8 +10,8 @@ import {
   IconLink,
   IconPlus,
   IconSchool,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type ColumnDef,
@@ -108,7 +108,7 @@ function passesFilters(row: JotRow, filters: ActiveFilter[], now: number): boole
 interface Preset {
   id: string;
   label: string;
-  icon: TablerIcon;
+  icon: AppIcon;
   filters: ActiveFilter[];
 }
 

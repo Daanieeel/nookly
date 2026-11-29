@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react";
+import { IconX } from "#/components/icons.tsx";
 import { useDebouncer } from "@tanstack/react-pacer";
 import { type ReactNode, useEffect, useState } from "react";
 import { StatusIcon } from "#/components/action-feedback.tsx";

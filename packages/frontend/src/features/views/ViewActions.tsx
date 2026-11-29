@@ -1,4 +1,4 @@
-import { IconDeviceFloppy, IconStack2 } from "@tabler/icons-react";
+import { IconDeviceFloppy, IconStack2 } from "#/components/icons.tsx";
 import { useState } from "react";
 import { StatusButtonContent, useActionStatus } from "#/components/action-feedback.tsx";
 import type { ActiveFilter } from "#/components/filter-menu.tsx";

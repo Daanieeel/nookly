@@ -1,5 +1,5 @@
 import { type ConflictView, type DiffRow, combinedText, diffLines } from "@nookly/shared/sync";
-import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

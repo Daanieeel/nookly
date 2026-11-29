@@ -2,6 +2,13 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.2.0 (2026-11-27)
+
+### Changed
+
+- Nookly has its own new icons across the whole desktop app, with a soft glass look where they are large enough to show it.
+- A Space without its own icon now shows a glass folder in its color.
+
 ## 1.1.1 (2026-11-27)
 
 ### Added

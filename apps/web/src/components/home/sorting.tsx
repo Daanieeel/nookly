@@ -6,7 +6,7 @@ import {
   IconFeather,
   IconLayoutDashboard,
   IconTargetArrow,
-} from "@tabler/icons-react";
+} from "@/components/icons";
 import { cn } from "@nookly/ui/lib/utils";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";

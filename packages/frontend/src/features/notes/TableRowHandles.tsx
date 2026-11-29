@@ -1,4 +1,4 @@
-import { IconGripVertical } from "@tabler/icons-react";
+import { IconGripVertical } from "#/components/icons.tsx";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Selection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";

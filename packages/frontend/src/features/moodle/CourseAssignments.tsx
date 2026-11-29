@@ -1,4 +1,4 @@
-import { IconCalendarOff, IconChevronRight, IconClipboardList } from "@tabler/icons-react";
+import { IconCalendarOff, IconChevronRight, IconClipboardList } from "#/components/icons.tsx";
 import type { MouseEvent } from "react";
 import { Badge } from "@nookly/ui/components/badge";
 import { cn } from "@nookly/ui/lib/utils";

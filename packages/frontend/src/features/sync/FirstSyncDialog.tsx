@@ -9,7 +9,7 @@ import {
   IconCircleCheck,
   IconCircleDashed,
   IconLoader2,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { type CSSProperties, type ReactNode, useEffect, useId } from "react";
 import { StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

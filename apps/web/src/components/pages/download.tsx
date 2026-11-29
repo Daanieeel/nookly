@@ -3,7 +3,7 @@ import {
   IconExternalLink,
   IconRefresh,
   IconShieldCheck,
-} from "@tabler/icons-react";
+} from "@/components/icons";
 import { badgeVariants } from "@nookly/ui/classes";
 import { cn } from "@nookly/ui/lib/utils";
 import { dictionary } from "@/content";

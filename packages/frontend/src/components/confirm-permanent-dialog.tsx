@@ -1,4 +1,4 @@
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { IconAlertTriangle } from "#/components/icons.tsx";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   AlertDialog,

@@ -5,7 +5,7 @@ import {
   IconLock,
   IconSpeakerphone,
   IconWorld,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";

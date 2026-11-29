@@ -1,4 +1,4 @@
-import { IconCalendarStats, IconPencil, IconX } from "@tabler/icons-react";
+import { IconCalendarStats, IconPencil, IconX } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   StatusAnnouncer,

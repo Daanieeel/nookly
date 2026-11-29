@@ -93,6 +93,27 @@ describe("one Space at a time", () => {
   });
 });
 
+describe("the Trash and sidebar buttons", () => {
+  // The panel is a wide solid block and the can narrow and tall. A pixel more for the panel
+  // makes the two look equally big: equal heights made the panel look too heavy.
+  it("draws both in glass at sizes that look alike", async () => {
+    const { user } = setup();
+    const trash = await slot("Trash");
+    const toggle = await slot("Collapse sidebar");
+    const drawn = (button: HTMLElement) =>
+      button.querySelector("[data-glass-variant='glass']")?.getAttribute("data-glass-icon");
+
+    expect(drawn(trash)).toBe("trash");
+    expect(trash).toHaveClass("[&_svg]:size-4.5");
+    expect(drawn(toggle)).toBe("sidebar-left-collapse");
+    expect(toggle).toHaveClass("[&_svg]:size-4.75");
+    expect(toggle).not.toHaveClass("[&_svg]:size-4");
+
+    await user.click(toggle);
+    expect(drawn(await slot("Expand sidebar"))).toBe("sidebar-left-expand");
+  });
+});
+
 describe("the row of Spaces", () => {
   it("shows every Space with four or fewer", async () => {
     setup(spaces.slice(0, 4));

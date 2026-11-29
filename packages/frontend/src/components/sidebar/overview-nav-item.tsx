@@ -7,7 +7,8 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { IconChevronRight, IconPlus, type Icon as TablerIcon } from "@tabler/icons-react";
+import type { GlassIcon } from "@d_danieeel/glass-icons";
+import { IconChevronRight, IconPlus } from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -44,7 +45,7 @@ export function OverviewNavItem({
   meta,
 }: {
   label: string;
-  icon: TablerIcon;
+  icon: GlassIcon;
   target: Extract<View, { kind: "tasks" | "assignments" }>;
   module: OverviewModule;
   /// Shown after the label, like a Space's module rows show theirs. Hidden with the
@@ -108,7 +109,7 @@ export function OverviewNavItem({
         tooltip={label}
         isActive={view.kind === target.kind && !activeViewId}
         onClick={() => setView(target)}
-        className="pr-8"
+        className="pr-8 [&>svg]:size-5"
       >
         <Icon />
         <span>{label}</span>

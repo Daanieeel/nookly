@@ -5,7 +5,7 @@ import {
   IconLayoutSidebar,
   IconZoomIn,
   IconZoomOut,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 import { Input } from "@nookly/ui/components/input";

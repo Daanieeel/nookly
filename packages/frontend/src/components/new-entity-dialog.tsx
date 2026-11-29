@@ -1,4 +1,4 @@
-import { IconChevronRight } from "@tabler/icons-react";
+import { IconChevronRight } from "#/components/icons.tsx";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import {
   Dialog,

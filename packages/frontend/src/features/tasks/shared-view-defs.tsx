@@ -1,4 +1,4 @@
-import { IconClockEdit, IconClockPlus, IconFolder, IconPin } from "@tabler/icons-react";
+import { IconClockEdit, IconClockPlus, IconFolder, IconPin } from "#/components/icons.tsx";
 import type { FilterField } from "#/components/filter-menu.tsx";
 import type { GroupDef } from "#/components/grouped-view/grouping.ts";
 import { SpaceDot } from "#/components/space-chip.tsx";

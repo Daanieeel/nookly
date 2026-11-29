@@ -1,4 +1,4 @@
-import { IconChevronDown, IconChevronUp, IconSelector, IconX } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconSelector, IconX } from "#/components/icons.tsx";
 import type { Column, RowData } from "@tanstack/react-table";
 import {
   DropdownMenu,

@@ -2,7 +2,12 @@ import { qk } from "#/lib/query-keys.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { IconAlertTriangle, IconBeer, IconDownload, IconExternalLink } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconBeer,
+  IconDownload,
+  IconExternalLink,
+} from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type ExcelJS from "exceljs";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";

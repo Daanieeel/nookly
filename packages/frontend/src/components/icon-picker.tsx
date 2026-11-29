@@ -10,8 +10,8 @@ import {
   IconPlane,
   IconSearch,
   IconUsers,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMemo, useState } from "react";
 import emojiGroups from "unicode-emoji-json/data-by-group.json";
 import {
@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/p
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nookly/ui/components/tabs";
 import { cn } from "@nookly/ui/lib/utils";
 
-const CATEGORY_ICONS = new Map<string, TablerIcon>([
+const CATEGORY_ICONS = new Map<string, AppIcon>([
   ["smileys_emotion", IconMoodSmile],
   ["people_body", IconUsers],
   ["animals_nature", IconPaw],

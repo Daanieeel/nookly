@@ -1,4 +1,4 @@
-import { IconChevronRight, IconMessages, IconSpeakerphone } from "@tabler/icons-react";
+import { IconChevronRight, IconMessages, IconSpeakerphone } from "#/components/icons.tsx";
 import { Badge } from "@nookly/ui/components/badge";
 import { cn } from "@nookly/ui/lib/utils";
 import type { MoodleForum } from "#/lib/api/moodle.ts";

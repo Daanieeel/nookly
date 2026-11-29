@@ -1,4 +1,4 @@
-import { IconRepeat } from "@tabler/icons-react";
+import { IconRepeat } from "#/components/icons.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import type { Task } from "#/lib/api/types.ts";
 import { repeatLabel } from "./task-repeat.ts";

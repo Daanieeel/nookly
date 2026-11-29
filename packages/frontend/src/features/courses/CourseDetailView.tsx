@@ -7,8 +7,8 @@ import {
   IconClipboardList,
   IconNotes,
   IconWriting,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCourseRelationships,
@@ -370,7 +370,7 @@ function BentoCard({
   onClick,
   children,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   label: string;
   onClick?: () => void;
   children: React.ReactNode;
@@ -401,7 +401,7 @@ function CourseSection({
   /// What the button that opens the section's full page says.
   actionLabel?: string;
   empty?: boolean;
-  emptyIcon?: TablerIcon;
+  emptyIcon?: AppIcon;
   emptyLabel?: string;
   children: React.ReactNode;
 }) {

@@ -37,7 +37,7 @@ import {
   IconLetterCase,
   IconQuote,
   IconTable,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Editor, Range } from "@tiptap/react";
 import { Extension } from "@tiptap/react";

@@ -7,7 +7,7 @@ import {
   IconPlayerPlayFilled,
   IconTrash,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceExams } from "#/features/courses/course-queries.ts";
 import { motion, useReducedMotion } from "motion/react";

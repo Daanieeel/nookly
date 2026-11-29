@@ -1,4 +1,4 @@
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "#/components/icons.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
 import { contextTarget } from "#/components/context-menu/registry.ts";
@@ -30,6 +30,7 @@ import {
 } from "./sidebar/sidebar-items";
 import { useSpacePager } from "./sidebar/use-space-pager";
 import { ProgressiveBlur } from "./sidebar/progressive-blur";
+import { GlassIconLooks } from "#/components/glass-icons.tsx";
 import { SidebarMascot } from "./sidebar/sidebar-mascot";
 import { SwipeHint } from "./sidebar/swipe-hint";
 import { CreateSpaceDialog, type SpaceDialog, SpaceDialogs } from "./sidebar/space-dialogs";
@@ -39,6 +40,14 @@ import { useAppHotkey } from "#/hooks/use-app-hotkey.ts";
 import { useElementHeight } from "#/hooks/use-element-height.ts";
 
 export function AppSidebar() {
+  return (
+    <GlassIconLooks>
+      <SidebarPanel />
+    </GlassIconLooks>
+  );
+}
+
+function SidebarPanel() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [dialog, setDialog] = useState<SpaceDialog | null>(null);
@@ -202,11 +211,13 @@ export function AppSidebar() {
                     size="iconSm"
                     aria-label={toggleLabel}
                     onClick={toggleSidebar}
+                    // A pixel more than the Trash can beside it, whose drawing is taller.
+                    className="[&_svg]:size-4.75"
                   >
                     {collapsed ? (
-                      <IconLayoutSidebarLeftExpand />
+                      <IconLayoutSidebarLeftExpand size={19} />
                     ) : (
-                      <IconLayoutSidebarLeftCollapse />
+                      <IconLayoutSidebarLeftCollapse size={19} />
                     )}
                   </Button>
                 </TooltipTrigger>

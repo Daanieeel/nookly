@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCalendarUser } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCalendarUser } from "#/components/icons.tsx";
 import { useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 import { cn } from "@nookly/ui/lib/utils";

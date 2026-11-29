@@ -1,4 +1,4 @@
-import { IconArrowsDiff } from "@tabler/icons-react";
+import { IconArrowsDiff } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@nookly/ui/components/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";

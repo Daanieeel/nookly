@@ -11,7 +11,7 @@ import {
   IconSchool,
   IconStack2,
   IconWriting,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCourseRelationships,

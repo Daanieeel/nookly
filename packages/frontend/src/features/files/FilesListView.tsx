@@ -14,7 +14,7 @@ import {
   IconTag,
   IconWorld,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -766,17 +766,13 @@ function FilePreview({ file }: { file: FileEntity }) {
         <div className="file-thumb-cutout absolute inset-0 overflow-hidden rounded-md border border-border/60">
           <Thumbnail file={file} path={path} onError={onThumbError} />
         </div>
-        <kind.icon
-          size={20}
-          stroke={2.25}
-          className={cn("absolute right-0.5 bottom-0.5", kind.tone)}
-        />
+        <kind.icon size={20} className={cn("absolute right-0.5 bottom-0.5", kind.tone)} />
       </>
     );
   }
   return (
     <div className="absolute inset-0 flex items-center justify-center rounded-md border border-border/60 bg-muted/40">
-      <kind.icon size={36} stroke={1.5} className={kind.tone} />
+      <kind.icon size={36} className={kind.tone} />
       {ext && (
         <Badge variant="secondary" className="absolute bottom-1.5 left-1.5 uppercase">
           {ext}

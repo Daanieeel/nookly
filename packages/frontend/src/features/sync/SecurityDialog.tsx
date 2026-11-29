@@ -7,7 +7,7 @@ import {
   isWrongCode,
   runSecurityAction,
 } from "@nookly/shared/api";
-import { IconKey, IconMail, IconDeviceMobile } from "@tabler/icons-react";
+import { IconKey, IconMail, IconDeviceMobile } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";

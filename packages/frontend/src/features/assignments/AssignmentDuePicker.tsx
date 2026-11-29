@@ -5,7 +5,7 @@ import {
   IconChevronRight,
   IconSchool,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { type ReactNode, useRef, useState } from "react";
 import { DueDateChooser } from "#/features/tasks/task-properties.tsx";
 import { Button } from "@nookly/ui/components/button";

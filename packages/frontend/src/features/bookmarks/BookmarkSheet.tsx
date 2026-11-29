@@ -1,6 +1,12 @@
 import { useInPlaceInput } from "#/components/use-in-place-input.ts";
 import { qk } from "#/lib/query-keys.ts";
-import { IconCheck, IconExternalLink, IconPhoto, IconRefresh, IconTag } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconExternalLink,
+  IconPhoto,
+  IconRefresh,
+  IconTag,
+} from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

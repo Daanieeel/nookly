@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconBrandGithub, IconStarFilled } from "@tabler/icons-react";
+import { IconBrandGithub, IconStarFilled } from "@/components/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";

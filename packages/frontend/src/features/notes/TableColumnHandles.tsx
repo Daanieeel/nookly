@@ -1,4 +1,4 @@
-import { IconGripHorizontal } from "@tabler/icons-react";
+import { IconGripHorizontal } from "#/components/icons.tsx";
 import type { Editor } from "@tiptap/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { cn } from "@nookly/ui/lib/utils";

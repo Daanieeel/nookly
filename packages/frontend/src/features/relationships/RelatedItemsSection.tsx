@@ -6,7 +6,7 @@ import {
   IconLink,
   IconPlus,
   IconUnlink,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FieldError, StatusIcon, statusOf } from "#/components/action-feedback.tsx";

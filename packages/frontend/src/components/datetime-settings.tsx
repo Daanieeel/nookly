@@ -1,4 +1,4 @@
-import { IconWorld } from "@tabler/icons-react";
+import { IconWorld } from "#/components/icons.tsx";
 import Flag from "react-flagpack";
 import "react-flagpack/dist/style.css";
 import euFlag from "#/assets/flag-eu.svg";

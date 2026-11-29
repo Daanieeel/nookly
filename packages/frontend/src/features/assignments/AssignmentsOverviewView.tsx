@@ -1,4 +1,4 @@
-import { IconClipboardCheck } from "@tabler/icons-react";
+import { IconClipboardCheck } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "#/components/empty-state.tsx";

@@ -11,8 +11,8 @@ import {
   IconSchool,
   IconStar,
   IconStarOff,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import type { GroupDef } from "#/components/grouped-view/grouping.ts";
 import { TaskStatusIcon } from "#/features/tasks/task-properties.tsx";
 import { ageGroupDefs, spaceGroupDefs } from "#/features/tasks/shared-view-defs.tsx";
@@ -37,7 +37,7 @@ const TONE_TEXT = {
   muted: "text-muted-foreground",
 } satisfies Record<Tone, string>;
 
-const DEADLINE_ICON = new Map<string, TablerIcon>([
+const DEADLINE_ICON = new Map<string, AppIcon>([
   ["overdue", IconAlertCircle],
   ["today", IconCalendarDot],
   ["week", IconCalendarWeek],
@@ -50,7 +50,7 @@ const DEADLINE_ICON = new Map<string, TablerIcon>([
 function bucketDefs(
   buckets: BucketDef[],
   bucketOf: (a: Assignment) => string,
-  iconFor: (id: string) => TablerIcon,
+  iconFor: (id: string) => AppIcon,
 ): GroupDef<Assignment>[] {
   return buckets.map((b) => {
     const Icon = iconFor(b.id);

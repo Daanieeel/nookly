@@ -1,6 +1,7 @@
 import { BookmarkSheet } from "#/features/bookmarks/BookmarkSheet.tsx";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, Suspense, lazy } from "react";
+import { GlassIconLooks } from "#/components/glass-icons.tsx";
 import { ContextMenuHost } from "#/components/context-menu/context-menu-host.tsx";
 import { CommandsPalette } from "#/components/commands-palette.tsx";
 import { OnFirstOpen } from "#/components/on-first-open.tsx";
@@ -258,9 +259,11 @@ function Shell() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={300}>
-        <Shell />
-      </TooltipProvider>
+      <GlassIconLooks>
+        <TooltipProvider delayDuration={300}>
+          <Shell />
+        </TooltipProvider>
+      </GlassIconLooks>
     </QueryClientProvider>
   );
 }

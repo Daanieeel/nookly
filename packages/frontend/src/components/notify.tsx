@@ -1,4 +1,4 @@
-import { IconArrowUpRight } from "@tabler/icons-react";
+import { IconArrowUpRight } from "#/components/icons.tsx";
 import { dismissToast, showToast, type ToastVariant } from "@nookly/ui/components/sonner";
 import { EntityIcon } from "#/components/entity-icon.tsx";
 import type { Entity } from "#/lib/api/types.ts";

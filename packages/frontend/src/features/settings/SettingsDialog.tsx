@@ -1,4 +1,4 @@
-import { IconFileCode, IconFileText, IconSearch } from "@tabler/icons-react";
+import { IconFileCode, IconFileText, IconSearch } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { StatusButtonContent, useActionStatus } from "#/components/action-feedback.tsx";
 import { openLogsFolder } from "#/lib/api/logs.ts";

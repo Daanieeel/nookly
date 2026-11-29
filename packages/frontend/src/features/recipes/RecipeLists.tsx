@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { IconClock, IconClockPlus, IconGripVertical, IconX } from "@tabler/icons-react";
+import { IconClock, IconClockPlus, IconGripVertical, IconX } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

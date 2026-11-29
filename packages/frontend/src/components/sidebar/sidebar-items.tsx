@@ -14,19 +14,17 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  IconCalendarWeek,
-  IconChecklist,
-  IconClipboardCheck,
-  IconEye,
-  IconEyeOff,
-  IconFeather,
-  IconGripVertical,
-  IconLayoutDashboard,
-  IconPin,
-  IconSettings,
-  IconTrash,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  CalendarIcon,
+  CheckSquareIcon,
+  ClipboardCheckIcon,
+  DashboardIcon,
+  FeatherIcon,
+  GearIcon,
+  type GlassIcon,
+  PinIcon,
+  TrashIcon,
+} from "@d_danieeel/glass-icons";
+import { IconEye, IconEyeOff, IconGripVertical } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import { SidebarMenuButton, SidebarMenuItem } from "@nookly/ui/components/sidebar";
@@ -47,18 +45,18 @@ import { QuickJotTrigger } from "./quick-jot-trigger";
 
 interface NavItemDef {
   label: string;
-  icon: TablerIcon;
+  icon: GlassIcon;
   /// The view the row opens; unset for an action like Quick Jot.
   view?: View;
 }
 
 const ITEMS = {
-  dashboard: { label: "Dashboard", icon: IconLayoutDashboard, view: { kind: "dashboard" } },
-  calendar: { label: "Calendar", icon: IconCalendarWeek, view: { kind: "calendar" } },
-  tasks: { label: "Tasks", icon: IconChecklist, view: { kind: "tasks" } },
-  assignments: { label: "Assignments", icon: IconClipboardCheck, view: { kind: "assignments" } },
-  pinned: { label: "Pinned", icon: IconPin, view: { kind: "pinned" } },
-  "quick-jot": { label: "Quick Jot", icon: IconFeather },
+  dashboard: { label: "Dashboard", icon: DashboardIcon, view: { kind: "dashboard" } },
+  calendar: { label: "Calendar", icon: CalendarIcon, view: { kind: "calendar" } },
+  tasks: { label: "Tasks", icon: CheckSquareIcon, view: { kind: "tasks" } },
+  assignments: { label: "Assignments", icon: ClipboardCheckIcon, view: { kind: "assignments" } },
+  pinned: { label: "Pinned", icon: PinIcon, view: { kind: "pinned" } },
+  "quick-jot": { label: "Quick Jot", icon: FeatherIcon },
 } satisfies Record<SidebarItemId, NavItemDef>;
 
 /// The cross-Space rows under the mascot, in the user's order, minus the hidden ones.
@@ -91,6 +89,7 @@ export function SidebarNavItems() {
             tooltip={label}
             isActive={view.kind === target.kind && !("viewId" in view && view.viewId)}
             onClick={() => setView(target)}
+            className="[&>svg]:size-5"
           >
             <Icon />
             <span>{label}</span>
@@ -116,8 +115,9 @@ export function SidebarTrashButton() {
           aria-label="Trash"
           aria-current={view.kind === "trash" ? "page" : undefined}
           onClick={() => setView({ kind: "trash" })}
+          className="[&_svg]:size-4.5"
         >
-          <IconTrash />
+          <TrashIcon />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top">Trash</TooltipContent>
@@ -147,8 +147,14 @@ export function SidebarCustomizeButton() {
         <Tooltip>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="iconSm" aria-label="Customize sidebar">
-                <IconSettings />
+              <Button
+                variant="ghost"
+                size="iconSm"
+                aria-label="Customize sidebar"
+                // The same cog as the titlebar's Settings button.
+                className="[&_svg]:size-4.5"
+              >
+                <GearIcon />
               </Button>
             </PopoverTrigger>
           </TooltipTrigger>
@@ -168,7 +174,7 @@ export function SidebarCustomizeButton() {
             </SortableContext>
           </DndContext>
           <ul className="mt-1 flex flex-col gap-0.5 border-t border-border pt-1">
-            <FixedRow id="trash" label="Trash" icon={IconTrash} />
+            <FixedRow id="trash" label="Trash" icon={TrashIcon} />
           </ul>
         </PopoverContent>
       </Popover>
@@ -184,14 +190,14 @@ function FixedRow({
 }: {
   id: SidebarFixedId;
   label: string;
-  icon: TablerIcon;
+  icon: GlassIcon;
 }) {
   const hidden = useSidebarHidden((s) => s.hidden.includes(id));
   const toggle = useSidebarHidden((s) => s.toggle);
   const toggleLabel = `${hidden ? "Show" : "Hide"} ${label}`;
   return (
     <li className="flex h-8 items-center gap-1.5 rounded-sm bg-popover pr-1 pl-2 text-sm">
-      <Icon size={15} className={cn("shrink-0", hidden && "text-muted-foreground")} />
+      <Icon size={18} className={cn("shrink-0", hidden && "opacity-50")} />
       <span className={cn("min-w-0 flex-1 truncate", hidden && "text-muted-foreground")}>
         {label}
       </span>
@@ -232,7 +238,7 @@ function CustomizeRow({ item, onToggle }: { item: SidebarItemPref; onToggle: () 
       >
         <IconGripVertical size={14} />
       </button>
-      <Icon size={15} className={cn("shrink-0", item.hidden && "text-muted-foreground")} />
+      <Icon size={18} className={cn("shrink-0", item.hidden && "opacity-50")} />
       <span className={cn("min-w-0 flex-1 truncate", item.hidden && "text-muted-foreground")}>
         {label}
       </span>

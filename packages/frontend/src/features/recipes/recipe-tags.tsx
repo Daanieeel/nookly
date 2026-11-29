@@ -1,11 +1,13 @@
 import { accentInsensitiveFilter } from "#/lib/command-filter.ts";
 import {
+  IconBeef,
   IconBolt,
   IconBread,
   IconCake,
   IconChefHat,
   IconCheck,
   IconChevronDown,
+  IconDrumstick,
   IconFish,
   IconFlame,
   IconLeaf,
@@ -16,8 +18,7 @@ import {
   IconSeeding,
   IconSoup,
   IconTag,
-} from "@tabler/icons-react";
-import { Beef, Drumstick } from "lucide-react";
+} from "#/components/icons.tsx";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { PendingIcon } from "#/features/tasks/task-properties.tsx";
@@ -38,11 +39,9 @@ import { cn } from "@nookly/ui/lib/utils";
 /// in this version, so nothing here needs to be picker-browsable.
 type TagIcon = ComponentType<{ size?: number; className?: string; style?: CSSProperties }>;
 
-/// Tabler has no chicken or cow (only `IconPig`), so those two borrow Lucide's
-/// `Drumstick` and `Beef`.
 const TAG_ICONS = new Map<string, TagIcon>([
-  ["drumstick", Drumstick],
-  ["beef", Beef],
+  ["drumstick", IconDrumstick],
+  ["beef", IconBeef],
   ["pig", IconPig],
   ["fish", IconFish],
   ["leaf", IconLeaf],
@@ -62,7 +61,7 @@ function iconForTag(icon: string): TagIcon {
 }
 
 /// A recipe tag as a small quiet chip — the icon carries the tag's color
-/// (Tabler icons draw with `currentColor`), the same convention `EntityIcon`
+/// (the icons draw with `currentColor`), the same convention `EntityIcon`
 /// uses, rather than a plain color dot: tags already have a specific icon per
 /// category, so showing it reads better than reducing that back to a dot.
 export function RecipeTagChip({ tag, className }: { tag: RecipeTag; className?: string }) {

@@ -6,7 +6,7 @@ import {
   IconCircleDot,
   IconSchool,
   IconStar,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { entityFilterOption, type FilterField } from "#/components/filter-menu.tsx";
 import { AGE_FILTER_FIELDS, PINNED_FILTER_FIELD } from "#/features/tasks/shared-view-defs.tsx";
 import { TaskStatusIcon } from "#/features/tasks/task-properties.tsx";

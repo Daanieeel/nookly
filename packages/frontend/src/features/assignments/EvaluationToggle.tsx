@@ -1,4 +1,4 @@
-import { IconStar, IconStarOff } from "@tabler/icons-react";
+import { IconStar, IconStarOff } from "#/components/icons.tsx";
 import { cn } from "@nookly/ui/lib/utils";
 
 /// How an assignment is evaluated, shown as the current status: a gray Ungraded for work

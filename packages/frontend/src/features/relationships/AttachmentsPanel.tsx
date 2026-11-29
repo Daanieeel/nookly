@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconArrowUp, IconLink, IconPaperclip, IconPlus, IconUpload } from "@tabler/icons-react";
+import { IconArrowUp, IconLink, IconPaperclip, IconPlus, IconUpload } from "#/components/icons.tsx";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {

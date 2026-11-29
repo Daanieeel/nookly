@@ -1,4 +1,4 @@
-import { IconBook2, IconChevronDown, IconMapPin } from "@tabler/icons-react";
+import { IconBook2, IconChevronDown, IconMapPin } from "#/components/icons.tsx";
 import { DateField, TimeRangeFields } from "./date-time-form-fields";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

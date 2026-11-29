@@ -1,4 +1,4 @@
-import { IconCircleDot } from "@tabler/icons-react";
+import { IconCircleDot } from "#/components/icons.tsx";
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { entityTarget } from "#/components/context-menu/registry.ts";

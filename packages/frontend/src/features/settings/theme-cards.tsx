@@ -1,4 +1,4 @@
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck } from "#/components/icons.tsx";
 import { cn } from "@nookly/ui/lib/utils";
 import { type FileViewerTheme, useFileViewerThemeStore } from "#/lib/file-viewer-theme.ts";
 import { type Theme, useThemeStore } from "#/lib/theme.ts";

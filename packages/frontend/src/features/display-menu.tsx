@@ -3,7 +3,7 @@ import {
   IconLayoutGrid,
   IconLayoutKanban,
   IconList,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { ComponentType, ReactNode } from "react";
 import { Button } from "@nookly/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";

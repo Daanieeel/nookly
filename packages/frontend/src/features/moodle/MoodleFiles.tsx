@@ -1,4 +1,4 @@
-import { IconChevronRight, IconDownload, IconExternalLink } from "@tabler/icons-react";
+import { IconChevronRight, IconDownload, IconExternalLink } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReactNode } from "react";

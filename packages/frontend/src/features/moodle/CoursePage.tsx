@@ -4,7 +4,7 @@ import {
   IconReportAnalytics,
   IconSpeakerphone,
   type Icon,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import {
   PageTabs,
   PageTabsBar,

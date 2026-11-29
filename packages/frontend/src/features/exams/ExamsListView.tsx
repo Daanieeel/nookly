@@ -8,7 +8,7 @@ import {
   IconMapPin,
   IconPlus,
   IconSchool,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useForm } from "@tanstack/react-form";

@@ -1,6 +1,6 @@
 import { useCreateLabel } from "#/components/label-manager.tsx";
 import { fieldMessage } from "#/components/form-field.tsx";
-import { IconCalendarEvent, IconLink, IconX } from "@tabler/icons-react";
+import { IconCalendarEvent, IconLink, IconX } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";

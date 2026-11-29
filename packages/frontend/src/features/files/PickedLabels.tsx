@@ -1,4 +1,4 @@
-import { IconTag, IconX } from "@tabler/icons-react";
+import { IconTag, IconX } from "#/components/icons.tsx";
 import { useState } from "react";
 import { UNLABELLED } from "@nookly/shared/label-shelf";
 import { LabelDot } from "#/components/label-chip.tsx";

@@ -1,4 +1,4 @@
-import { IconCircleCheck } from "@tabler/icons-react";
+import { IconCircleCheck } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Card } from "@nookly/ui/components/card";
 import { cn } from "@nookly/ui/lib/utils";

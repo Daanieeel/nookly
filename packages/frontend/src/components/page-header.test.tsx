@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
-import { IconCalendar } from "@tabler/icons-react";
+import { IconCalendar } from "#/components/icons.tsx";
 import { describe, expect, it } from "vitest";
 import { CalendarPageHeader, useCalendarPage } from "#/features/calendar/calendar-page.tsx";
 import { ModuleViewHeader } from "#/components/module-view-header.tsx";

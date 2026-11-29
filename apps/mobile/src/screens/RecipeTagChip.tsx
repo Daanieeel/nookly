@@ -20,8 +20,8 @@ import { Text } from "../ui/Text.tsx";
 import { useScheme } from "../ui/kit/scheme.ts";
 import { CORNER, RADIUS, TINT_FILL, withAlpha } from "../ui/tokens.ts";
 
-/// The desktop's icon per recipe tag (`recipe-tags.tsx`). Its chicken and beef are Lucide's,
-/// which the phone doesn't carry, so those two show the desktop's fallback, the tag.
+/// The desktop's icon per recipe tag (`recipe-tags.tsx`). The phone's icon library has no
+/// chicken or beef, so those two show the desktop's fallback, the tag.
 const TAG_ICONS = new Map<string, Icon>([
   ["pig", IconPig],
   ["fish", IconFish],

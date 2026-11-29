@@ -2,7 +2,7 @@ import {
   IconCaretDownFilled,
   IconCaretRightFilled,
   IconReportAnalytics,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useState } from "react";
 import { EmptyState } from "#/components/empty-state.tsx";

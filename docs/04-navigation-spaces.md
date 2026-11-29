@@ -54,6 +54,8 @@ Icons work like Notion: each item can have its own user-chosen icon (an emoji or
 
 When no icon is chosen, the item falls back to its entity type's default icon, rendered in a **neutral, muted** color and never in the Space accent color. The one exception is a Space's own icon, which uses the Space accent color (see above).
 
+The desktop draws its own icons from [`@d_danieeel/glass-icons`](../packages/glass-icons): glass from 18px up, as in the sidebar's rows (20px) and the titlebar (18px), and flat below that. The sidebar and titlebar glass is grey, except for the Space folder and a sync state that needs a look (see the [decisions log](06-decisions-log.md#the-desktop-draws-its-own-icons)).
+
 ## Tabs
 
 A slim tab strip under the titlebar holds concurrent work. It only shows while more than one tab is open. Each tab is one view with its own Back and Forward history, and several tabs can sit in different Spaces. Open tabs, their order, pins and history are remembered across restarts.

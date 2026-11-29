@@ -1,4 +1,4 @@
-import { IconRestore } from "@tabler/icons-react";
+import { IconRestore } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { open as pickPath } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";

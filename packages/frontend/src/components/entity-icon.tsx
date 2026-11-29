@@ -36,14 +36,14 @@ import {
   IconToolsKitchen2,
   IconTrophy,
   IconWriting,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { isIconLibraryValue, parseIconLibraryValue } from "@nookly/shared/icons";
 import type { CSSProperties } from "react";
 import { cn } from "@nookly/ui/lib/utils";
 import type { Entity } from "#/lib/api/types.ts";
 
-const DEFAULT_ICONS = new Map<string, TablerIcon>([
+const DEFAULT_ICONS = new Map<string, AppIcon>([
   ["task", IconChecklist],
   ["sub_task", IconChecklist],
   ["note", IconFileText],
@@ -69,7 +69,7 @@ const DEFAULT_ICONS = new Map<string, TablerIcon>([
 /// per-type default (so e.g. a Space's fallback Folder icon is explicitly
 /// pickable/highlightable, not just an invisible fallback) plus a handful of
 /// general-purpose extras.
-export const ICON_LIBRARY = new Map<string, TablerIcon>([
+export const ICON_LIBRARY = new Map<string, AppIcon>([
   ["Folder", IconFolder],
   ["Book", IconBook2],
   ["School", IconSchool],
@@ -153,6 +153,6 @@ export function EntityIcon({
   return <Icon size={size} className={className} />;
 }
 
-export function iconForType(type: string): TablerIcon {
+export function iconForType(type: string): AppIcon {
   return DEFAULT_ICONS.get(type) ?? IconFile;
 }

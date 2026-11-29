@@ -5,8 +5,8 @@ import {
   IconEggFried,
   IconSalad,
   IconToolsKitchen2,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import type { RecipeKind } from "#/lib/api/types.ts";
 
 /// Mirrors `RECIPE_KINDS` in `src-tauri/src/db/recipes.rs` — keep the two in sync.
@@ -35,6 +35,6 @@ export const RECIPE_KIND_ICONS = {
   snack: IconApple,
   dessert: IconCake,
   other: IconDots,
-} satisfies Record<RecipeKind, TablerIcon>;
+} satisfies Record<RecipeKind, AppIcon>;
 
 export { RECIPE_TIME_BUCKETS, recipeTime } from "@nookly/shared/data";

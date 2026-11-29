@@ -1,4 +1,4 @@
-import { IconCheck, IconListCheck } from "@tabler/icons-react";
+import { IconCheck, IconListCheck } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";

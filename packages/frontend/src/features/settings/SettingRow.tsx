@@ -1,4 +1,4 @@
-import { IconArrowBackUp, IconCopy } from "@tabler/icons-react";
+import { IconArrowBackUp, IconCopy } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { cn } from "@nookly/ui/lib/utils";
