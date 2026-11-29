@@ -149,7 +149,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -214,6 +214,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -981,7 +988,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -1046,6 +1053,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -1398,7 +1412,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -1463,6 +1477,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -2279,7 +2300,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -2344,6 +2365,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -2687,7 +2715,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -2752,6 +2780,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -3635,7 +3670,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -3700,6 +3735,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [
@@ -4082,7 +4124,7 @@
           ],
           "heading1 to heading6": [
             {
-              "description": "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+              "description": "Makes the heading a toggle heading: 'closed' hides the blocks of its section, 'open' shows them. The section ends at the paragraph whose toggleEnd names the heading, or without one at the next heading of the same or a higher level. Omit for a plain heading.",
               "kind": "enum",
               "name": "toggle",
               "values": [
@@ -4147,6 +4189,13 @@
               "kind": "integer",
               "min": 1,
               "name": "start"
+            }
+          ],
+          "paragraph": [
+            {
+              "description": "The block id of a toggle heading: this paragraph, left empty, is where that heading's section ends. The editor adds it and never shows it.",
+              "kind": "text",
+              "name": "toggleEnd"
             }
           ],
           "plot": [

@@ -18,6 +18,11 @@
           "name": "blockId",
           "default": null,
           "required": false
+        },
+        {
+          "name": "toggleEnd",
+          "default": null,
+          "required": false
         }
       ]
     },

@@ -409,6 +409,10 @@ pub fn describe_json(def: &EntitySchemaDef) -> Value {
         });
         let mut attrs = serde_json::Map::new();
         attrs.insert(
+            "paragraph".into(),
+            crate::db::block_types::describe_attr_defs(crate::db::block_types::declared_attrs("paragraph")),
+        );
+        attrs.insert(
             "heading1 to heading6".into(),
             crate::db::block_types::describe_attr_defs(crate::db::block_types::declared_attrs("heading1")),
         );

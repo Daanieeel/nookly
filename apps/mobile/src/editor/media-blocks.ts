@@ -10,6 +10,9 @@ export interface MediaActions {
   search(query: string, types: string[]): Promise<FoundItem[]>;
   /// A file picked on the phone, as the rows of a block; null when none was picked.
   upload(): Promise<{ rows: string } | { error: string } | null>;
+  /// Whether Moodle is connected, and a file picked from it.
+  moodleReady(): Promise<boolean>;
+  moodle(): Promise<{ rows: string } | { error: string } | null>;
   bookmark(url: string): Promise<{ rows: string } | { error: string }>;
   open(href: string): void;
 }
@@ -35,6 +38,8 @@ interface MediaSpec {
   fromLabel: string | null;
   /// Whether a file can be picked on the phone, and whether a link becomes a Bookmark.
   upload: boolean;
+  /// Whether a file can be brought in from Moodle.
+  moodle?: boolean;
   bookmarks: boolean;
   /// Whether the block has a link field at all: a card only searches.
   link: boolean;
@@ -82,6 +87,7 @@ export const MEDIA_SPECS = {
     types: ["file"],
     fromLabel: "From Files",
     upload: true,
+    moodle: true,
     bookmarks: false,
     link: true,
     caption: true,
@@ -163,6 +169,19 @@ export function mediaBlockView(type: MediaBlockType, actions: MediaActions): Nod
       const head = el("div", "mb-head");
       head.innerHTML = `<span class="mb-mark">${markOf(spec.icon, 16)}</span><span>${spec.name}</span>`;
       return head;
+    };
+
+    /// Adds From Moodle to the row once the phone says Moodle is connected.
+    const offerMoodle = async (row: HTMLElement, error: HTMLElement) => {
+      if (!(await actions.moodleReady()) || row.parentElement !== dom) return;
+      row.append(
+        button("mb-action", "From Moodle", "<span>From Moodle</span>", async () => {
+          const answer = await actions.moodle();
+          if (!answer) return;
+          if ("error" in answer) error.textContent = answer.error;
+          else hold(answer.rows);
+        }),
+      );
     };
 
     const drawEmpty = () => {
@@ -262,6 +281,7 @@ export function mediaBlockView(type: MediaBlockType, actions: MediaActions): Nod
           );
         }
         if (actionsRow.childElementCount > 0) dom.append(actionsRow);
+        if (spec.moodle) void offerMoodle(actionsRow, error);
       }
       dom.append(error, results);
       // A card has nothing to paste: it opens on what was opened last.

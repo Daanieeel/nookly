@@ -62,7 +62,7 @@ export interface ImportContext {
 
 /// The Files of the Space that came from Moodle, by where on the site they came from. A File
 /// in the trash is not in it: it no longer is in Nookly.
-function useImportedFiles(spaceId: string | undefined): Map<string, FileEntity> {
+export function useImportedFiles(spaceId: string | undefined): Map<string, FileEntity> {
   const { data } = useQuery({
     queryKey: qk.files.bySpace(spaceId ?? ""),
     queryFn: () => listFiles(spaceId ?? ""),
@@ -167,14 +167,18 @@ export function ImportFileDialog({ state }: { state: ImportState }) {
 }
 
 /// What the form needs from the Space before it can suggest anything.
-function ImportForm({
+export function ImportForm({
   state,
   spaceId,
   close,
+  onImported,
 }: {
   state: ImportState;
   spaceId: string;
+  /// Leaves the form: on Cancel, and once the import went through.
   close: () => void;
+  /// The File the import made, before `close`.
+  onImported?: (file: FileEntity) => void;
 }) {
   const labels = useQuery({
     queryKey: qk.labels.bySpace(spaceId),
@@ -198,6 +202,7 @@ function ImportForm({
       state={state}
       spaceId={spaceId}
       close={close}
+      onImported={onImported}
       labels={labels.data ?? []}
       courses={courses.data ?? []}
       moodleCourse={moodleCourse}
@@ -244,6 +249,7 @@ function ImportFields({
   state,
   spaceId,
   close,
+  onImported,
   labels,
   courses,
   moodleCourse,
@@ -251,6 +257,7 @@ function ImportFields({
   state: ImportState;
   spaceId: string;
   close: () => void;
+  onImported?: (file: FileEntity) => void;
   labels: Label[];
   courses: Entity[];
   moodleCourse: { shortName: string; fullName: string } | undefined;
@@ -307,8 +314,8 @@ function ImportFields({
           .map((name) => ({ name, color: labelColorFor(name) })),
         attachTo: courseId === NO_COURSE ? [] : [courseId],
       }),
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: async (imported) => {
+      await Promise.all([
         queryClient.invalidateQueries({ queryKey: qk.files.bySpace(spaceId) }),
         queryClient.invalidateQueries({
           queryKey: qk.entities.bySpace(spaceId),
@@ -317,7 +324,9 @@ function ImportFields({
         queryClient.invalidateQueries({
           queryKey: qk.relationships.of(courseId),
         }),
-      ]),
+      ]);
+      onImported?.(imported);
+    },
   });
   const status = useActionStatus(importing);
   useCloseAfterSuccess(importing, close);
@@ -330,6 +339,9 @@ function ImportFields({
       className="flex min-w-0 flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
+        // The dialog can open from inside another form (a block in a new task's description),
+        // which must not be submitted along with it.
+        e.stopPropagation();
         if (!blank && !importing.isPending && !importing.isSuccess) importing.mutate();
       }}
     >

@@ -16,6 +16,7 @@ function env(
     spaceId,
     write: (change) => change(data.db),
     pick,
+    moodle: { ready: async () => false, pick: async () => null },
   };
 }
 const ask = async (e: BlockEnv, request: BlockRequest) =>
@@ -51,6 +52,32 @@ describe("what the blocks ask of the phone", () => {
     const [bookmark] = await listBookmarks(data.db, space);
     expect(bookmark.url).toBe("https://example.com/a");
     expect(answer.rows).toBe(`[example.com/a](mention:${bookmark.entity.id})`);
+  });
+
+  it("says whether Moodle is connected", async () => {
+    const data = testData();
+    const connected = { ready: async () => true, pick: async () => null };
+    expect(await ask(env(data, null), { op: "moodle-ready" })).toEqual({ ready: false });
+    expect(await ask({ ...env(data, null), moodle: connected }, { op: "moodle-ready" })).toEqual({
+      ready: true,
+    });
+  });
+
+  it("answers with the File picked from Moodle for the page's Space", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    const asked: string[] = [];
+    const moodle = {
+      ready: async () => true,
+      pick: async (spaceId: string) => {
+        asked.push(spaceId);
+        return "[slides.pdf](mention:file-2)";
+      },
+    };
+    const answer = await ask({ ...env(data, space), moodle }, { op: "moodle" });
+    expect(answer).toEqual({ rows: "[slides.pdf](mention:file-2)" });
+    expect(asked).toEqual([space]);
+    expect(await ask(env(data, space), { op: "moodle" })).toEqual({ canceled: true });
   });
 
   it("says so when the page is in no Space", async () => {

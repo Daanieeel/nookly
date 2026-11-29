@@ -31,6 +31,7 @@ import { EntityPickerPopover } from "#/components/entity-picker.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { getEntity } from "#/lib/api/entities.ts";
+import { MoodleFilePicker } from "#/features/moodle/MoodleFilePicker.tsx";
 import { hasPages } from "#/features/files/file-kind.ts";
 import { getFile, importFile } from "#/lib/api/files.ts";
 import {
@@ -585,7 +586,8 @@ function TargetForm({
   );
 }
 
-/// The empty block: upload a file, pick one already under Files, or paste a URL.
+/// The empty block: upload a file, pick one already under Files, paste a URL, or, for a File,
+/// bring one in from Moodle.
 function MediaPicker({
   kind,
   spaceId,
@@ -639,7 +641,7 @@ function MediaPicker({
 
   return (
     <div className="media-picker">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span className="media-picker-title flex items-center gap-2 text-sm text-muted-foreground">
         <Icon className="size-4" />
         Add {kind === "image" ? "an" : "a"} {noun}
       </span>
@@ -652,7 +654,7 @@ function MediaPicker({
           onCancel={() => setLinking(false)}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="media-picker-actions">
           <Button
             variant="secondary"
             size="sm"
@@ -686,6 +688,7 @@ function MediaPicker({
             <IconRoute className="size-3.5" />
             Path
           </Button>
+          {kind === "file" && <MoodleFilePicker spaceId={spaceId} onPick={pickExisting} />}
         </div>
       )}
     </div>

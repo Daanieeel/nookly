@@ -32,14 +32,17 @@ export function faceDoc(
   return doc;
 }
 
-/// What a face's document holds, as the blocks a card stores.
+/// What a face's document holds, as the blocks a card stores. A setting left empty is not
+/// stored.
 export function docFace(doc: Y.Doc): CardBlock[] {
   return pageBlocks(doc).map((block) => ({
     type: block.blockType,
     content: block.content,
     language: block.language ?? null,
     filename: block.filename ?? null,
-    attrs: block.attrs ?? {},
+    attrs: Object.fromEntries(
+      Object.entries(block.attrs ?? {}).filter(([, value]) => value !== ""),
+    ),
   }));
 }
 

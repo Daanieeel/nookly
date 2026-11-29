@@ -1,6 +1,15 @@
+import { toggleBoundsPlugin } from "@nookly/shared/toggle-bounds";
+import {
+  blockPosition,
+  toggleSections,
+  toggleSectionsPlugin,
+} from "@nookly/shared/toggle-sections";
+import { isChangeOrigin } from "@tiptap/extension-collaboration";
+import { isHistoryTransaction } from "@tiptap/pm/history";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { InputRule } from "@tiptap/core";
 import { Extension, mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 import { ToggleBlock } from "./ToggleBlock";
 
@@ -85,20 +94,14 @@ export const Toggle = Node.create({
 
 const toggleHeadingKey = new PluginKey("toggleHeadings");
 
-/// Every top-level block a closed toggle heading folds away: everything after it
-/// up to the next heading of the same or a higher level.
+/// A chevron on every toggle heading, and what a closed one folds away: all it holds
+/// (`@nookly/shared/toggle-sections`).
 function foldDecorations(doc: ProseMirrorNode): Decoration[] {
   const decorations: Decoration[] = [];
-  let foldedUnder: number | null = null;
-  doc.forEach((node, pos) => {
-    const level = node.type.name === "heading" ? Number(node.attrs.level) : null;
-    if (level !== null && foldedUnder !== null && level <= foldedUnder) foldedUnder = null;
-    if (foldedUnder !== null) {
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: "toggle-folded" }));
-      return;
-    }
-    if (level === null || !node.attrs.toggle) return;
-    const open = node.attrs.toggle === "open";
+  const folded = new Set<number>();
+  for (const { heading, end } of toggleSections(doc)) {
+    const pos = blockPosition(doc, heading);
+    const open = doc.child(heading).attrs.toggle === "open";
     decorations.push(
       Decoration.widget(pos + 1, () => chevron(pos, open), {
         side: -1,
@@ -106,7 +109,12 @@ function foldDecorations(doc: ProseMirrorNode): Decoration[] {
         ignoreSelection: true,
       }),
     );
-    if (!open) foldedUnder = level;
+    if (!open) for (let index = heading + 1; index < end; index++) folded.add(index);
+  }
+  doc.forEach((node, pos, index) => {
+    if (folded.has(index)) {
+      decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: "toggle-folded" }));
+    }
   });
   return decorations;
 }
@@ -137,6 +145,19 @@ export const ToggleHeading = Extension.create({
   addGlobalAttributes() {
     return [
       {
+        types: ["paragraph"],
+        attributes: {
+          /// The hidden end of a toggle heading's section. A split line is a plain one.
+          toggleEnd: {
+            default: null,
+            keepOnSplit: false,
+            parseHTML: (element: HTMLElement) => element.getAttribute("data-toggle-end"),
+            renderHTML: (attributes: { toggleEnd?: string | null }) =>
+              attributes.toggleEnd ? { "data-toggle-end": attributes.toggleEnd } : {},
+          },
+        },
+      },
+      {
         types: ["heading"],
         attributes: {
           toggle: {
@@ -147,6 +168,29 @@ export const ToggleHeading = Extension.create({
           },
         },
       },
+    ];
+  },
+
+  /// `# ` to `###### ` changes only the level. This stands in for the heading's own rule
+  /// (as an extension registered after it, this one is asked first), which builds a new node
+  /// from the level alone and so dropped the toggle and the block's id.
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /^(#{1,6})\s$/,
+        handler: ({ state, range, match }) => {
+          const type = state.schema.nodes.heading;
+          const $start = state.doc.resolve(range.from);
+          if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type))
+            return null;
+          state.tr
+            .delete(range.from, range.to)
+            .setBlockType(range.from, range.from, type, (node) => ({
+              ...node.attrs,
+              level: match[1].length,
+            }));
+        },
+      }),
     ];
   },
 
@@ -174,6 +218,16 @@ export const ToggleHeading = Extension.create({
 
   addProseMirrorPlugins() {
     return [
+      // Where every toggle heading ends, and moving in and out of it. A page arriving from
+      // elsewhere, and an undo, are left as they are.
+      toggleSectionsPlugin({
+        skip: (tr) =>
+          tr.getMeta("preventUpdate") !== undefined ||
+          isHistoryTransaction(tr) ||
+          isChangeOrigin(tr),
+      }),
+      // The outline around the toggle being typed in, plain toggles included.
+      toggleBoundsPlugin(),
       new Plugin({
         key: toggleHeadingKey,
         state: {

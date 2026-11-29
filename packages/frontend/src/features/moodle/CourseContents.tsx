@@ -30,6 +30,15 @@ export function sectionHasContent(section: MoodleSection): boolean {
   return section.modules.length > 0 || hasMoodleText(section.summary);
 }
 
+/// What a section is called, also when Moodle gives it no name. `index` counts the sections
+/// shown.
+export const sectionTitle = (section: MoodleSection, index: number) =>
+  section.name || (index === 0 ? "General" : `Section ${index + 1}`);
+
+/// The files and links of a course item that can be read or opened.
+export const moduleFiles = (module: MoodleModule): MoodleFile[] =>
+  module.contents.filter((f) => f.fileUrl && (f.kind !== "content" || f.fileName));
+
 export function CourseContents({ spaceId, courseId }: { spaceId: string; courseId: number }) {
   const query = useMoodleContents(courseId);
   return (
@@ -59,7 +68,7 @@ export function CourseContents({ spaceId, courseId }: { spaceId: string; courseI
                   {index + 1}
                 </span>
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-                  {section.name || (index === 0 ? "General" : `Section ${index + 1}`)}
+                  {sectionTitle(section, index)}
                 </h2>
                 {section.modules.length > 0 && (
                   <span className="shrink-0 text-xs text-muted-foreground">
@@ -75,9 +84,7 @@ export function CourseContents({ spaceId, courseId }: { spaceId: string; courseI
                       key={module.id}
                       spaceId={spaceId}
                       courseId={courseId}
-                      sectionName={
-                        section.name || (index === 0 ? "General" : `Section ${index + 1}`)
-                      }
+                      sectionName={sectionTitle(section, index)}
                       module={module}
                     />
                   ))}
@@ -109,7 +116,7 @@ function ModuleItem({
   if (module.modName === "label") {
     return description ? <li className="rounded-xl bg-muted/40 p-3">{description}</li> : null;
   }
-  const files = module.contents.filter((f) => f.fileUrl && (f.kind !== "content" || f.fileName));
+  const files = moduleFiles(module);
   const kind = moduleKindLabel(module.modName);
   // An assignment or a forum opens on its own page in Nookly.
   if (module.modName === "assign" || module.modName === "forum") {

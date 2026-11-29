@@ -339,7 +339,8 @@ function TitlebarRow() {
     <div
       data-tauri-drag-region
       className={cn(
-        "flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-background pr-3",
+        // The same room right of the last button as above and below it.
+        "flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-background pr-2",
         fullscreen ? "pl-3" : "pl-12",
       )}
     >

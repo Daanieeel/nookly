@@ -50,6 +50,22 @@ describe("Titlebar overflow", () => {
   });
 });
 
+describe("Titlebar spacing", () => {
+  beforeEach(() => {
+    mockWindows("main");
+    mockCommand("plugin:window|is_fullscreen", false);
+  });
+
+  // A 28px button in a 44px bar sits 8px from the top and bottom.
+  it("leaves as much room right of the last button as above and below it", async () => {
+    renderWithProviders(<Titlebar />);
+    const settings = await screen.findByRole("button", { name: "Settings" });
+    const bar = settings.closest("[data-tauri-drag-region]");
+    expect(bar?.className).toMatch(/(^|\s)h-11(\s|$)/);
+    expect(bar?.className).toMatch(/(^|\s)pr-2(\s|$)/);
+  });
+});
+
 describe("Titlebar split button", () => {
   beforeEach(() => {
     mockWindows("main");
