@@ -10,7 +10,7 @@ import { inlineMathView, mathBlockView } from "./math-views.ts";
 import { ROW_BLOCK_TYPES } from "./row-model.ts";
 import { rowBlockView } from "./row-blocks.ts";
 import { MEDIA_BLOCK_TYPES, mediaBlockView } from "./media-blocks.ts";
-import { blockAnswer, foundItems } from "./block-bridge.ts";
+import { blockAnswer, foundItems, moodleReadiness } from "./block-bridge.ts";
 import { codeBlockView } from "./code-block-view.ts";
 import { codeHighlightPlugin } from "./code-blocks.ts";
 import { codeSpans } from "./code-highlight.ts";
@@ -545,6 +545,20 @@ export default function PageEditorDom({
                 return "canceled" in answer
                   ? { error: "Couldn't add the bookmark, try again" }
                   : answer;
+              },
+              moodleReady: async () => {
+                try {
+                  const raw = await blockRef.current(JSON.stringify({ op: "moodle-ready" }));
+                  return moodleReadiness.parse(JSON.parse(raw)).ready;
+                } catch {
+                  return false;
+                }
+              },
+              moodle: async () => {
+                const answer = blockAnswer.parse(
+                  JSON.parse(await blockRef.current(JSON.stringify({ op: "moodle" }))),
+                );
+                return "canceled" in answer ? null : answer;
               },
               open: (href) => void onOpenRef.current(href),
             }),

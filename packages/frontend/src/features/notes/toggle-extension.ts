@@ -1,6 +1,7 @@
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { InputRule } from "@tiptap/core";
 import { Extension, mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
 import { ToggleBlock } from "./ToggleBlock";
 
@@ -147,6 +148,29 @@ export const ToggleHeading = Extension.create({
           },
         },
       },
+    ];
+  },
+
+  /// `# ` to `###### ` changes only the level. This stands in for the heading's own rule
+  /// (as an extension registered after it, this one is asked first), which builds a new node
+  /// from the level alone and so dropped the toggle and the block's id.
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /^(#{1,6})\s$/,
+        handler: ({ state, range, match }) => {
+          const type = state.schema.nodes.heading;
+          const $start = state.doc.resolve(range.from);
+          if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type))
+            return null;
+          state.tr
+            .delete(range.from, range.to)
+            .setBlockType(range.from, range.from, type, (node) => ({
+              ...node.attrs,
+              level: match[1].length,
+            }));
+        },
+      }),
     ];
   },
 

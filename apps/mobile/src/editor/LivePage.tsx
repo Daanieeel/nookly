@@ -19,6 +19,8 @@ import { pageTypographyCss } from "./typography.ts";
 import { useReveal } from "../ui/Screen.tsx";
 import { Sheet } from "../ui/sheet/Sheet.tsx";
 import { VimKeys } from "./VimKeys.tsx";
+import { MoodleFileSheet } from "../screens/MoodleFileSheet.tsx";
+import { useMoodleService } from "../moodle/service.tsx";
 import { useClipboard } from "../ui/clipboard.tsx";
 import { haptic } from "../ui/haptics.ts";
 import { CODE_LANGUAGE_OPTIONS } from "../ui/LanguageMark.tsx";
@@ -248,8 +250,29 @@ export function PageDocEditor({
   const { data: pageEntity } = useEntity(entityId);
   const spaceId = pageEntity?.spaceId ?? null;
   const runWrite = useLocalWrite((db, change: (db: LocalDb) => Promise<string>) => change(db));
+  const moodle = useMoodleService();
+  /// A File block's pick from Moodle: the Space the file goes into and where it goes (null
+  /// when the sheet was closed without one). It stays after the pick, so the sheet can go
+  /// down, and each pick (`turn`) starts at the courses.
+  const [fromMoodle, setFromMoodle] = useState<{
+    turn: number;
+    open: boolean;
+    spaceId: string;
+    done: (rows: string | null) => void;
+  } | null>(null);
+  const askMoodle = useCallback(
+    (spaceId: string) =>
+      new Promise<string | null>((done) =>
+        setFromMoodle((last) => ({ turn: (last?.turn ?? 0) + 1, open: true, spaceId, done })),
+      ),
+    [],
+  );
+  const finishMoodle = (rows: string | null) => {
+    fromMoodle?.done(rows);
+    setFromMoodle((now) => now && { ...now, open: false });
+  };
   /// What the media, link and card blocks ask for: items to point at, a file from the phone's
-  /// Files app, a link kept as a Bookmark.
+  /// Files app or from Moodle, a link kept as a Bookmark.
   const onBlock = useCallback(
     (request: string) =>
       answerBlockRequest(request, {
@@ -262,8 +285,12 @@ export function PageDocEditor({
           if (picked.canceled || picked.result.length === 0) return null;
           return storePicked(picked.result[0]);
         },
+        moodle: {
+          ready: async () => Boolean(await moodle.account.load()),
+          pick: askMoodle,
+        },
       }),
-    [db, entityId, spaceId, runWrite.mutateAsync],
+    [db, entityId, spaceId, runWrite.mutateAsync, moodle.account, askMoodle],
   );
 
   /// A mention opens the item; a web address opens in the browser.
@@ -365,6 +392,15 @@ export function PageDocEditor({
         onFound={onFound}
         onBlock={onBlock}
       />
+      {fromMoodle ? (
+        <MoodleFileSheet
+          key={fromMoodle.turn}
+          open={fromMoodle.open}
+          spaceId={fromMoodle.spaceId}
+          onPick={(rows) => finishMoodle(rows)}
+          onClose={() => finishMoodle(null)}
+        />
+      ) : null}
       <Sheet
         open={vimHelp}
         onOpenChange={(open) => {

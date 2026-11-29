@@ -72,7 +72,7 @@ export function fileRoute(target: MoodleFileTarget): string {
 }
 
 /// Where the file sits in the course, to suggest a name, labels and a course for it.
-interface FileContext {
+export interface FileContext {
   file: RemoteFile;
   title: string;
   sectionName?: string;
@@ -234,7 +234,7 @@ const NEW = "new:";
 
 /// The form an import goes through: the File's name (Moodle's name for the item first), its
 /// labels (the course, then its section) and the course of Nookly it belongs to.
-function ImportForm({
+export function ImportForm({
   spaceId,
   context,
   course,
@@ -245,7 +245,8 @@ function ImportForm({
   context: FileContext;
   course: MoodleCourse | undefined;
   localUri: string;
-  onDone: () => void;
+  /// The File the import made.
+  onDone: (fileId: string, title: string) => void;
 }) {
   const service = useMoodleService();
   const theme = useTheme();
@@ -299,7 +300,7 @@ function ImportForm({
       <ComposeHeader
         sendLabel="Import"
         canSend={canSend}
-        onSend={() => save.mutate(undefined, { onSuccess: onDone })}
+        onSend={() => save.mutate(undefined, { onSuccess: (id) => onDone(id, title.trim()) })}
         context={
           <Text variant="small" tone="muted" numberOfLines={1}>
             From Moodle

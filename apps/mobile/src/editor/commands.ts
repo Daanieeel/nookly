@@ -76,7 +76,8 @@ function inside(state: EditorState, name: string): boolean {
   return false;
 }
 
-/// Turns the text blocks of the selection into `type`, each keeping its block id.
+/// Turns the text blocks of the selection into `type`, each keeping its block id, and a
+/// heading that stays one its toggle.
 function setBlock(type: NodeType, attrs: Attrs): Command {
   return (state, dispatch) => {
     const { from, to } = state.selection;
@@ -85,7 +86,12 @@ function setBlock(type: NodeType, attrs: Attrs): Command {
     state.doc.nodesBetween(from, to, (node, pos) => {
       if (!node.isTextblock) return true;
       if (!node.type.validContent(node.content) && type.name !== node.type.name) return false;
-      tr = tr.setNodeMarkup(pos, type, { blockId: node.attrs.blockId ?? null, ...attrs });
+      const toggle = node.type === nodes.heading ? { toggle: node.attrs.toggle } : {};
+      tr = tr.setNodeMarkup(pos, type, {
+        blockId: node.attrs.blockId ?? null,
+        ...(type === nodes.heading && toggle),
+        ...attrs,
+      });
       changed = true;
       return false;
     });
@@ -199,10 +205,23 @@ export function active(state: EditorState) {
   };
 }
 
+/// `# ` to `###### `: only the level changes, so a toggle heading stays a toggle and the
+/// block stays the same one, as on the desktop.
+const headingRule = new InputRule(/^(#{1,6})\s$/, (state, match, start, end) => {
+  const $start = state.doc.resolve(start);
+  if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), nodes.heading)) {
+    return null;
+  }
+  return state.tr.delete(start, end).setBlockType(start, start, nodes.heading, (node) => ({
+    ...node.attrs,
+    level: match[1].length,
+  }));
+});
+
 /// Markdown as it is typed: `# `, `- `, `1. `, `[] `, `> `, three backticks.
 export const markdownRules = inputRules({
   rules: [
-    textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, (match) => ({ level: match[1].length })),
+    headingRule,
     wrappingInputRule(/^\s*([-+*])\s$/, nodes.bulletList),
     wrappingInputRule(
       /^(\d+)\.\s$/,

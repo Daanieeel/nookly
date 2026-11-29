@@ -1,17 +1,24 @@
 import { z } from "zod";
 
 /// What the media, link and card blocks ask of the phone, across the editor's bridge as JSON: a
-/// search of the phone's items, a file from the phone's Files, a link saved as a Bookmark.
+/// search of the phone's items, a file from the phone's Files or from Moodle, a link saved as a
+/// Bookmark.
 
 export const blockRequest = z.discriminatedUnion("op", [
   /// Items by what was typed, of the given types (any when none).
   z.object({ op: z.literal("search"), query: z.string(), types: z.array(z.string()) }),
   /// A file the person picks, kept in the page's Space.
   z.object({ op: z.literal("upload") }),
+  /// Whether Moodle is connected, so a File block can offer it.
+  z.object({ op: z.literal("moodle-ready") }),
+  /// A file of a Moodle course the person picks, imported into the page's Space.
+  z.object({ op: z.literal("moodle") }),
   /// A link kept as a Bookmark in the page's Space.
   z.object({ op: z.literal("bookmark"), url: z.string() }),
 ]);
 export type BlockRequest = z.infer<typeof blockRequest>;
+
+export const moodleReadiness = z.object({ ready: z.boolean() });
 
 export const foundItems = z.array(z.object({ id: z.string(), title: z.string(), key: z.string() }));
 export type FoundItem = z.infer<typeof foundItems>[number];

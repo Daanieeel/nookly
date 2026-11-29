@@ -31,6 +31,7 @@ import { EntityPickerPopover } from "#/components/entity-picker.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { getEntity } from "#/lib/api/entities.ts";
+import { MoodleFilePicker } from "#/features/moodle/MoodleFilePicker.tsx";
 import { hasPages } from "#/features/files/file-kind.ts";
 import { getFile, importFile } from "#/lib/api/files.ts";
 import {
@@ -585,7 +586,8 @@ function TargetForm({
   );
 }
 
-/// The empty block: upload a file, pick one already under Files, or paste a URL.
+/// The empty block: upload a file, pick one already under Files, paste a URL, or, for a File,
+/// bring one in from Moodle.
 function MediaPicker({
   kind,
   spaceId,
@@ -686,6 +688,7 @@ function MediaPicker({
             <IconRoute className="size-3.5" />
             Path
           </Button>
+          {kind === "file" && <MoodleFilePicker spaceId={spaceId} onPick={pickExisting} />}
         </div>
       )}
     </div>

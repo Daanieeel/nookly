@@ -2,6 +2,17 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.2.0 (2026-11-29)
+
+### Added
+
+- You can now bring a file in from Moodle right from a file block in your notes: choose From Moodle, then pick the course and the file.
+
+### Fixed
+
+- Fixed toggle headings losing their toggle when you changed their size by typing #.
+- Fixed links to a block breaking when you typed # to turn it into a heading.
+
 ## 1.1.1 (2026-11-27)
 
 ### Added
