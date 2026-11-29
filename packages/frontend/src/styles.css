@@ -1169,6 +1169,23 @@
   }
 }
 
+/* The colour behind the sidebar's rows, which the blur under them wears, and the corners that
+   blur needs: none in place, where the window's colour shows through the sidebar. In a narrow
+   window the sidebar is a sheet of its own colour. */
+[data-slot="sidebar"] {
+  --sidebar-surface: var(--sidebar);
+  --sidebar-surface-radius: 0px;
+}
+[data-slot="sidebar-container"] {
+  --sidebar-surface: var(--background);
+  --sidebar-surface-radius: 0px;
+}
+[data-slot="sidebar-container"][data-peek] {
+  --sidebar-surface: var(--popover);
+  /* Inside the panel's border. */
+  --sidebar-surface-radius: calc(var(--radius-lg) - 1px);
+}
+
 /* Slid over the page from the left edge, the hidden sidebar is a panel of its own: in place the
    window's colour shows through it, over the page the page's text would. */
 [data-slot="sidebar-container"][data-peek] > [data-slot="sidebar-inner"] {

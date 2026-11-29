@@ -1,7 +1,7 @@
 /// Heights of the stacked blur steps, tallest first. Each adds some blur (`BLURS`) and a veil of
-/// the sidebar's own color (`TINTS`), so both grow from almost nothing at the top to about 16px of
-/// blur and a 56% veil at the bottom. The top edge is only ever the first, single step, which is
-/// too small to see.
+/// the colour the sidebar sits on (`TINTS`), so both grow from almost nothing at the top to about
+/// 16px of blur and a 56% veil at the bottom. The top edge is only ever the first, single step,
+/// which is too small to see.
 const STEP_HEIGHTS = [
   "h-full",
   "h-15/16",
@@ -22,8 +22,15 @@ const STEP_HEIGHTS = [
 ];
 
 /// The veil of each group of four steps, from the top down, the last one holding for the rest:
-/// 1%, 3%, 6%, then 10% of the sidebar's color, so the list is covered by about 56% at the bottom.
-const TINTS = ["bg-sidebar/1", "bg-sidebar/3", "bg-sidebar/6", "bg-sidebar/10"];
+/// 1%, 3%, 6%, then 10% of that colour, so the list is covered by about 56% at the bottom.
+/// `--sidebar-surface` is the window's colour in place and the panel's own while the sidebar
+/// is slid over the page (`styles.css`).
+const TINTS = [
+  "bg-(--sidebar-surface)/1",
+  "bg-(--sidebar-surface)/3",
+  "bg-(--sidebar-surface)/6",
+  "bg-(--sidebar-surface)/10",
+];
 
 /// The blur of each group of four steps, from the top down: 0.4px, 0.8px, 1.2px, then 1.6px.
 const BLURS = [
@@ -41,7 +48,7 @@ export function ProgressiveBlur() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 -top-3 bottom-0 -z-10 overflow-hidden rounded-b-lg"
+      className="pointer-events-none absolute inset-x-0 -top-3 bottom-0 -z-10 overflow-hidden rounded-b-(--sidebar-surface-radius)"
     >
       {STEP_HEIGHTS.map((height, i) => {
         const group = Math.min(Math.floor(i / 4), BLURS.length - 1);
