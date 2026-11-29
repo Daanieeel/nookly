@@ -41,6 +41,23 @@ public class NooklyFileViewerModule: Module {
       }
     }
 
+    /// Whether a PDF or an Office document asks for a password. Its thumbnail would be the
+    /// system's padlock.
+    AsyncFunction("hasPassword") { (uri: String, name: String) -> Bool in
+      guard let url = NooklyFileView.viewableURL(uri: uri, name: name) else { return false }
+      switch url.pathExtension.lowercased() {
+      case "pdf":
+        return PDFDocument(url: url)?.isLocked ?? false
+      case "docx", "docm", "dotx", "xlsx", "xlsm", "pptx", "pptm", "ppsx":
+        // A locked one is wrapped in a compound file; an open one is a ZIP.
+        guard let file = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? file.close() }
+        return (try? file.read(upToCount: 4)) == Data([0xD0, 0xCF, 0x11, 0xE0])
+      default:
+        return false
+      }
+    }
+
     /// Scanned pages (pictures) as one PDF in the caches folder, one page each, in order.
     /// Reads the pictures only. Rejects when a picture cannot be read.
     AsyncFunction("pagesToPdf") { (uris: [String]) throws -> String in
@@ -64,10 +81,11 @@ public class NooklyFileViewerModule: Module {
     }
 
     View(NooklyFileView.self) {
-      Events("onPageChange", "onSearchResult")
+      Events("onPageChange", "onSearchResult", "onLocked")
 
       Prop("source") { (view: NooklyFileView, source: [String: String]) in
-        view.load(uri: source["uri"] ?? "", name: source["name"] ?? "")
+        view.load(
+          uri: source["uri"] ?? "", name: source["name"] ?? "", password: source["password"])
       }
 
       Prop("query") { (view: NooklyFileView, query: String?) in

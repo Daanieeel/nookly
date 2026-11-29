@@ -40,6 +40,9 @@ pub fn reindex(conn: &Connection, entity_ids: &[String]) -> AppResult<()> {
         if has_blocks {
             crate::db::notes::reindex_page(conn, id)?;
         }
+        if entity.entity_type == "file" {
+            crate::db::file_texts::refresh_search(conn, id)?;
+        }
     }
     Ok(())
 }

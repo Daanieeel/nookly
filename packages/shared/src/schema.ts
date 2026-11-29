@@ -33,6 +33,8 @@ const tableSchema = z.object({
   scope: scopeSchema,
   merge: z.enum(["field", "record"]),
   localColumns: z.array(z.string()),
+  /// Set for rows a device works out from other data (see `SyncedTable.derived`).
+  derived: z.array(z.string()),
   columns: z.array(columnSchema),
   sql: z.string(),
   indexes: z.array(z.string()),
@@ -77,6 +79,8 @@ const desktopSchema = z.object({
   syncTables: z.array(z.string()),
   syncIndexes: z.array(z.string()),
   syncTriggers: z.array(z.string()),
+  /// Tables each device keeps for itself that the phone needs too (reading Files).
+  deviceTables: z.array(z.string()),
   /// Rows the desktop's migrations seed, like the default task statuses.
   seeds: z.array(z.object({ table: z.string(), rows: z.array(z.record(z.string(), sqlValue)) })),
   entityTypes: z.array(entityTypeSchema),
@@ -97,6 +101,12 @@ export const SYNCED_TABLES: SyncedTable[] = DESKTOP_SCHEMA.tables;
 
 export function syncedTable(name: string): SyncedTable | undefined {
   return TABLES.get(name);
+}
+
+/// Whether `table` holds rows a device works out from other data. Nothing a person wrote
+/// is in them, so losing an edit of one loses nothing.
+export function isDerived(table: SyncedTable): boolean {
+  return table.derived.length > 0;
 }
 
 /// The columns of `table` that sync: every column but the device local ones.

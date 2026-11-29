@@ -1,54 +1,26 @@
+use crate::commands::reader;
 use crate::db::files::{self, FileEntity};
 use crate::db::DbState;
 use crate::error::{AppError, AppResult};
 use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
-/// Runs `work` off the main thread with the database locked, with text
-/// extraction held back, then extracts in the background once the lock is free.
-/// A large PDF is OCR'd page by page, which used to freeze the whole app, since
-/// every command shares the one connection.
+/// Runs `work` off the main thread with the database locked: copying a large file takes a
+/// while. Text is never read here; the reader is woken to do it ([`reader`]).
 pub(crate) async fn blocking_db<R: Runtime, T: Send + 'static>(
     app: &AppHandle<R>,
     work: impl FnOnce(&rusqlite::Connection) -> AppResult<T> + Send + 'static,
 ) -> AppResult<T> {
     let handle = app.clone();
-    let (result, jobs) = tauri::async_runtime::spawn_blocking(move || {
+    let value = tauri::async_runtime::spawn_blocking(move || {
         let state = handle.state::<DbState>();
-        let outcome = match state.conn() {
-            Ok(conn) => files::with_deferred_indexing(|| work(&conn)),
-            Err(e) => (Err(e), Vec::new()),
-        };
-        outcome
+        let conn = state.conn()?;
+        work(&conn)
     })
     .await
-    .map_err(|e| AppError::Io(e.to_string()))?;
-    let value = result?;
-    index_in_background(app.clone(), jobs);
+    .map_err(|e| AppError::Io(e.to_string()))??;
+    reader::wake(app);
     Ok(value)
-}
-
-/// Extracts and indexes each File's text one after another on its own thread,
-/// taking the database lock only to write. Tells the UI when each is searchable.
-/// If the app quits first, the File just has no search content yet, and the
-/// Files list's "reindex" action picks up every File in that state.
-fn index_in_background<R: Runtime>(app: AppHandle<R>, jobs: Vec<files::IndexJob>) {
-    if jobs.is_empty() {
-        return;
-    }
-    std::thread::spawn(move || {
-        for (entity_id, path) in jobs {
-            let Some(text) = files::extract_file_text(&path) else {
-                continue;
-            };
-            let state = app.state::<DbState>();
-            let Ok(conn) = state.conn() else { return };
-            if files::store_extracted_text(&conn, &entity_id, &text) {
-                drop(conn);
-                let _ = app.emit(crate::db::EXTERNAL_CHANGE_EVENT, ());
-            }
-        }
-    });
 }
 
 #[tauri::command]
@@ -212,59 +184,18 @@ pub async fn list_files(
     Ok(files)
 }
 
-pub const REINDEX_PROGRESS_EVENT: &str = "files-reindex-progress";
-
-#[derive(Clone, serde::Serialize)]
-struct ReindexProgress {
-    done: u32,
-    total: u32,
-}
-
-/// Backfills search content for every File in `space_id` missing an index —
-/// the Files page's "Reindex" button (§ Reindex feature).
-///
-/// Emits `REINDEX_PROGRESS_EVENT` after each File so the button can count along.
-///
-/// Runs on a worker thread and takes the database lock only to list the Files
-/// and to store each result: OCR of a big batch takes minutes, and doing it
-/// inside a plain command froze the whole window.
+/// Asks for every File in `space_id` without search text to be read again: the Files
+/// page's "Reindex" button. Reading happens in the background; each File's own state
+/// shows how far it is. Returns how many were asked for.
 #[tauri::command]
-pub async fn reindex_missing_files(
-    app: AppHandle,
+pub async fn reindex_missing_files<R: Runtime>(
+    app: AppHandle<R>,
     space_id: String,
-) -> AppResult<files::ReindexSummary> {
-    let summary = tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<DbState>();
-        let jobs = files::reindex_jobs(&*state.conn()?, Some(&space_id))?;
-        let checked = jobs.len() as u32;
-        let mut reindexed = 0;
-        let _ = app.emit(
-            REINDEX_PROGRESS_EVENT,
-            ReindexProgress {
-                done: 0,
-                total: checked,
-            },
-        );
-        for (index, (entity_id, path)) in jobs.into_iter().enumerate() {
-            if let Some(text) = files::extract_file_text(&path) {
-                if files::store_extracted_text(&*state.conn()?, &entity_id, &text) {
-                    reindexed += 1;
-                }
-            }
-            let done = index as u32 + 1;
-            let _ = app.emit(
-                REINDEX_PROGRESS_EVENT,
-                ReindexProgress {
-                    done,
-                    total: checked,
-                },
-            );
-        }
-        Ok::<_, AppError>(files::ReindexSummary { checked, reindexed })
+) -> AppResult<u32> {
+    blocking_db(&app, move |conn| {
+        Ok(files::request_missing(conn, Some(&space_id))?.len() as u32)
     })
     .await
-    .map_err(|e| AppError::Io(e.to_string()))??;
-    Ok(summary)
 }
 
 #[tauri::command]

@@ -2,6 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CrashFallback, ErrorBoundary } from "#/components/error-boundary.tsx";
+import { expectNoA11yViolations } from "#/test/axe.ts";
 import { renderWithProviders } from "#/test/render.tsx";
 import { type PdfDocumentProps, PdfViewer } from "./pdf-viewer.tsx";
 
@@ -20,15 +21,31 @@ interface Loads {
   firstPage: Promise<FirstPage> | null;
   /// Sizes of single pages, by page number; any other page is 100 by 100.
   sizes: Record<number, { width: number; height: number }>;
+  /// When set, the file opens only with this password, which pdf.js asks for.
+  password: string | null;
 }
 
-const loads: Loads = { failures: 0, crashesOnceReadable: false, firstPage: null, sizes: {} };
+const loads: Loads = {
+  failures: 0,
+  crashesOnceReadable: false,
+  firstPage: null,
+  sizes: {},
+  password: null,
+};
 
 /// The document pdf.js hands the viewer once a file has loaded.
 type PdfDocument = Parameters<PdfDocumentProps["onLoadSuccess"]>[0];
 
 /// Stands in for react-pdf's loader: it opens the file or reports an error, nothing else.
-function FakeDocument({ onLoadSuccess, onLoadError, error, children }: PdfDocumentProps) {
+function FakeDocument({
+  onLoadSuccess,
+  onLoadError,
+  onPassword,
+  loading,
+  error,
+  children,
+}: PdfDocumentProps) {
+  const [locked, setLocked] = useState(() => loads.password !== null);
   // Decided once per mount, like pdf.js does per load.
   const [failing] = useState(() => loads.failures > 0);
   if (!failing && loads.crashesOnceReadable) throw new Error("the viewer broke on the file");
@@ -38,21 +55,38 @@ function FakeDocument({ onLoadSuccess, onLoadError, error, children }: PdfDocume
       onLoadError(new Error("file not available"));
       return;
     }
-    // SAFETY: the viewer only reads `numPages` and the first page's viewport.
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- a stub of pdf.js's document proxy, cast through unknown
-    onLoadSuccess({
-      numPages: 2,
-      getPage: (n: number) =>
-        (n === 1 ? loads.firstPage : null) ??
-        Promise.resolve({ getViewport: () => loads.sizes[n] ?? { width: 100, height: 100 } }),
-    } as unknown as PdfDocument);
+    const open = () => {
+      // SAFETY: the viewer only reads `numPages` and the first page's viewport.
+      // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- a stub of pdf.js's document proxy, cast through unknown
+      onLoadSuccess({
+        numPages: 2,
+        getPage: (n: number) =>
+          (n === 1 ? loads.firstPage : null) ??
+          Promise.resolve({ getViewport: () => loads.sizes[n] ?? { width: 100, height: 100 } }),
+      } as unknown as PdfDocument);
+    };
+    if (loads.password === null) return open();
+    // 1 asks for the password, 2 says the last one was wrong, as pdf.js numbers them.
+    const ask = (reason: number) =>
+      onPassword?.((password) => {
+        if (password !== loads.password) return ask(2);
+        setLocked(false);
+        open();
+      }, reason);
+    ask(1);
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one load per mount, like pdf.js
   }, []);
-  return failing ? error : <div>{children}</div>;
+  if (failing) return error;
+  return locked ? loading : <div>{children}</div>;
 }
 
 const viewer = (
-  props: { src?: string; initialPage?: number; onInitialPageShown?: () => void } = {},
+  props: {
+    src?: string;
+    initialPage?: number;
+    onInitialPageShown?: () => void;
+    onUnlocked?: (password: string) => void;
+  } = {},
 ) => <PdfViewer src="asset://a.pdf" name="a.pdf" documentComponent={FakeDocument} {...props} />;
 
 beforeEach(() => {
@@ -60,6 +94,7 @@ beforeEach(() => {
   loads.crashesOnceReadable = false;
   loads.firstPage = null;
   loads.sizes = {};
+  loads.password = null;
   // jsdom has none; pages never count as near the viewport, which is all these tests need.
   vi.stubGlobal(
     "IntersectionObserver",
@@ -77,6 +112,34 @@ describe("PdfViewer frame", () => {
     const root = container.firstElementChild;
     expect(root?.classList.contains("border")).toBe(false);
     expect(root?.classList.contains("rounded-md")).toBe(false);
+  });
+});
+
+describe("a PDF with a password", () => {
+  it("asks for it instead of loading for ever, with no toolbar to press", async () => {
+    loads.password = "secret";
+    renderWithProviders(viewer());
+    expect(await screen.findByText("This file has a password")).toBeTruthy();
+    expect(screen.queryByText(/Loading a\.pdf/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zoom In" })).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it("says when the password is wrong, and opens with the right one", async () => {
+    loads.password = "secret";
+    const unlocked = vi.fn();
+    const { user } = renderWithProviders(viewer({ onUnlocked: unlocked }));
+    const field = await screen.findByLabelText("Password");
+
+    await user.type(field, "guess{Enter}");
+    expect(await screen.findByText("Wrong password")).toBeTruthy();
+    expect(unlocked).not.toHaveBeenCalled();
+
+    await user.clear(field);
+    await user.type(field, "secret{Enter}");
+    expect(await screen.findByText("/ 2")).toBeTruthy();
+    expect(screen.queryByText("This file has a password")).toBeNull();
+    expect(unlocked.mock.calls).toEqual([["secret"]]);
   });
 });
 

@@ -161,6 +161,8 @@ export function makeFile(
     availability: null,
     origin: null,
     needsReindex: false,
+    textState: null,
+    textError: null,
     blob: null,
     labelIds: [],
     attachedTo: [],

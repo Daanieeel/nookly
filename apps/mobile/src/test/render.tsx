@@ -10,6 +10,7 @@ import { act, waitFor } from "@testing-library/react-native";
 import type { ComponentType, ReactNode } from "react";
 import type { ReactTestRendererJSON } from "react-test-renderer";
 import { AppDataProvider, type Preference } from "../data/context.tsx";
+import type { TextReader } from "../data/file-reader.ts";
 import { phoneSettings } from "../data/settings.ts";
 import type { MobileSync } from "../data/sync.ts";
 import { MenuProvider, type MenuPresenter } from "../ui/menu.tsx";
@@ -35,6 +36,8 @@ export interface TestData {
   serverUrl: Preference;
   theme: Preference;
   onboarded: Preference;
+  /// Given by a test whose phone reads files (`test/text-reader.ts`).
+  textReader?: TextReader;
 }
 
 export function testData(): TestData {
@@ -111,6 +114,7 @@ export async function renderScreens(
           serverUrl: data.serverUrl,
           theme: data.theme,
           onboarded: data.onboarded,
+          textReader: data.textReader,
         }}
       >
         <WindowSizeProvider
@@ -162,6 +166,13 @@ export async function renderScreens(
         };
   const result = await renderRouter(withStack, { initialUrl, wrapper });
   return { ...result, ...data };
+}
+
+/// Waits for what `find` looks for to leave the screen. Not `expect(...).toBeNull()`
+/// inside `waitFor`: every check that still finds it prints the whole screen into the
+/// error, which takes seconds each and times the test out on a busy machine.
+export async function waitUntilGone(find: () => object | null) {
+  await waitFor(() => expect(find() === null).toBe(true));
 }
 
 type BarItem = { accessibilityLabel?: string; onPress?: () => void };

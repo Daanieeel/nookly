@@ -30,6 +30,20 @@ fn sql_of(conn: &Connection, kind: &str, filter: &str) -> Vec<String> {
         .collect()
 }
 
+/// Every object's keys in alphabetical order, whatever order serde_json keeps them in (a
+/// dependency can switch it to the order they were written).
+fn sorted(value: Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let mut entries: Vec<(String, Value)> = map.into_iter().collect();
+            entries.sort_by(|a, b| a.0.cmp(&b.0));
+            Value::Object(entries.into_iter().map(|(k, v)| (k, sorted(v))).collect())
+        }
+        Value::Array(items) => Value::Array(items.into_iter().map(sorted).collect()),
+        other => other,
+    }
+}
+
 fn export(conn: &Connection) -> Value {
     let tables: Vec<Value> = SYNCED_TABLES
         .iter()
@@ -41,6 +55,7 @@ fn export(conn: &Connection) -> Value {
                 "scope": table.scope,
                 "merge": table.merge,
                 "localColumns": table.local_columns,
+                "derived": table.derived,
                 "columns": columns(conn, name).unwrap(),
                 "sql": sql_of(conn, "table", &format!("name = '{name}'")).first(),
                 "indexes": sql_of(conn, "index", &format!("tbl_name = '{name}'")),
@@ -87,6 +102,7 @@ fn export(conn: &Connection) -> Value {
         "syncTables": sql_of(conn, "table", sync_tables),
         "syncIndexes": sql_of(conn, "index", "tbl_name LIKE 'sync_%'"),
         "syncTriggers": sql_of(conn, "trigger", "name LIKE 'sync_%'"),
+        "deviceTables": sql_of(conn, "table", "name IN ('file_reads', 'file_search')"),
         "seeds": seeds,
         "entityTypes": entity_types,
         "relationshipTypes": relationship_types,
@@ -97,7 +113,7 @@ fn export(conn: &Connection) -> Value {
 fn the_shared_schema_matches_the_desktop() {
     let actual = format!(
         "{}\n",
-        serde_json::to_string_pretty(&export(&test_conn())).unwrap()
+        serde_json::to_string_pretty(&sorted(export(&test_conn()))).unwrap()
     );
     let path = export_path();
     if std::env::var_os("NOOKLY_UPDATE_SNAPSHOTS").is_some() {

@@ -1,8 +1,17 @@
 import { addFile, addFileLink, createSpace, getFile } from "@nookly/shared/data";
 import { fireEvent, waitFor, within } from "expo-router/testing-library";
+import { useEffect } from "react";
 import { View } from "react-native";
+import type { FileViewProps } from "../../modules/nookly-file-viewer/src/index.tsx";
 import type { FileViewer } from "../ui/file-viewer.tsx";
-import { barLabels, pressBarButton, renderScreens, testData } from "../test/render.tsx";
+import { readingData } from "../test/text-reader.ts";
+import {
+  barLabels,
+  pressBarButton,
+  renderScreens,
+  testData,
+  waitUntilGone,
+} from "../test/render.tsx";
 import { EntityScreen } from "./EntityScreen.tsx";
 import { viewerFor } from "./file-kinds.ts";
 import { FileViewerScreen } from "./FileViewer.tsx";
@@ -21,6 +30,22 @@ const standIn: FileViewer = {
     />
   ),
   thumbnail: async () => null,
+  hasPassword: async () => false,
+  unlocks: async () => false,
+};
+
+/// A viewer shown a PDF whose password is "secret".
+function LockedStandIn(props: FileViewProps) {
+  const { password, onLocked } = props;
+  useEffect(() => {
+    if (password !== "secret") onLocked?.();
+  }, [password, onLocked]);
+  return <View testID={`opened ${password ?? ""}`} />;
+}
+const lockedViewer: FileViewer = {
+  ...standIn,
+  View: LockedStandIn,
+  unlocks: async (_uri, password) => password === "secret",
 };
 
 async function oneFile(name: string, path = `file:///docs/files/aaa-${name}`) {
@@ -73,6 +98,27 @@ describe("the file viewer", () => {
     );
     await fireEvent.press(await screen.findByRole("button", { name: "View notes.pdf" }));
     expect(screen.getPathname()).toBe(`/file/${id}`);
+  });
+
+  it("asks for the password of a locked PDF, and makes it searchable", async () => {
+    const { data, id } = await oneFile("letter.pdf");
+    const phone = readingData(data);
+    const screen = await renderScreens(
+      { "file/[id]": () => <FileViewerScreen id={id} /> },
+      phone,
+      `/file/${id}`,
+      { fileViewer: lockedViewer },
+    );
+
+    expect(await screen.findByText("This file has a password")).toBeTruthy();
+    expect(barLabels(screen)).not.toContain("Search");
+    await fireEvent.press(screen.getByRole("button", { name: "Enter Password" }));
+    await fireEvent.changeText(await screen.findByLabelText("Password"), "secret");
+    await fireEvent.press(screen.getByRole("button", { name: "Unlock" }));
+
+    expect(await screen.findByTestId("opened secret")).toBeTruthy();
+    await waitUntilGone(() => screen.queryByText("This file has a password"));
+    expect(phone.unlocked).toEqual([id]);
   });
 
   it("offers sharing in the bar, and search for a PDF", async () => {
@@ -170,5 +216,20 @@ describe("the Files list's thumbnails", () => {
       "file:///thumbs/notes.pdf.png",
       "file:///thumbs/talk.mp4.png",
     ]);
+  });
+
+  // The system draws a File with a password as a large padlock.
+  it("shows a large lock for a file with a password", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    for (const name of ["notes.pdf", "essay.docx"]) {
+      await addFile(data.db, space, name, `file:///docs/files/${name}`);
+    }
+    const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data, "/", {
+      fileViewer: { ...withThumbs, hasPassword: async (uri) => uri.endsWith("essay.docx") },
+    });
+    expect(await screen.findByLabelText("Has a password")).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId("file-thumb")).toHaveLength(1));
+    expect(screen.getByTestId("file-thumb").props.source.uri).toBe("file:///thumbs/notes.pdf.png");
   });
 });

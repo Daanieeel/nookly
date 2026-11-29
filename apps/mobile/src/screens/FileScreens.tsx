@@ -19,6 +19,7 @@ import {
   fileKindOf,
   isDownloading,
   isLinkOnly,
+  requestMissingReads,
 } from "@nookly/shared/data";
 import { useEntityMenu } from "./entity-actions.tsx";
 import { EntitySwipe } from "./EntitySwipe.tsx";
@@ -38,6 +39,8 @@ import {
   IconCategory,
   IconFileText,
   IconLink,
+  IconLock,
+  IconRefresh,
 } from "@tabler/icons-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { File } from "expo-file-system";
@@ -54,9 +57,18 @@ import {
 } from "@tabler/icons-react-native";
 import { isUnsortedView } from "@nookly/shared/file-views";
 import { useStarterViews } from "./use-starter-views.ts";
-import { useLocalWrite } from "../data/context.tsx";
+import { useLocalWrite, useTextReader } from "../data/context.tsx";
+import { FileTextMark, FileTextSection, useFileTextStatus } from "../ui/FileTextStatus.tsx";
 import { storePicked } from "../data/files.ts";
-import { useFile, useFiles, useLabels, useSpaces, useViews } from "../data/queries.ts";
+import {
+  useFile,
+  useFiles,
+  useFilesContaining,
+  useHasUnreadFiles,
+  useLabels,
+  useSpaces,
+  useViews,
+} from "../data/queries.ts";
 import { labelShelf } from "@nookly/shared/label-shelf";
 import { NewFileView, PickedLabels, fileLabelCounts } from "./FileViewSheets.tsx";
 import { FloatingField, PASTE_BAR_ROOM, PASTE_BAR_STACK } from "../ui/FloatingField.tsx";
@@ -156,9 +168,43 @@ function FilesDropTarget({ spaceId, children }: { spaceId: string; children: Rea
 const extensionOf = (file: FileRecord) =>
   isLinkOnly(file) ? "LINK" : (nameOf(file).split(".").pop() ?? "").slice(0, 4).toUpperCase();
 
+/// Whether a file asks for a password; undefined while that is being found out.
+function useHasPassword(file: FileRecord): boolean | undefined {
+  const viewer = useFileViewer();
+  const path = pathOf(file);
+  const answer = useQuery({
+    queryKey: ["file-has-password", path],
+    enabled: Boolean(path),
+    queryFn: async () => (path ? await viewer.hasPassword(path, nameOf(file)) : false),
+  });
+  return answer.isError ? false : answer.data;
+}
+
+/// What stands where a file with a password would show its picture: a large lock, yellow
+/// while the file still waits for it.
+function PasswordLock({ waits, small = false }: { waits: boolean; small?: boolean }) {
+  const theme = useTheme();
+  const fill = waits ? "bg-caution/15" : "bg-foreground/10";
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Has a password"
+      className={`items-center justify-center ${small ? "size-full" : "size-20 rounded-3xl"} ${fill}`}
+    >
+      <IconLock
+        size={small ? 22 : 44}
+        color={waits ? theme.colors.caution : theme.colors.foreground}
+        strokeWidth={1.75}
+      />
+    </View>
+  );
+}
+
 /// A picture of the file for the list, as the desktop draws one: the image itself, a PDF's
 /// first page, a frame of a video, an Office document's own picture, made by the system.
-/// Without one, nothing: the caller shows the kind's icon.
+/// Without one, nothing: the caller shows the kind's icon. The same for a file with a
+/// password, whose picture would be the system's padlock.
 function FileThumb({
   file,
   size,
@@ -171,7 +217,8 @@ function FileThumb({
   const viewer = useFileViewer();
   const path = pathOf(file);
   const name = nameOf(file);
-  const shown = hasThumbnail(file);
+  const open = useHasPassword(file) === false;
+  const shown = hasThumbnail(file) && open;
   const thumbnail = useQuery({
     queryKey: ["file-thumbnail", path, size],
     enabled: shown && Boolean(path),
@@ -191,6 +238,8 @@ function FileThumb({
 }
 
 function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
+  const text = useFileTextStatus(file.entity.id);
+  const locked = useHasPassword(file) === true;
   const entityMenu = useEntityMenu();
   const router = useRouter();
   const theme = useTheme();
@@ -217,6 +266,7 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={name}
+          accessibilityValue={text?.icon ? { text: text.label } : undefined}
           onPress={() => router.push(`/entity/${file.entity.id}`)}
           onLongPress={() => entityMenu(file.entity)}
           style={edge}
@@ -226,7 +276,13 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
             <FileThumb
               file={file}
               size={120}
-              fallback={<Glyph size={22} color={tint} strokeWidth={1.75} />}
+              fallback={
+                locked ? (
+                  <PasswordLock waits={text?.icon === "lock"} small />
+                ) : (
+                  <Glyph size={22} color={tint} strokeWidth={1.75} />
+                )
+              }
             />
           </Card>
           <View className="flex-1">
@@ -237,6 +293,7 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
               {`${state(file)} · ${added}`}
             </Text>
           </View>
+          {text ? <FileTextMark status={text} size={18} /> : null}
         </Pressable>
       </EntitySwipe>
     );
@@ -245,6 +302,7 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={name}
+      accessibilityValue={text?.icon ? { text: text.label } : undefined}
       onPress={() => router.push(`/entity/${file.entity.id}`)}
       onLongPress={() => entityMenu(file.entity)}
       className="gap-2 active:opacity-80"
@@ -253,7 +311,13 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
         <FileThumb
           file={file}
           size={400}
-          fallback={<Glyph size={44} color={tint} strokeWidth={1.5} />}
+          fallback={
+            locked ? (
+              <PasswordLock waits={text?.icon === "lock"} />
+            ) : (
+              <Glyph size={44} color={tint} strokeWidth={1.5} />
+            )
+          }
         />
         <View className="absolute bottom-2 left-2">
           <Badge label={extensionOf(file)} variant="secondary" size="sm" />
@@ -263,9 +327,12 @@ function FileTile({ file, row = false }: { file: FileRecord; row?: boolean }) {
         <Text numberOfLines={2} className="font-medium leading-tight">
           {name}
         </Text>
-        <Text variant="small" tone="muted" numberOfLines={1}>
-          {`${state(file)} · ${added}`}
-        </Text>
+        <View className="flex-row items-center gap-1.5">
+          <Text variant="small" tone="muted" numberOfLines={1} className="shrink">
+            {`${state(file)} · ${added}`}
+          </Text>
+          {text ? <FileTextMark status={text} /> : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -301,6 +368,15 @@ function KindIcon({ file }: { file: FileRecord }) {
   return <Glyph size={14} color={kindColor(kind, theme.colors)} strokeWidth={1.75} />;
 }
 
+function TableTextMark({ id }: { id: string }) {
+  const text = useFileTextStatus(id);
+  return text?.icon ? (
+    <View accessible accessibilityLabel={text.label}>
+      <FileTextMark status={text} />
+    </View>
+  ) : null;
+}
+
 /// A tablet's list of files, the desktop's table (5.5): the file with its thumbnail, what
 /// kind or where it is, and when it was added; swipe actions and the menu kept (D76).
 function FileTable({ files }: { files: readonly FileRecord[] }) {
@@ -320,6 +396,7 @@ function FileTable({ files }: { files: readonly FileRecord[] }) {
           <Text numberOfLines={1} className="flex-1">
             {nameOf(file)}
           </Text>
+          <TableTextMark id={file.entity.id} />
         </View>
       ),
     },
@@ -377,11 +454,15 @@ function distinctOwners<T extends { id: string; title: string }>(lists: T[][]): 
 }
 
 /// Whether a file's name, its original name, a label, its course or what it is attached to
-/// has the text typed. The phone does not hold what is inside a file, which the desktop also
-/// searches.
-function matchesFile(file: FileRecord, query: string, labels: LabelRecord[]): boolean {
+/// has the text typed, or the file's own words do (`inside`), as on the desktop.
+function matchesFile(
+  file: FileRecord,
+  query: string,
+  labels: LabelRecord[],
+  inside: ReadonlySet<string> | undefined,
+): boolean {
   const q = query.trim().toLowerCase();
-  if (!q) return true;
+  if (!q || inside?.has(file.entity.id)) return true;
   return [
     nameOf(file),
     file.originalFilename ?? "",
@@ -441,6 +522,29 @@ function fileGroups(files: FileRecord[], display: FileDisplay, labels: LabelReco
   return [...groups.entries()].map(([title, items]) => ({ title, items }));
 }
 
+/// The desktop's Reindex: asks for every file without search text that this phone can
+/// read, shown while one could not be read.
+function ReindexFiles({ spaceId, files }: { spaceId: string; files: readonly FileRecord[] }) {
+  const reader = useTextReader();
+  const theme = useTheme();
+  const { data: unread } = useHasUnreadFiles(files.map((f) => f.entity.id));
+  const reindex = useLocalWrite((db, space: string) =>
+    requestMissingReads(db, reader.canRead, space),
+  );
+  if (!unread) return null;
+  return (
+    <View className="flex-row">
+      <Button
+        label="Reindex"
+        variant="secondary"
+        size="sm"
+        icon={<IconRefresh size={16} color={theme.colors.foreground} />}
+        onPress={() => reindex.mutate(spaceId)}
+      />
+    </View>
+  );
+}
+
 /// A Space's files as tiles or a list, filtered by kind and label, grouped and ordered as
 /// on the desktop; the bar to paste a link floats over its end (`FilePasteBar`).
 export function FileRows({ spaceId }: { spaceId: string }) {
@@ -462,6 +566,7 @@ export function FileRows({ spaceId }: { spaceId: string }) {
   const [note, setNote] = useState<string | null>(null);
   // The search text: a saved View keeps it, the plain page only holds what is typed.
   const [query, setQuery] = useState("");
+  const { data: inside } = useFilesContaining(query);
   const kinds = [...new Set(files.map(kindOf))];
   const used = labels.filter((l) => files.some((f) => f.labelIds.includes(l.id)));
   const own = useEntityFilters(display, (next) => setDisplay({ ...display, ...next }));
@@ -482,7 +587,7 @@ export function FileRows({ spaceId }: { spaceId: string }) {
       (display.attached.length === 0 ||
         f.attachedTo.some((o) => display.attached.includes(o.id))) &&
       (!display.unsorted || isUnsorted(f)) &&
-      matchesFile(f, query, labels) &&
+      matchesFile(f, query, labels, inside) &&
       own.passes(f.entity),
   );
   const groups = fileGroups(shown, display, used);
@@ -619,6 +724,7 @@ export function FileRows({ spaceId }: { spaceId: string }) {
             {note}
           </Text>
         ) : null}
+        <ReindexFiles spaceId={spaceId} files={files} />
         <ListEmpty
           glyph={MODULE_ICONS.files}
           total={files.length}
@@ -726,9 +832,12 @@ function Preview({ file }: { file: FileRecord }) {
   const name = nameOf(file);
   const kind = viewerFor(file);
   const viewer = useFileViewer();
+  const password = useHasPassword(file);
+  const open = password === false;
+  const status = useFileTextStatus(file.entity.id);
   const thumbnail = useQuery({
     queryKey: ["file-thumbnail", path],
-    enabled: Boolean(path) && kind !== "text" && kind !== "none",
+    enabled: open && Boolean(path) && kind !== "text" && kind !== "none",
     queryFn: async () => (path ? await viewer.thumbnail(path, name, 600) : null),
   });
   const text = useQuery({
@@ -754,7 +863,11 @@ function Preview({ file }: { file: FileRecord }) {
         <Image source={{ uri: picture }} resizeMode="contain" className="aspect-[4/3] w-full" />
       ) : (
         <View className="aspect-[4/3] w-full items-center justify-center">
-          <Glyph size={56} color={kindColor(fileKindOf(name), theme.colors)} strokeWidth={1.5} />
+          {password ? (
+            <PasswordLock waits={status?.icon === "lock"} />
+          ) : (
+            <Glyph size={56} color={kindColor(fileKindOf(name), theme.colors)} strokeWidth={1.5} />
+          )}
         </View>
       )}
     </Pressable>
@@ -794,6 +907,7 @@ export function FileDetail({ id }: { id: string }) {
       <MainPart>
         <View className="gap-4">
           <Preview file={file} />
+          <FileTextSection id={file.entity.id} />
           {path ? (
             <Button label="Open In…" variant="secondary" onPress={() => void open()} />
           ) : null}

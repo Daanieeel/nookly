@@ -29,6 +29,7 @@ import { TermsGate } from "#/features/sync/TermsGate.tsx";
 import { UsernameGate } from "#/features/sync/UsernameGate.tsx";
 import { useExternalCalendarSync } from "#/features/sessions/external-calendars/external-calendar-sync.ts";
 import { useExternalDbChanges } from "#/hooks/use-external-db-changes.ts";
+import { useFileTextChanges } from "#/hooks/use-file-text-changes.ts";
 import { useExternalLinks } from "#/hooks/use-external-links.ts";
 import { useOverlayHotkeys } from "#/hooks/use-overlay-hotkeys.ts";
 import { usePastePlainText } from "#/hooks/use-paste-plain-text.ts";
@@ -178,6 +179,7 @@ function Shell() {
   useTabInteractions();
   useOverlayHotkeys();
   useExternalDbChanges();
+  useFileTextChanges();
   useExternalCalendarSync();
   useAutoBackup();
   useSyncBootstrap();

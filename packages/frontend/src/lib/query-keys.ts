@@ -52,6 +52,7 @@ export const qk = {
     ["page-export-preview", entityId, options] as const,
   mentioning: (entityId: string) => ["mentioning-entities", entityId] as const,
   search: (request: SearchRequest) => ["search", request] as const,
+  searchRoot: ["search"] as const,
   entitiesByIds: (ids: string[]) => ["entities-by-ids", ids] as const,
   highlight: (language: string | null, text: string) => ["highlight", language, text] as const,
 
@@ -154,10 +155,12 @@ export const qk = {
     ...spaceList("files"),
     /// Nested under `bySpace`, so an import or a trash refreshes the hits too.
     search: (spaceId: string, query: string) => ["files", spaceId, "search", query] as const,
+    byIdRoot: ["file"] as const,
     byId: (id: string | undefined) => ["file", id] as const,
     text: (id: string) => ["file-text", id] as const,
     shareBytes: (id: string, path: string | null) => ["file-share-bytes", id, path] as const,
     workbook: (id: string, src: string) => ["workbook", id, src] as const,
+    hasPassword: (id: string, src: string) => ["file-has-password", id, src] as const,
     openWithApps: (id: string, path: string | null) => ["open-with-apps", id, path] as const,
     officePdf: ["office-pdf"] as const,
     officePdfOf: (id: string, path: string | null) => ["office-pdf", id, path] as const,

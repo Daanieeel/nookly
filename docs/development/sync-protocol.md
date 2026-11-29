@@ -58,6 +58,12 @@ A push the server fails with a 500 is retried one change at a time by the server
 
 Versions up to 1.0.3 set such a change aside as a conflict instead. On start, a row still exactly as that entry's copy is marked to be sent again (`SyncEngine.requeueSetAside`).
 
+## File text
+
+`file_texts` holds one row per File and platform (macOS, iOS, other): the hash of the contents it was read from, `text` or `empty`, the engine version and the hash of the text file. The text itself is a gzip file that travels like any other file. The table syncs as `record`, and its `source_blob` and `status` are `derived`: when they change, a device drops its copy of the old text file, and no conflict is ever logged, as another read can make the text again. Reading states and failures (`file_reads`) and the search index never sync. A File with a password has no result until someone types it on one device. That result syncs like any other; the password never does.
+
+Deploy the server before clients that add a synced table: an older server refuses unknown tables. An older client skips them but moves its cursor, so a device pulls everything once when the tables it knows change.
+
 ## Files and signing out
 
 A row names its contents by hash; each device keeps its own copy and records it in `blob_files` (`BlobSync`). A row without a local path is downloaded.

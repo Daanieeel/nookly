@@ -35,6 +35,7 @@ export interface Theme {
     accentBlue: string;
     positive: string;
     caution: string;
+    warning: string;
   };
 }
 
@@ -57,6 +58,7 @@ export function useTheme(): Theme {
       accentBlue: useToken("accent-blue"),
       positive: useToken("accent-green"),
       caution: useToken("accent-yellow"),
+      warning: useToken("warning"),
     },
   };
 }

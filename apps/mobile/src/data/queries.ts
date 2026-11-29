@@ -17,6 +17,8 @@ import {
   getEntity,
   courseSemester,
   getFile,
+  fileTextStates,
+  filesContaining,
   linkedItems,
   mentionedIn,
   mentionsOf,
@@ -55,7 +57,7 @@ import {
   type SearchScope,
 } from "@nookly/shared/data";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useDb } from "./context.tsx";
+import { useDb, useTextReader } from "./context.tsx";
 import { keys } from "./keys.ts";
 
 /// Reads of the phone's data. Every one sits under `keys.local`, refreshed on each
@@ -275,6 +277,38 @@ export const useFiles = (spaceId: string | null) => {
 export const useFile = (id: string) => {
   const db = useDb();
   return useQuery({ queryKey: keys.file(id), queryFn: () => getFile(db, id) });
+};
+
+/// Where each file's text is, in one read that every row picks its own from.
+export const useFileTextState = (id: string) => {
+  const db = useDb();
+  const reader = useTextReader();
+  return useQuery({
+    queryKey: keys.fileTextStates,
+    queryFn: () => fileTextStates(db, reader.canRead),
+    select: (states) => states.get(id) ?? null,
+  });
+};
+
+/// The files that hold the typed words.
+export const useFilesContaining = (query: string) => {
+  const db = useDb();
+  return useQuery({
+    queryKey: keys.filesContaining(query),
+    queryFn: () => filesContaining(db, query),
+    placeholderData: keepPreviousData,
+  });
+};
+
+/// Whether some file of these could not be read.
+export const useHasUnreadFiles = (ids: string[]) => {
+  const db = useDb();
+  const reader = useTextReader();
+  return useQuery({
+    queryKey: keys.fileTextStates,
+    queryFn: () => fileTextStates(db, reader.canRead),
+    select: (states) => ids.some((id) => states.get(id) === "failed"),
+  });
 };
 
 export const useRecipes = (spaceId: string | null) => {

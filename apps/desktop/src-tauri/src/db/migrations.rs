@@ -1561,6 +1561,62 @@ fn all() -> Vec<M<'static>> {
                 ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
         END;
         ",
+    ), M::up(
+        "
+        -- Text read from Files for search. Nothing existing changes.
+        --
+        -- One result per File and kind of device (`platform`), synced as a whole row.
+        -- `source_blob` is the SHA-256 of the contents that were read. The text itself is
+        -- a file: `path` is this device's copy, `blob` its hash once the account holds it.
+        CREATE TABLE IF NOT EXISTS file_texts (
+            id TEXT PRIMARY KEY,
+            entity_id TEXT NOT NULL REFERENCES entities(id),
+            platform TEXT NOT NULL,
+            source_blob TEXT NOT NULL,
+            status TEXT NOT NULL,
+            engine_version INTEGER NOT NULL,
+            blob TEXT,
+            path TEXT,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS file_texts_entity ON file_texts (entity_id);
+        -- Where this device is with reading each File. Never synced.
+        CREATE TABLE IF NOT EXISTS file_reads (
+            entity_id TEXT PRIMARY KEY,
+            path TEXT NOT NULL,
+            source_blob TEXT,
+            state TEXT NOT NULL,
+            reason TEXT,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            engine_version INTEGER NOT NULL DEFAULT 0,
+            forced INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        );
+        -- The File text a phone searches, and which result it came from. Never synced.
+        CREATE TABLE IF NOT EXISTS file_search (
+            entity_id TEXT PRIMARY KEY,
+            source TEXT NOT NULL,
+            content TEXT NOT NULL
+        );
+        CREATE TRIGGER IF NOT EXISTS sync_file_texts_insert AFTER INSERT ON file_texts
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', NEW.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_file_texts_update AFTER UPDATE ON file_texts
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', NEW.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+            INSERT INTO sync_dirty (tbl, pk, changed_at)
+                SELECT 'file_texts', OLD.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.id IS NOT NEW.id
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_file_texts_delete AFTER DELETE ON file_texts
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', OLD.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        ",
     )]
 }
 
@@ -2560,6 +2616,7 @@ mod history {
         0xb889b8634c983ff3,
         0xe6a185c1d012efec,
         0x52798df1c43203ad,
+        0xb9bc6194a3de8d28,
     ];
 
     fn fingerprint(m: &super::M) -> u64 {

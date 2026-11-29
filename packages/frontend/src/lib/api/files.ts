@@ -48,22 +48,31 @@ export function listFiles(spaceId: string): Promise<FileEntity[]> {
   return invoke("list_files", { spaceId });
 }
 
-export interface ReindexSummary {
-  checked: number;
-  reindexed: number;
-}
-
-export const REINDEX_PROGRESS_EVENT = "files-reindex-progress";
-
-/// Sent after each File while a reindex runs.
-export interface ReindexProgress {
-  done: number;
-  total: number;
-}
-
-/// Backfills search content for every File in this Space missing an index.
-export function reindexMissingFiles(spaceId: string): Promise<ReindexSummary> {
+/// Asks for every File in this Space without search text to be read again, and says how
+/// many. Reading happens in the background.
+export function reindexMissingFiles(spaceId: string): Promise<number> {
   return invoke("reindex_missing_files", { spaceId });
+}
+
+/// Asks for one File's text to be read again.
+export function retryFileText(entityId: string): Promise<FileEntity> {
+  return invoke("retry_file_text", { entityId });
+}
+
+/// Reads a locked File with the password it was just opened with, so search finds it.
+export function unlockFileText(entityId: string, password: string): Promise<void> {
+  return invoke("unlock_file_text", { entityId, password });
+}
+
+/// Whether an Office File asks for a password.
+export function fileHasPassword(entityId: string): Promise<boolean> {
+  return invoke("file_has_password", { entityId });
+}
+
+/// A locked Office File opened with its password: the document itself when the app draws
+/// it, a PDF of it otherwise. It also becomes searchable.
+export function openLockedFile(entityId: string, password: string): Promise<ArrayBuffer> {
+  return invoke("open_locked_file", { entityId, password });
 }
 
 /// Copies an imported file out of Nookly's storage to `destination`.
