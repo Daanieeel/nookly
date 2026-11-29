@@ -26,7 +26,7 @@
         },
         {
           "title": "Open files with a password",
-          "description": "Type the password to see the file in Nookly and make its text searchable. Nookly never saves the password. Word, Excel and PowerPoint open on your computer, PDF on your phone too.",
+          "description": "Type a file's password to open it and search its text. It is never saved. Word, Excel and PowerPoint open on your computer, PDF on your phone too.",
           "icon": "shield-lock",
           "tag": "New"
         }

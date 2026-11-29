@@ -5,7 +5,13 @@ import { View } from "react-native";
 import type { FileViewProps } from "../../modules/nookly-file-viewer/src/index.tsx";
 import type { FileViewer } from "../ui/file-viewer.tsx";
 import { readingData } from "../test/text-reader.ts";
-import { barLabels, pressBarButton, renderScreens, testData } from "../test/render.tsx";
+import {
+  barLabels,
+  pressBarButton,
+  renderScreens,
+  testData,
+  waitUntilGone,
+} from "../test/render.tsx";
 import { EntityScreen } from "./EntityScreen.tsx";
 import { viewerFor } from "./file-kinds.ts";
 import { FileViewerScreen } from "./FileViewer.tsx";
@@ -111,7 +117,7 @@ describe("the file viewer", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Unlock" }));
 
     expect(await screen.findByTestId("opened secret")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText("This file has a password")).toBeNull());
+    await waitUntilGone(() => screen.queryByText("This file has a password"));
     expect(phone.unlocked).toEqual([id]);
   });
 

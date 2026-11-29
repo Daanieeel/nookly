@@ -1,6 +1,6 @@
 import { addFile, beginRead, createSpace, finishRead, pendingReads } from "@nookly/shared/data";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { renderScreens, testData } from "../test/render.tsx";
+import { fireEvent, screen } from "@testing-library/react-native";
+import { renderScreens, testData, waitUntilGone } from "../test/render.tsx";
 import { FileDetail, FileRows } from "./FileScreens.tsx";
 import { ScrollView } from "react-native";
 import { canRead, readingData } from "../test/text-reader.ts";
@@ -64,7 +64,7 @@ describe("where a file's text is, on the phone", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Password"), "secret");
     await fireEvent.press(screen.getByRole("button", { name: "Unlock" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Unlock" })).toBeNull());
+    await waitUntilGone(() => screen.queryByRole("button", { name: "Unlock" }));
     expect(data.unlocked).toEqual([id]);
   });
 
@@ -82,7 +82,7 @@ describe("where a file's text is, on the phone", () => {
     );
     expect(await screen.findByTestId("file-text-alert")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Reindex" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Reindex" })).toBeNull());
+    await waitUntilGone(() => screen.queryByRole("button", { name: "Reindex" }));
     expect(screen.getByTestId("file-text-clock")).toBeOnTheScreen();
   });
 });

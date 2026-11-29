@@ -168,6 +168,13 @@ export async function renderScreens(
   return { ...result, ...data };
 }
 
+/// Waits for what `find` looks for to leave the screen. Not `expect(...).toBeNull()`
+/// inside `waitFor`: every check that still finds it prints the whole screen into the
+/// error, which takes seconds each and times the test out on a busy machine.
+export async function waitUntilGone(find: () => unknown) {
+  await waitFor(() => expect(find() === null).toBe(true));
+}
+
 type BarItem = { accessibilityLabel?: string; onPress?: () => void };
 type Tree = ReactTestRendererJSON | ReactTestRendererJSON[] | null;
 
