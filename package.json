@@ -66,8 +66,8 @@
   "overrides": {
     "@xmldom/xmldom": "0.9.12",
     "lightningcss": "1.30.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "packageManager": "bun@1.4.0",
   "patchedDependencies": {

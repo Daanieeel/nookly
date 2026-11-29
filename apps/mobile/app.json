@@ -81,8 +81,7 @@
       }
     },
     "android": {
-      "package": "app.nookly.mobile",
-      "edgeToEdgeEnabled": true
+      "package": "app.nookly.mobile"
     },
     "plugins": [
       "./plugins/scene-lifecycle",
@@ -109,7 +108,8 @@
           "cameraPermission": "Nookly uses the camera to take a photo for a recipe's banner.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": false
