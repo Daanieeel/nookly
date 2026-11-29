@@ -1,4 +1,5 @@
-import { useContext, useId } from "react";
+import { type ReactNode, useContext, useId } from "react";
+import { Badged, type Sign } from "./badge.tsx";
 import { FlatDrawing } from "./flat-icon.tsx";
 import {
   type GlassIcon,
@@ -27,9 +28,11 @@ export interface Drawing {
   hole?: Part[];
   /// Flat details on the glass.
   mark?: Part[];
-  /// A line on top of the mark, or in a corner cut free for it.
+  /// A line on top of the mark.
   over?: string;
   overWidth?: number;
+  /// A sign in a round badge on the lower right corner.
+  badge?: Sign;
   /// Where the glass catches the light.
   shine?: Part[];
   /// Drawn instead when flat, for the rare picture that has to say it more simply when small.
@@ -222,17 +225,25 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   const own = (tone ?? defaults.tone ?? "neutral") === "color" ? drawing.hue : null;
   const surface = theme ?? defaults.theme ?? "light";
 
+  const badged = (paint: string, picture: ReactNode) =>
+    drawing.badge ? (
+      <Badged id={id} badge={drawing.badge} paint={paint}>
+        {picture}
+      </Badged>
+    ) : (
+      picture
+    );
+
   if (variant === "flat" || (variant === "auto" && Number(size) < GLASS_FROM)) {
     // A colour asked for is used exactly; the icon's own is matched to the large drawing.
     const tint = color === undefined && own ? flatTint(own, surface) : undefined;
+    const fill = color ?? tint?.paint ?? "currentColor";
     return (
       <IconFrame {...svg} size={size} name={drawing.name} variant="flat">
-        <FlatDrawing
-          id={id}
-          drawing={drawing.flat ?? drawing}
-          paint={color ?? tint?.paint ?? "currentColor"}
-          details={tint}
-        />
+        {badged(
+          tint?.badge ?? fill,
+          <FlatDrawing id={id} drawing={drawing.flat ?? drawing} paint={fill} details={tint} />,
+        )}
       </IconFrame>
     );
   }
@@ -242,7 +253,7 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   const look = lookFor(paint, surface, strength ?? defaults.strength ?? DEFAULT_STRENGTH);
   return (
     <IconFrame {...svg} size={size} name={drawing.name} variant="glass" data-glass-theme={surface}>
-      <GlassDrawing id={id} drawing={drawing} look={look} />
+      {badged(look.badge, <GlassDrawing id={id} drawing={drawing} look={look} />)}
     </IconFrame>
   );
 }

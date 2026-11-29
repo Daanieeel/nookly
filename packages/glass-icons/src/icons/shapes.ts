@@ -1,5 +1,6 @@
 /// Shapes and hues several drawings share, and the two ways one drawing becomes another.
 
+import type { Sign } from "../badge.tsx";
 import type { Drawing } from "../glass-icon.tsx";
 import type { Hue } from "../palette.ts";
 import { type Part, circle, line, path, rect, turned } from "../parts.tsx";
@@ -74,20 +75,15 @@ export function struck(name: string, { over: _over, mark: _mark, ...drawing }: D
 }
 
 /// The signs a corner badge can carry.
-export const PLUS = "M18 14.8v6.4M14.8 18h6.4";
-export const MINUS = "M14.8 18h6.4";
-export const EXCLAMATION = "M18 14.4v4M18 21.4h.01";
-export const EDIT = "M15.4 20.6l.4-2.2 4.4-4.4 1.8 1.8-4.4 4.4Z";
+export const PLUS: Sign = { sign: "M17.6 14.4v6.4M14.4 17.6h6.4" };
+export const MINUS: Sign = { sign: "M14.4 17.6h6.4" };
+export const EXCLAMATION: Sign = { sign: "M17.6 14.2v3M17.6 21h.01" };
+/// A pencil is a solid shape, so its outline stays thin.
+export const EDIT: Sign = { sign: "M14.4 20.8l.7-2.8 4-4 2.1 2.1-4 4Z", width: 1.1 };
 
-/// The same picture with a sign in its lower right corner, cut free around it.
-export function badged(name: string, drawing: Drawing, sign: string): Drawing {
-  return {
-    ...drawing,
-    name,
-    hole: [...(drawing.hole ?? []), circle(18, 18, 6.2)],
-    over: sign,
-    overWidth: 2.4,
-  };
+/// The same picture with a sign in a badge on its lower right corner.
+export function badged(name: string, drawing: Drawing, badge: Sign): Drawing {
+  return { ...drawing, name, badge };
 }
 
 /// A drawing from its parts. Most have no back shape of their own.

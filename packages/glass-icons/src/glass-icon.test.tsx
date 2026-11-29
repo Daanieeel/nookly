@@ -4,13 +4,20 @@ import * as library from "./index.ts";
 import {
   CalendarIcon,
   ChartIcon,
+  ClockEditIcon,
+  ClockPlusIcon,
+  DesktopAlertIcon,
   FolderIcon,
   GlassIconProvider,
+  LinkPlusIcon,
+  MailAlertIcon,
   PapersIcon,
+  PencilPlusIcon,
   PlusIcon,
   SheetStackIcon,
   StackIcon,
   TopologyIcon,
+  UserMinusIcon,
   type GlassIcon,
 } from "./index.ts";
 
@@ -391,6 +398,52 @@ describe("a small icon in the colour tone", () => {
     const svg = small();
     expect(svg.querySelector("[data-part='mark'] path")?.getAttribute("stroke")).toBe("#ffffff");
     expect(svg.querySelector("mask[id$='-cut']")).toBeNull();
+  });
+});
+
+// A bare sign in a corner cut out of the picture was hard to make out.
+describe.each([
+  ["clock edit", ClockEditIcon],
+  ["clock plus", ClockPlusIcon],
+  ["desktop alert", DesktopAlertIcon],
+  ["link plus", LinkPlusIcon],
+  ["mail alert", MailAlertIcon],
+  ["pencil plus", PencilPlusIcon],
+  ["user minus", UserMinusIcon],
+])("the %s icon's sign", (_name, Icon) => {
+  const radius = (circle: Element | null) => Number(circle?.getAttribute("r"));
+
+  it.each([14, 48])("is cut into a round badge clear of the picture at %i pixels", (size) => {
+    const svg = svgOf(<Icon size={size} />);
+    const disc = svg.querySelector("[data-part='badge'] circle");
+    const gap = svg.querySelector("mask[id$='-clear-badge'] circle");
+    expect(radius(gap)).toBeGreaterThan(radius(disc) + 1.5);
+    // The sign is a hole in the badge, not a line beside the picture.
+    expect(svg.querySelector("mask[id$='-sign'] path")?.getAttribute("stroke")).toBe("#000");
+    expect(disc?.parentElement?.getAttribute("mask")).toContain("-sign)");
+    // Nothing of the picture reaches under the badge.
+    const picture = svg.querySelector("g[mask$='-clear-badge)']");
+    expect(picture?.childElementCount).toBeGreaterThan(0);
+    for (const mark of svg.querySelectorAll("[data-part='mark']")) {
+      expect(picture?.contains(mark)).toBe(true);
+    }
+  });
+});
+
+describe("a badge", () => {
+  const paint = (node: React.ReactElement) =>
+    svgOf(node).querySelector("[data-part='badge'] circle")?.getAttribute("fill") ?? "";
+
+  it.each([14, 48])("stands against the surface in either theme at %i pixels", (size) => {
+    const brightness = (hex: string) => channels(hex).reduce((sum, value) => sum + value, 0);
+    const [light, dark] = (["light", "dark"] as const).map((theme) =>
+      brightness(paint(<MailAlertIcon size={size} theme={theme} tone="color" />)),
+    );
+    expect(light).toBeLessThan(dark);
+  });
+
+  it.each([14, 48])("takes the text colour when asked at %i pixels", (size) => {
+    expect(paint(<MailAlertIcon size={size} color="currentColor" />)).toBe("currentColor");
   });
 });
 

@@ -18,6 +18,8 @@ interface Surface {
   mark: string;
   /// The line drawn on top of a mark, so it has to stand out against it.
   over: string;
+  /// A badge on a corner, which has to stand out against what is behind the icon.
+  badge: string;
   /// How much of the blurred back shape shows through the glass.
   frost: number;
 }
@@ -34,6 +36,7 @@ const NEUTRAL = {
     edge: { color: "#ffffff", soft: 0, full: 0.5 },
     mark: "#141414",
     over: "#f5f5f5",
+    badge: "#f5f5f5",
     frost: 0.6,
   },
   light: {
@@ -44,6 +47,7 @@ const NEUTRAL = {
     edge: { color: "#000000", soft: 0.18, full: 0.45 },
     mark: "#ffffff",
     over: "#141414",
+    badge: "#141414",
     frost: 0.5,
   },
 } satisfies Record<GlassTheme, Surface>;
@@ -67,6 +71,7 @@ function tinted([top, bottom, deep]: Hue, theme: GlassTheme): Surface {
     },
     mark: "#ffffff",
     over: deep,
+    badge: dark ? top : deep,
     frost: dark ? 0.75 : 0.6,
   };
 }
@@ -84,6 +89,7 @@ function inherited(theme: GlassTheme): Surface {
     edge: { color: "#000000", soft: 0.08, full: 0.3 },
     mark,
     over,
+    badge: "currentColor",
     frost: 0.5,
   };
 }
@@ -127,6 +133,7 @@ export function flatTint([top, bottom, deep]: Hue, theme: GlassTheme) {
     backOpacity: 0.85,
     mark: "#ffffff",
     over: deep,
+    badge: theme === "dark" ? top : deep,
   };
 }
 
@@ -176,6 +183,7 @@ export function lookFor(paint: Paint, theme: GlassTheme, strength: number) {
     markShadow: at(0, 0.22),
     mark: surface.mark,
     over: surface.over,
+    badge: surface.badge,
     frost: surface.frost,
   };
 }
