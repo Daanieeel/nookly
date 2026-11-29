@@ -1189,6 +1189,24 @@
   --sidebar-surface-radius: calc(var(--radius-lg) - 1px);
 }
 
+/* The veil over the blur under the sidebar's footer. It eases from nothing to solid, so the list
+   has faded out where the sidebar's edge cuts it off. The stops sample a smoothstep curve, which
+   has no jump or kink to show as a stripe. */
+.sidebar-footer-veil {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--sidebar-surface) 4%, transparent) 11%,
+    color-mix(in oklab, var(--sidebar-surface) 16%, transparent) 23%,
+    color-mix(in oklab, var(--sidebar-surface) 32%, transparent) 34%,
+    color-mix(in oklab, var(--sidebar-surface) 50%, transparent) 45%,
+    color-mix(in oklab, var(--sidebar-surface) 68%, transparent) 56%,
+    color-mix(in oklab, var(--sidebar-surface) 84%, transparent) 68%,
+    color-mix(in oklab, var(--sidebar-surface) 96%, transparent) 79%,
+    var(--sidebar-surface) 90%
+  );
+}
+
 /* Slid over the page from the left edge, the hidden sidebar is a panel of its own: in place the
    window's colour shows through it, over the page the page's text would. */
 [data-slot="sidebar-container"][data-peek] > [data-slot="sidebar-inner"] {

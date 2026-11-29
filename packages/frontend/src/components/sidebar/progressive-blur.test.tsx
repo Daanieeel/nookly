@@ -31,12 +31,26 @@ describe("the blur behind the Space switcher", () => {
 
   // The bug: it was tinted like a card, which the sidebar no longer is, so a box of another
   // colour with rounded corners showed at the bottom of the window.
-  it("is tinted with the colour the sidebar sits on", () => {
-    const steps = [...blur().children].map((step) => step.className);
-    expect(steps).not.toHaveLength(0);
-    for (const step of steps) {
-      expect(step).toMatch(/(^|\s)bg-\(--sidebar-surface\)\/(1|3|6|10)(\s|$)/);
+  it("is veiled in the colour the sidebar sits on", () => {
+    expect(blur().querySelector(".sidebar-footer-veil")).not.toBeNull();
+    expect(rule(".sidebar-footer-veil")).toContain("var(--sidebar-surface)");
+  });
+
+  // The bug: every blur step added its own tint, and the jumps between them showed as stripes.
+  it("veils in one smooth fade, not in steps", () => {
+    for (const step of blur().children) {
+      expect(step.className).not.toMatch(/(^|\s)bg-/);
     }
+    expect(blur().querySelectorAll(".sidebar-footer-veil")).toHaveLength(1);
+    const stops = rule(".sidebar-footer-veil").match(/\d+%\)?[,\n]/g) ?? [];
+    expect(rule(".sidebar-footer-veil")).toContain("linear-gradient(");
+    expect(stops.length).toBeGreaterThan(6);
+  });
+
+  // The bug: the list stops at the sidebar's edge, where the veil was only half opaque, so
+  // rows ended there in a hard line.
+  it("covers the list fully before it is cut off", () => {
+    expect(rule(".sidebar-footer-veil")).toMatch(/var\(--sidebar-surface\) \d+%\s*\)/);
   });
 
   it("has corners only where the sidebar has a panel of its own", () => {

@@ -21,7 +21,7 @@ All notable changes to Nookly are listed here.
 - Fixed links to a block breaking when you typed # to turn it into a heading.
 - Fixed the extra space at the right edge of the window's title bar.
 - Fixed the server field in the account window breaking apart when you change the server.
-- Fixed a box in the wrong colour at the bottom of the sidebar.
+- Fixed the bottom of the sidebar showing a box in the wrong colour, stripes and a hard edge. The list now fades out smoothly there.
 
 ## 1.1.1 (2026-11-27)
 
