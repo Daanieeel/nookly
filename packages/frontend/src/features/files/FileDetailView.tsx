@@ -50,6 +50,7 @@ import {
   replaceFile,
   revealFile,
   setFileAddedAt,
+  unlockFileText,
 } from "#/lib/api/files.ts";
 import type { Entity, FileEntity, ReferenceStatus } from "#/lib/api/types.ts";
 import { formatDate } from "#/lib/datetime.ts";
@@ -58,8 +59,10 @@ import { useTabGroupScope } from "#/components/tab-group-scope.ts";
 import { MarkdownViewer } from "./MarkdownViewer.tsx";
 import { syncRuntime, useSyncState } from "#/features/sync/sync-instance.ts";
 import { saveFileCopy } from "./share-file.ts";
+import { FileTextRow } from "./file-text-status.tsx";
 import { fileViewerThemeClass, useFileViewerIsDark } from "#/lib/file-viewer-theme.ts";
 import { displayTitle } from "#/lib/entity-title.ts";
+import { ignoreError } from "#/lib/log.ts";
 import { cn } from "@nookly/ui/lib/utils";
 import { HighlightedCode, codeLanguage } from "./code-viewer";
 import { PdfViewer } from "./pdf-viewer";
@@ -180,6 +183,9 @@ export function FileViewer({
       <PdfViewer
         src={src}
         name={name}
+        onUnlocked={(password) =>
+          void unlockFileText(file.entity.id, password).catch(ignoreError("reading a locked file"))
+        }
         initialPage={initialPage}
         onInitialPageShown={onInitialPageShown}
       />
@@ -543,6 +549,7 @@ function FileProperties({ file }: { file: FileEntity }) {
         </PropertyRow>
       )}
       <FileStateRow file={file} />
+      <FileTextRow file={file} />
       <PropertyRow label="Added">
         <AddedDatePicker
           value={file.entity.createdAt.slice(0, 10)}

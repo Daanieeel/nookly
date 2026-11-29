@@ -676,6 +676,12 @@ fn sweep_entity(conn: &Connection, id: &str) -> AppResult<()> {
     )?;
     conn.execute("DELETE FROM assignments WHERE entity_id = ?1", params![id])?;
     conn.execute("DELETE FROM files WHERE entity_id = ?1", params![id])?;
+    for table in ["file_texts", "file_reads", "file_search"] {
+        conn.execute(
+            &format!("DELETE FROM {table} WHERE entity_id = ?1"),
+            params![id],
+        )?;
+    }
     conn.execute("DELETE FROM bookmarks WHERE entity_id = ?1", params![id])?;
     conn.execute(
         "DELETE FROM reference_device_paths WHERE reference_id = ?1",

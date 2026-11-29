@@ -4,6 +4,7 @@ import {
   type SyncedTable,
   SYNCED_TABLES,
   decodePk,
+  isDerived,
   syncedColumns,
   syncedTable,
 } from "../schema.ts";
@@ -138,6 +139,8 @@ const META = {
   deviceId: "device_id",
   clockFloor: "clock_floor",
   parked: "parked",
+  /// The synced tables this device knew of when it last pulled.
+  tables: "tables",
   cursor: (dataset: string) => `cursor:${dataset}`,
   /// The server's entry for a clash this device handed over, by this device's id for it.
   reported: (id: string) => `reported:${id}`,
@@ -207,6 +210,18 @@ function readBase(row: z.infer<typeof baseRowSchema>): Base {
     deletedClock: row.deleted_clock,
   };
 }
+
+/// A derived row's local columns hold a copy of what its `derived` columns describe.
+/// When another device changes one of those, the copy is no longer the row's.
+function dropStaleCopy(table: SyncedTable, key: Row, row: Row | null, fields: Row): SqlStatement[] {
+  if (!row || !table.derived.some((c) => (row[c] ?? null) !== (fields[c] ?? null))) return [];
+  const { where, params } = wherePk(table, key);
+  const cleared = table.localColumns.map((c) => `${ident(c)} = NULL`).join(", ");
+  return [run(`UPDATE ${ident(table.name)} SET ${cleared} WHERE ${where}`, ...params)];
+}
+
+/// Every synced table, as a device remembers which ones it has read.
+const KNOWN_TABLES = SYNCED_TABLES.map((t) => t.name).join(",");
 
 function chunks<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -369,7 +384,7 @@ export class SyncEngine {
     // Whatever place in a server's history this device remembers belongs to an account
     // it left; a new first sync reads the whole of the new one.
     statements.push(run("DELETE FROM sync_meta WHERE key LIKE 'cursor:%'"));
-    statements.push(setMeta(META.enabled, "1"));
+    statements.push(setMeta(META.tables, KNOWN_TABLES), setMeta(META.enabled, "1"));
     await this.batch(statements);
   }
 
@@ -404,13 +419,24 @@ export class SyncEngine {
       run("DELETE FROM sync_conflicts"),
       run("DELETE FROM page_docs"),
       run("DELETE FROM blob_files"),
+      run("DELETE FROM file_reads"),
+      run("DELETE FROM file_search"),
       ...seedStatements(),
     ]);
     if (result.outcome !== "done") throw new Error("Couldn't clear this device.");
     return gone;
   }
 
+  /// Where this device is in each dataset's history. A version of Nookly that does not
+  /// know a table skips its rows and still moves on, so a device that has learned a new
+  /// one reads everything again, once.
   async cursors(): Promise<Record<string, number>> {
+    if ((await this.meta(META.tables)) !== KNOWN_TABLES) {
+      await this.batch([
+        run("DELETE FROM sync_meta WHERE key LIKE 'cursor:%'"),
+        setMeta(META.tables, KNOWN_TABLES),
+      ]);
+    }
     const rows = await this.driver.query(
       "SELECT key, value FROM sync_meta WHERE key LIKE 'cursor:%'",
       [],
@@ -858,15 +884,17 @@ export class SyncEngine {
     const table = requireTable(change.table);
     const state = (await this.load(table, [change.pk])).get(change.pk);
     if (!state) return;
-    const statements: SqlStatement[] = [
-      dirtyGuard(change.table, change.pk, item.version),
-      this.conflict(change.table, change.pk, {
-        field: null,
-        value: JSON.stringify(state.row ?? {}),
-        clock: change.deletedClock ?? Object.values(change.clocks)[0] ?? null,
-        winningClock: null,
-      }),
-    ];
+    const statements: SqlStatement[] = [dirtyGuard(change.table, change.pk, item.version)];
+    if (!isDerived(table)) {
+      statements.push(
+        this.conflict(change.table, change.pk, {
+          field: null,
+          value: JSON.stringify(state.row ?? {}),
+          clock: change.deletedClock ?? Object.values(change.clocks)[0] ?? null,
+          winningClock: null,
+        }),
+      );
+    }
     const key = decodePk(table, change.pk);
     if (state.base && isAlive(state.base))
       statements.push(upsertRow(table, key, state.base.fields));
@@ -1021,13 +1049,17 @@ export class SyncEngine {
       }
     }
     const merged = mergeRecords(local, remote);
-    const losses = findLosses(base, local, remote);
+    const losses = isDerived(table) ? [] : findLosses(base, local, remote);
     const statements: SqlStatement[] = losses.map((loss) =>
       this.conflict(table.name, record.pk, loss),
     );
     const key = decodePk(table, record.pk);
     const alive = isAlive(merged);
-    if (alive) statements.push(upsertRow(table, key, merged.fields));
+    if (alive)
+      statements.push(
+        upsertRow(table, key, merged.fields),
+        ...dropStaleCopy(table, key, state.row, merged.fields),
+      );
     else if (state.row) statements.push(deleteRow(table, key));
     statements.push(
       writeBase(table.name, record.pk, {
@@ -1069,13 +1101,17 @@ export class SyncEngine {
         const encoded = String(childPk);
         // A row the server sends along is handled by its own record.
         if (arriving.has(`${child.name}\u0000${encoded}`)) continue;
+        if (!isDerived(child)) {
+          statements.push(
+            this.conflict(child.name, encoded, {
+              field: null,
+              value: JSON.stringify(values),
+              clock: null,
+              winningClock: null,
+            }),
+          );
+        }
         statements.push(
-          this.conflict(child.name, encoded, {
-            field: null,
-            value: JSON.stringify(values),
-            clock: null,
-            winningClock: null,
-          }),
           ...(await this.cascade(child, encoded, arriving)),
           deleteRow(child, decodePk(child, encoded)),
         );
@@ -1122,7 +1158,7 @@ export class SyncEngine {
       if (!table) continue;
       const pk = String(r.pk);
       const state = (await this.load(table, [pk])).get(pk);
-      if (state?.dirtyVersion !== null && state?.row) {
+      if (state?.dirtyVersion !== null && state?.row && !isDerived(table)) {
         statements.push(
           this.conflict(table.name, pk, {
             field: null,

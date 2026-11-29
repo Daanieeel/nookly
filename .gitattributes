@@ -4,3 +4,4 @@ apps/desktop/src-tauri/src/db/golden/*.db binary
 apps/desktop/src-tauri/src/cli/snapshots/*.json text eol=lf
 # Generated fixtures are compared byte for byte by the desktop's tests, so always LF.
 packages/shared/src/generated/** text eol=lf
+apps/desktop/src-tauri/fixtures/ocr/* binary

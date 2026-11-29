@@ -2,7 +2,7 @@ import { ApiClient, type TokenStore, defaultServer } from "@nookly/shared/api";
 import { SHARED_SETTINGS } from "@nookly/shared/settings";
 import { backUpBeforeSync } from "./backup.ts";
 import type { PhoneDb } from "./database.ts";
-import { phoneBlobs } from "./files.ts";
+import { type Arrival, phoneBlobs } from "./files.ts";
 import { phoneSettings, settingsBridge } from "./settings.ts";
 import { SyncRuntime } from "@nookly/shared/sync";
 import { randomUUID } from "expo-crypto";
@@ -74,11 +74,15 @@ export type MobileSync = SyncRuntime<ApiClient>;
 const PROVIDER_RETURN = "nookly://auth";
 
 /// The phone's sync: the same runtime and engine as the desktop's.
-export function createSync(db: PhoneDb, onApplied: () => void): MobileSync {
+export function createSync(
+  db: PhoneDb,
+  onApplied: () => void,
+  arrived?: (arrival: Arrival) => Promise<void>,
+): MobileSync {
   return new SyncRuntime<ApiClient>({
     driver: db.driver,
     backup: (keep) => backUpBeforeSync(db.sqlite, keep),
-    blobs: (serverUrl, api) => phoneBlobs(serverUrl, api, db.driver),
+    blobs: (serverUrl, api) => phoneBlobs(serverUrl, api, db.driver, arrived),
     settings: settingsBridge,
     connect: (baseUrl, onSignedOut) =>
       new ApiClient({ baseUrl, tokens: secureTokens, onSignedOut }),

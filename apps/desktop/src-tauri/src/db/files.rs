@@ -1,7 +1,9 @@
 use crate::db::entities::Entity;
+use crate::db::file_texts::{self, Job, TextState};
 use crate::db::references::{self, Probe, ReferenceFacts, ReferenceStatus};
 use crate::db::schema::{CreateInput, EntitySchemaDef, FieldDef, FieldKind, JsonMap};
 use crate::error::{AppError, AppResult};
+use crate::extract::{kind_of, worker::FileReader};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::path::Path;
@@ -28,6 +30,13 @@ pub struct FileEntity {
     /// `reindex` bulk action/CLI verb, both a backfill for the gap rather than
     /// something that fires on every write.
     pub needs_reindex: bool,
+    /// Read only. Where the File's search text is: `waiting` to be read, `reading`,
+    /// `searchable`, `noText` (read, and there are no words in it) or `failed`. `None`
+    /// for a File with nothing to read (audio, video, an archive, a link).
+    pub text_state: Option<TextState>,
+    /// Read only. Why a `failed` File could not be read: `locked`, `damaged`, `timeout`,
+    /// `crashed`, `unavailable` or `missing`.
+    pub text_error: Option<String>,
     /// Read only. The SHA-256 of the file's contents once they are in the account's
     /// storage (sync); `None` until uploaded, and on a device that never signed in.
     pub blob: Option<String>,
@@ -77,6 +86,8 @@ fn row_to_file(row: &rusqlite::Row) -> rusqlite::Result<FileEntity> {
         source_path,
         origin: row.get("origin")?,
         needs_reindex,
+        text_state: None,
+        text_error: None,
         blob: row.get("blob")?,
         label_ids: Vec::new(),
         indexed_content: None,
@@ -298,133 +309,62 @@ fn register_stored(
     get_file(conn, &entity.id)
 }
 
-/// The extractor a path routes to — the single source of truth
-/// `index_file_content` dispatches on and `is_indexable`/`needs_reindex`
-/// check membership against, so the two can never drift apart.
-enum Extractor {
-    Pdf,
-    Image,
-    Office,
-    /// Read as-is: code files, `.txt`/`.md`/`.csv`/`.log`, and anything else
-    /// (recognized extension or not, even none at all) whose content itself
-    /// looks like text rather than a binary format we'd otherwise ignore.
-    PlainText,
-}
-
-/// Extensions read verbatim as text — no OCR needed, they already are text.
-/// Mirrors `packages/frontend/src/features/files/file-kind.ts`'s
-/// `TEXT_EXTENSIONS`, which the file viewer uses for the same distinction.
-const TEXT_EXTENSIONS: &[&str] = &[
-    "txt", "md", "csv", "log", "js", "mjs", "cjs", "jsx", "ts", "tsx", "py", "rs", "go", "java",
-    "c", "h", "cpp", "hpp", "cs", "php", "rb", "json", "html", "htm", "css", "sql", "toml", "yaml",
-    "yml", "ini", "sh", "bash", "zsh",
-];
-
-fn extractor_for(path: &str) -> Option<Extractor> {
-    let ext = Path::new(path)
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(str::to_ascii_lowercase);
-    match ext.as_deref() {
-        Some("pdf") => Some(Extractor::Pdf),
-        Some("png" | "jpg" | "jpeg") => Some(Extractor::Image),
-        Some("docx" | "pptx" | "xlsx") => Some(Extractor::Office),
-        Some(e) if TEXT_EXTENSIONS.contains(&e) => Some(Extractor::PlainText),
-        // No extension (common for `README`, `Dockerfile`, dotfiles like
-        // `.gitignore`) or one we don't otherwise recognize: peek at the
-        // content itself rather than giving up, so a plain text file doesn't
-        // need the "right" extension to become searchable.
-        _ => looks_like_text(path).then_some(Extractor::PlainText),
-    }
-}
-
-/// A file with no NUL byte in its first few KB reads as text — the same
-/// heuristic `git` and the `file` command use to tell text from binary.
-/// Bounded to a small prefix so this stays cheap even for a huge file.
-fn looks_like_text(path: &str) -> bool {
-    use std::io::Read;
-    let Ok(file) = std::fs::File::open(path) else {
-        return false;
-    };
-    let mut sample = Vec::new();
-    if file.take(8192).read_to_end(&mut sample).is_err() {
-        return false;
-    }
-    !sample.is_empty() && !sample.contains(&0)
-}
-
-/// Whether `path` is one `index_file_content` knows how to extract from — a
-/// reference-only File whose path has moved, or a type like video/audio with
-/// nothing to extract, is never "missing an index".
+/// Whether `path` is a File with something to read: never true for audio, video and
+/// the like, which are never "missing an index".
 fn is_indexable(path: &str) -> bool {
-    extractor_for(path).is_some()
+    kind_of(Path::new(path)).is_some()
 }
 
-/// Best-effort content extraction into the search index (Cmd+K, §"File
-/// Indexing & OCR for Search"): a File's own content becomes keyword
-/// searchable, not just its file name. Silently skipped for anything not
-/// handled below, or if extraction fails — the File entity itself is
-/// unaffected either way. PDFs and images route through OCR when needed
-/// (`db::ocr`); Office documents through native XML text (`db::office_text`);
-/// code and other plain text files are read as-is, no extraction needed.
-/// Returns whether text was actually found and indexed.
-fn index_file_content(conn: &Connection, entity_id: &str, path: &str) -> bool {
-    if defer_indexing(entity_id, path) {
-        return false;
-    }
-    match extract_file_text(path) {
-        Some(text) => store_extracted_text(conn, entity_id, &text),
-        None => false,
-    }
-}
-
-/// The searchable text of the file at `path`, if it has any. Slow for a large
-/// PDF or image (OCR), and touches no database, so call it without holding the
-/// connection.
-pub fn extract_file_text(path: &str) -> Option<String> {
-    let path_ref = Path::new(path);
-    match extractor_for(path) {
-        Some(Extractor::Pdf) => super::ocr::extract_pdf_text(path_ref),
-        Some(Extractor::Image) => super::ocr::extract_image_text(path_ref),
-        Some(Extractor::Office) => super::office_text::extract_office_text(path_ref),
-        Some(Extractor::PlainText) => std::fs::read_to_string(path_ref).ok(),
-        None => None,
-    }
-}
-
-pub fn store_extracted_text(conn: &Connection, entity_id: &str, text: &str) -> bool {
-    crate::db::search::index_entity_content(conn, entity_id, text).is_ok()
-}
-
-/// A File to index later: its entity id and where its bytes are.
-pub type IndexJob = (String, String);
-
-thread_local! {
-    static DEFERRED_INDEX: std::cell::RefCell<Option<Vec<IndexJob>>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-fn defer_indexing(entity_id: &str, path: &str) -> bool {
-    DEFERRED_INDEX.with(|queue| match queue.borrow_mut().as_mut() {
-        Some(jobs) => {
-            jobs.push((entity_id.to_string(), path.to_string()));
-            true
+/// A File's contents are new here: what was known about reading it is dropped. The app's
+/// reader then picks it up on its own thread ([`read_in_background`]); the CLI, which
+/// has nothing else to keep waiting, reads on the spot. A file that cannot be read
+/// leaves the File as it is.
+fn index_file_content(conn: &Connection, entity_id: &str, path: &str) {
+    let job = Job {
+        entity_id: entity_id.to_string(),
+        path: path.to_string(),
+    };
+    let read = file_texts::forget(conn, entity_id).and_then(|()| {
+        if !reads_in_background(conn)? {
+            file_texts::read_now(conn, &job, &mut *inline_reader())?;
         }
-        None => false,
-    })
+        Ok(())
+    });
+    if let Err(e) = read {
+        tracing::warn!(error = %e, "could not read a file for search");
+    }
 }
 
-/// Runs `f` with text extraction held back: every File it adds or changes comes
-/// back as a job instead of being indexed on the spot. The app calls this while
-/// it holds the database lock, then extracts the text afterwards without it, so
-/// one big PDF can't freeze every other command. The CLI indexes inline.
-pub fn with_deferred_indexing<T>(f: impl FnOnce() -> T) -> (T, Vec<IndexJob>) {
-    DEFERRED_INDEX.with(|queue| *queue.borrow_mut() = Some(Vec::new()));
-    let value = f();
-    let jobs = DEFERRED_INDEX
-        .with(|queue| queue.borrow_mut().take())
-        .unwrap_or_default();
-    (value, jobs)
+/// Marks this connection as the app's: nothing is read while it is held, so one big PDF
+/// can't freeze every other command.
+pub fn read_in_background(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("CREATE TEMP TABLE IF NOT EXISTS background_reading (on_ INTEGER)")?;
+    Ok(())
+}
+
+fn reads_in_background(conn: &Connection) -> AppResult<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM temp.sqlite_master WHERE name = 'background_reading')",
+        [],
+        |row| row.get(0),
+    )?)
+}
+
+#[cfg(not(test))]
+fn inline_reader() -> Box<dyn FileReader> {
+    Box::new(crate::extract::worker::Worker::new())
+}
+
+/// Tests read in their own process: there is no Nookly binary to start.
+#[cfg(test)]
+fn inline_reader() -> Box<dyn FileReader> {
+    struct InProcess;
+    impl FileReader for InProcess {
+        fn read(&mut self, path: &Path) -> crate::extract::Outcome {
+            crate::extract::read_file(path)
+        }
+    }
+    Box::new(InProcess)
 }
 
 fn copy_stored(files_dir: &Path, filename: &str, source: &Path) -> AppResult<String> {
@@ -457,11 +397,22 @@ pub fn attach_download(
 /// Points a File at contents another device synced (`commands::blobs`), already
 /// checked against their hash and stored at `local_path`, and indexes them.
 pub fn attach_synced(conn: &Connection, entity_id: &str, local_path: &str) -> AppResult<()> {
+    let replaced: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM files WHERE entity_id = ?1 \
+         AND local_path IS NOT NULL AND local_path <> ?2)",
+        params![entity_id, local_path],
+        |row| row.get(0),
+    )?;
     conn.execute(
         "UPDATE files SET local_path = ?1 WHERE entity_id = ?2",
         params![local_path, entity_id],
     )?;
+    if replaced {
+        // The words of the old contents go; a result for the new ones may be here.
+        crate::db::search::index_entity_content(conn, entity_id, "")?;
+    }
     index_file_content(conn, entity_id, local_path);
+    file_texts::refresh_search(conn, entity_id)?;
     Ok(())
 }
 
@@ -615,6 +566,11 @@ pub fn replace_file(
         "UPDATE files SET local_path = ?1, original_filename = ?2 WHERE entity_id = ?3",
         params![local_path, filename, entity_id],
     )?;
+    conn.execute(
+        "UPDATE files SET blob = NULL WHERE entity_id = ?1",
+        params![entity_id],
+    )?;
+    crate::db::search::index_entity_content(conn, entity_id, "")?;
     index_file_content(conn, entity_id, &local_path);
     let title_was_name =
         current.original_filename.as_deref() == Some(current.entity.title.as_str());
@@ -950,6 +906,7 @@ pub fn list_files(conn: &Connection, space_id: &str) -> AppResult<Vec<FileEntity
         }
     }
     fill_links(conn, &mut files, "e.space_id = ?1", space_id)?;
+    fill_text_states(conn, &mut files)?;
     Ok(files)
 }
 
@@ -970,12 +927,92 @@ pub fn get_file(conn: &Connection, entity_id: &str) -> AppResult<FileEntity> {
         "e.id = ?1",
         entity_id,
     )?;
+    fill_text_states(conn, std::slice::from_mut(&mut file))?;
     Ok(file)
 }
 
-/// Every File missing search content whose type `index_file_content` knows
-/// how to extract from, scoped to one Space or (`None`) every Space — the
-/// candidates for `reindex_missing` and for the Files page's "Reindex" button.
+/// Where the bytes of a File are on this device, if it has any.
+fn bytes_path(file: &FileEntity) -> Option<&str> {
+    file.local_path.as_deref().or(file.source_path.as_deref())
+}
+
+fn fill_text_states(conn: &Connection, files: &mut [FileEntity]) -> AppResult<()> {
+    for file in files {
+        let path = file.local_path.as_deref().or(file.source_path.as_deref());
+        let indexable = path.is_some_and(is_indexable);
+        let (state, error) = file_texts::state(
+            conn,
+            &file.entity.id,
+            path,
+            file.has_indexed_content,
+            indexable,
+        )?;
+        file.text_state = state;
+        file.text_error = error;
+    }
+    Ok(())
+}
+
+/// The search text of a File, empty when it has none.
+pub(crate) fn content(conn: &Connection, entity_id: &str) -> AppResult<String> {
+    indexed_content_for(conn, entity_id)
+}
+
+/// Every File whose bytes this device has, newest first, with where they are.
+pub(crate) fn readable_files(conn: &Connection) -> AppResult<Vec<(String, String)>> {
+    let mut statement = conn.prepare(&format!(
+        "{FILE_SELECT} WHERE e.deleted_at IS NULL ORDER BY e.created_at DESC"
+    ))?;
+    let rows = statement.query_map([], row_to_file)?;
+    let mut found = Vec::new();
+    for file in rows {
+        let mut file = file?;
+        resolve_reference(conn, &mut file)?;
+        if let Some(path) = bytes_path(&file).filter(|p| Path::new(p).is_file()) {
+            found.push((file.entity.id.clone(), path.to_string()));
+        }
+    }
+    Ok(found)
+}
+
+/// Asks for one File to be read again, whether or not it has search text. A File with
+/// no bytes on this device (a link, a reference whose source moved) is left alone.
+pub fn request_reading(conn: &Connection, entity_id: &str) -> AppResult<Option<Job>> {
+    let job = job_of(conn, entity_id)?;
+    if let Some(job) = &job {
+        file_texts::request(conn, job)?;
+    }
+    Ok(job)
+}
+
+/// What reading this File takes, when its bytes are on this device.
+pub fn job_of(conn: &Connection, entity_id: &str) -> AppResult<Option<Job>> {
+    let file = get_file(conn, entity_id)?;
+    Ok(bytes_path(&file)
+        .filter(|p| Path::new(p).is_file())
+        .map(|path| Job {
+            entity_id: entity_id.to_string(),
+            path: path.to_string(),
+        }))
+}
+
+/// Re-reads one File now, regardless of whether it already has search text — e.g. to
+/// try again after an update.
+pub fn reindex_file(conn: &Connection, entity_id: &str) -> AppResult<FileEntity> {
+    if let Some(job) = request_reading(conn, entity_id)? {
+        file_texts::read_now(conn, &job, &mut *inline_reader())?;
+    }
+    get_file(conn, entity_id)
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReindexSummary {
+    pub checked: u32,
+    pub reindexed: u32,
+}
+
+/// Every File without search text that this device could read, in one Space or all.
 pub fn files_needing_reindex(
     conn: &Connection,
     space_id: Option<&str>,
@@ -992,52 +1029,30 @@ pub fn files_needing_reindex(
     Ok(files.into_iter().filter(|f| f.needs_reindex).collect())
 }
 
-/// Re-runs content extraction for one File regardless of whether it already
-/// has indexed content — e.g. to retry after fixing an extractor bug, not
-/// just to backfill a gap. A no-op for a File with no local bytes to read yet
-/// (link-only, or a reference whose source has moved).
-pub fn reindex_file(conn: &Connection, entity_id: &str) -> AppResult<FileEntity> {
-    let file = get_file(conn, entity_id)?;
-    if let Some(path) = file.local_path.as_deref().or(file.source_path.as_deref()) {
-        index_file_content(conn, entity_id, path);
+/// The batch "Reindex": asks for every File without search text to be read again, and
+/// returns what to read.
+pub fn request_missing(conn: &Connection, space_id: Option<&str>) -> AppResult<Vec<Job>> {
+    let mut jobs = Vec::new();
+    for file in files_needing_reindex(conn, space_id)? {
+        jobs.extend(request_reading(conn, &file.entity.id)?);
     }
-    get_file(conn, entity_id)
+    Ok(jobs)
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReindexSummary {
-    /// Files found missing an index and attempted.
-    pub checked: u32,
-    /// Of those, how many now have search content — the rest found nothing
-    /// to extract (e.g. a blank image) and are tried again on the next pass.
-    pub reindexed: u32,
-}
-
-/// The backfill for Files that predate this File type becoming indexable, or
-/// predate OCR/office-text extraction existing at all (§"File Indexing & OCR
-/// for Search"): every File missing search content gets one extraction pass.
-/// Scoped to one Space when given, every Space otherwise.
+/// [`request_missing`], read on the spot (the CLI's `reindex`).
 pub fn reindex_missing(conn: &Connection, space_id: Option<&str>) -> AppResult<ReindexSummary> {
-    let jobs = reindex_jobs(conn, space_id)?;
-    let checked = jobs.len() as u32;
-    let reindexed = jobs
-        .iter()
-        .filter(|(id, path)| index_file_content(conn, id, path))
-        .count() as u32;
-    Ok(ReindexSummary { checked, reindexed })
-}
-
-/// What `reindex_missing` would extract: each File missing content that has
-/// bytes to read. The app runs these off the database lock, since OCR is slow.
-pub fn reindex_jobs(conn: &Connection, space_id: Option<&str>) -> AppResult<Vec<IndexJob>> {
-    Ok(files_needing_reindex(conn, space_id)?
-        .into_iter()
-        .filter_map(|file| {
-            let path = file.local_path.or(file.source_path)?;
-            Some((file.entity.id, path))
-        })
-        .collect())
+    let jobs = request_missing(conn, space_id)?;
+    let mut reader = inline_reader();
+    let mut reindexed = 0;
+    for job in &jobs {
+        if file_texts::read_now(conn, job, &mut *reader)? {
+            reindexed += 1;
+        }
+    }
+    Ok(ReindexSummary {
+        checked: jobs.len() as u32,
+        reindexed,
+    })
 }
 
 fn reindex_missing_bulk_action(
@@ -1051,10 +1066,9 @@ inventory::submit! {
     crate::db::schema::BulkActionDef {
         entity_type: "file",
         name: "reindex",
-        description: "Runs content extraction for every File missing search content \
-                      (never indexed, or an earlier attempt found nothing) — the backfill for \
-                      Files imported before this File type became indexable. Safe to run \
-                      repeatedly; an already-indexed File is left untouched.",
+        description: "Reads every File without search text again (never read, no words found, \
+                      or it could not be read). Safe to run repeatedly; a File that has \
+                      search text is left untouched.",
         run: reindex_missing_bulk_action,
     }
 }
@@ -1139,7 +1153,7 @@ const FILE_FIELDS: &[FieldDef] = &[
         kind: FieldKind::Boolean,
         required_on_create: false,
         writable_on_update: true,
-        description: "Update only: true re-runs content extraction for this File, even if it \
+        description: "Update only: true reads this File's text again, even if it \
                       already has search content. For every File missing an index at once, use the \
                       `reindex` bulk action instead: nookly cli file reindex [--space <space-id>].",
     },
@@ -1304,9 +1318,28 @@ inventory::submit! {
         entity_type: "file",
         name: "needsReindex",
         kind: FieldKind::Boolean,
-        description: "Read only. True for an indexable File (pdf, png/jpg, docx, pptx, xlsx, code/plain \
-                      text files) with no search content yet — never indexed, or the last attempt found \
-                      nothing. See the `reindex` bulk action.",
+        description: "Read only. True for a File with something to read (a document, a picture, \
+                      text) and no search content yet. See textState and the `reindex` bulk action.",
+    }
+}
+
+inventory::submit! {
+    crate::db::schema::ComputedFieldDef {
+        entity_type: "file",
+        name: "textState",
+        kind: FieldKind::Text,
+        description: "Read only. Where the File's search text is: waiting, reading, searchable, \
+                      noText or failed. Null for a File with nothing to read.",
+    }
+}
+
+inventory::submit! {
+    crate::db::schema::ComputedFieldDef {
+        entity_type: "file",
+        name: "textError",
+        kind: FieldKind::Text,
+        description: "Read only. Why a failed File could not be read: locked, damaged, timeout, \
+                      crashed, unavailable or missing.",
     }
 }
 
@@ -1352,9 +1385,8 @@ mod tests {
     use super::*;
     use std::io::Write;
 
-    /// A minimal, valid .docx: `office_text::extract_office_text` needs a real
-    /// zip with `word/document.xml`, so this stands in for OCR-dependent
-    /// fixtures (pdf/image) that need real tooling not available in tests.
+    /// A minimal, valid .docx: the reader needs a real
+    /// zip with `word/document.xml`.
     fn write_docx(path: &Path, body_text: &str) {
         let file = std::fs::File::create(path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
@@ -1561,7 +1593,7 @@ mod tests {
     }
 
     #[test]
-    fn deferred_indexing_returns_jobs_instead_of_extracting() {
+    fn the_app_adds_files_without_reading_them_and_the_command_line_reads_at_once() {
         let conn = crate::db::test_conn();
         let space =
             crate::db::spaces::create_space(&conn, "Work".into(), None, "#000".into()).unwrap();
@@ -1569,24 +1601,22 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let source = dir.join("notes.txt");
         std::fs::write(&source, "needle in the text").unwrap();
+        let store = dir.join("store");
 
-        let (file, jobs) = with_deferred_indexing(|| {
-            import_file(&conn, &dir.join("store"), space.id.clone(), &source).unwrap()
-        });
-        assert_eq!(jobs.len(), 1);
-        assert_eq!(jobs[0].0, file.entity.id);
-        assert!(file.needs_reindex, "not searchable until the job runs");
+        // The command line: no one else would read it.
+        let inline = import_file(&conn, &store, space.id.clone(), &source).unwrap();
+        assert_eq!(inline.text_state, Some(TextState::Searchable));
+
+        read_in_background(&conn).unwrap();
+        let file = import_file(&conn, &store, space.id, &source).unwrap();
+        assert!(
+            file.needs_reindex,
+            "not searchable until the reader gets to it"
+        );
+        assert_eq!(file.text_state, Some(TextState::Waiting));
         // The copy is on disk and the source untouched.
         assert!(std::path::Path::new(file.local_path.as_ref().unwrap()).exists());
         assert!(source.exists());
-
-        let text = extract_file_text(&jobs[0].1).unwrap();
-        assert!(store_extracted_text(&conn, &jobs[0].0, &text));
-        assert!(!get_file(&conn, &file.entity.id).unwrap().needs_reindex);
-
-        // Outside the wrapper, indexing is inline again (the CLI's path).
-        let inline = import_file(&conn, &dir.join("store"), space.id.clone(), &source).unwrap();
-        assert!(!inline.needs_reindex);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1711,7 +1741,7 @@ mod tests {
     }
 
     #[test]
-    fn reindex_jobs_lists_only_files_missing_content() {
+    fn reindex_asks_for_every_file_without_content_even_with_nothing_found_before() {
         let conn = crate::db::test_conn();
         let space =
             crate::db::spaces::create_space(&conn, "Work".into(), None, "#000".into()).unwrap();
@@ -1723,11 +1753,33 @@ mod tests {
         let blank_source = dir.join("blank.docx");
         write_docx(&blank_source, "");
         let blank = import_file(&conn, &dir, space.id.clone(), &blank_source).unwrap();
+        assert_eq!(blank.text_state, Some(TextState::NoText));
 
-        let jobs = reindex_jobs(&conn, Some(&space.id)).unwrap();
+        let jobs = request_missing(&conn, Some(&space.id)).unwrap();
         assert_eq!(jobs.len(), 1);
-        assert_eq!(jobs[0].0, blank.entity.id);
-        assert_eq!(Some(jobs[0].1.as_str()), blank.local_path.as_deref());
+        assert_eq!(jobs[0].entity_id, blank.entity.id);
+        assert_eq!(Some(jobs[0].path.as_str()), blank.local_path.as_deref());
+        let waiting = get_file(&conn, &blank.entity.id).unwrap();
+        assert_eq!(waiting.text_state, Some(TextState::Waiting));
+    }
+
+    #[test]
+    fn a_replaced_file_does_not_keep_the_words_of_the_old_one() {
+        let conn = crate::db::test_conn();
+        let space = crate::db::test_space(&conn, "Work");
+        let dir = std::env::temp_dir().join(format!("nookly-test-{}", crate::db::new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let before = dir.join("a.txt");
+        std::fs::write(&before, "old words").unwrap();
+        let file = import_file(&conn, &dir.join("store"), space.id, &before).unwrap();
+        let after = dir.join("b.bin");
+        std::fs::write(&after, [0u8, 1, 2]).unwrap();
+
+        let (replaced, _) =
+            replace_file(&conn, &dir.join("store"), &file.entity.id, &after).unwrap();
+
+        assert_eq!(content(&conn, &replaced.entity.id).unwrap(), "");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

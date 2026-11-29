@@ -15,6 +15,7 @@ mod db;
 mod dictionary_file;
 mod error;
 mod external_calendars;
+mod extract;
 mod keychain;
 mod keychain_tidy;
 mod logging;
@@ -277,6 +278,10 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send +
         commands::entities::convert_entity,
         commands::files::list_files,
         commands::files::reindex_missing_files,
+        commands::reader::retry_file_text,
+        commands::reader::unlock_file_text,
+        commands::unlock::file_has_password,
+        commands::unlock::open_locked_file,
         commands::files::get_file,
         commands::files::export_file,
         commands::references::check_reference,
@@ -434,6 +439,16 @@ pub fn run() {
     }
 }
 
+/// The process that reads files for search (`extract::worker`): this program started
+/// again, with no window and no database.
+pub fn run_extract_worker() -> bool {
+    let wanted = std::env::args().nth(1).as_deref() == Some(extract::worker::FLAG);
+    if wanted {
+        extract::worker::run();
+    }
+    wanted
+}
+
 /// `nookly cli ...` (PLAN.md §2: a subcommand of the main binary, not a
 /// separate one) runs headlessly from a shell or an agent, before Tauri boots a
 /// window. A bare `nookly --help` explains itself and exits; anything else falls
@@ -500,6 +515,8 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     disable_trackpad_magnification(app);
     automation::start(app.handle());
+    commands::reader::start(app.handle(), extract::worker::Worker::new());
+    commands::office::remove_unlocked_leftovers(&std::env::temp_dir());
     Ok(())
 }
 

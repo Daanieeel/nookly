@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { Document, pdfjs } from "react-pdf";
+import { Document, PasswordResponses, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import "./pdf-viewer.css";
@@ -27,6 +27,7 @@ import {
 } from "./pdf-pages";
 import { PdfThumbnails } from "./pdf-thumbnails";
 import { PdfToolbar } from "./pdf-toolbar";
+import { LockedFile } from "./locked-file";
 import { usePdfSearch } from "./use-pdf-search";
 import { usePdfZoom } from "./use-pdf-zoom";
 
@@ -46,6 +47,8 @@ export interface PdfDocumentProps {
   onLoadSuccess: (doc: PDFDocumentProxy) => void;
   onLoadError: (error: Error) => void;
   onSourceError: (error: Error) => void;
+  /// Called when the file asks for a password, and again after a wrong one.
+  onPassword?: (submit: (password: string) => void, reason: number) => void;
   suspense: boolean;
   loading: ReactNode;
   error: ReactNode;
@@ -59,6 +62,7 @@ export function PdfViewer({
   documentComponent: PdfDocument = Document,
   initialPage,
   onInitialPageShown,
+  onUnlocked,
 }: {
   src: string;
   name: string;
@@ -67,6 +71,8 @@ export function PdfViewer({
   initialPage?: number;
   /// Called once the viewer has gone to `initialPage`, so the request is not repeated.
   onInitialPageShown?: () => void;
+  /// Called with the password that opened a locked file.
+  onUnlocked?: (password: string) => void;
   /// The pdf.js document loader; tests pass a fake that fails on demand.
   documentComponent?: ComponentType<PdfDocumentProps>;
 }) {
@@ -85,6 +91,12 @@ export function PdfViewer({
   // `retry` remounts the Document so pdf.js starts over.
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  // The file has a password, which pdf.js waits for.
+  const [asked, setAsked] = useState<{
+    submit: (password: string) => void;
+    wrong: boolean;
+  } | null>(null);
+  const typed = useRef<string | null>(null);
 
   // A different file starts clean, never with the previous file's pages.
   const [shownSrc, setShownSrc] = useState(src);
@@ -95,6 +107,7 @@ export function PdfViewer({
     setPageSizes({});
     setSizeKnown(false);
     setLoadFailed(false);
+    setAsked(null);
   }
 
   // The file often becomes reachable while the user is elsewhere, so coming back to
@@ -108,6 +121,7 @@ export function PdfViewer({
 
   const clearOnError = () => {
     setLoadFailed(true);
+    setAsked(null);
     setPdf(null);
     setNumPages(0);
     setPageSizes({});
@@ -267,20 +281,22 @@ export function PdfViewer({
 
   return (
     <div className="flex size-full flex-col overflow-hidden">
-      <PdfToolbar
-        numPages={numPages}
-        currentPage={currentPage}
-        goToPage={goToPage}
-        scale={scale}
-        sizeKnown={sizeKnown}
-        showThumbnails={showThumbnails}
-        onToggleThumbnails={() => setShowThumbnails((v) => !v)}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onZoomTo={applyScale}
-        onFitWidth={fitWidth}
-        search={search}
-      />
+      {!asked && (
+        <PdfToolbar
+          numPages={numPages}
+          currentPage={currentPage}
+          goToPage={goToPage}
+          scale={scale}
+          sizeKnown={sizeKnown}
+          showThumbnails={showThumbnails}
+          onToggleThumbnails={() => setShowThumbnails((v) => !v)}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onZoomTo={applyScale}
+          onFitWidth={fitWidth}
+          search={search}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1">
         {showThumbnails && (
@@ -306,6 +322,9 @@ export function PdfViewer({
                   file={src}
                   onLoadSuccess={(doc) => {
                     setLoadFailed(false);
+                    setAsked(null);
+                    if (typed.current !== null) onUnlocked?.(typed.current);
+                    typed.current = null;
                     setPdf(doc);
                     setNumPages(doc.numPages);
                     setPageSizes({});
@@ -325,10 +344,26 @@ export function PdfViewer({
                   }}
                   onLoadError={clearOnError}
                   onSourceError={clearOnError}
+                  onPassword={(submit, reason) =>
+                    setAsked({ submit, wrong: reason === PasswordResponses.INCORRECT_PASSWORD })
+                  }
                   // No <Suspense> boundary anywhere in this app; use the plain
                   // loading/error props instead of thrown promises.
                   suspense={false}
-                  loading={<p className="p-4 text-sm text-muted-foreground">Loading {name}…</p>}
+                  loading={
+                    asked ? (
+                      <LockedFile
+                        error={asked.wrong ? "Wrong password" : null}
+                        onSubmit={(password) => {
+                          typed.current = password;
+                          setAsked({ ...asked, wrong: false });
+                          asked.submit(password);
+                        }}
+                      />
+                    ) : (
+                      <p className="p-4 text-sm text-muted-foreground">Loading {name}…</p>
+                    )
+                  }
                   error={
                     <div className="flex items-center gap-3 p-4">
                       <p className="text-sm text-destructive">Couldn't load {name}.</p>

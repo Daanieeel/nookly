@@ -335,8 +335,10 @@ export async function search(
     `SELECT ${ENTITY_COLUMNS} FROM entities e
      WHERE ${SEARCHABLE}
        AND (e.title LIKE ? ESCAPE '\\'
-         OR EXISTS (SELECT 1 FROM blocks b WHERE b.entity_id = e.id AND b.content LIKE ? ESCAPE '\\'))${narrow.sql}
+         OR EXISTS (SELECT 1 FROM blocks b WHERE b.entity_id = e.id AND b.content LIKE ? ESCAPE '\\')
+         OR EXISTS (SELECT 1 FROM file_search s WHERE s.entity_id = e.id AND s.content LIKE ? ESCAPE '\\'))${narrow.sql}
      ORDER BY (e.title LIKE ? ESCAPE '\\') DESC, (e.title LIKE ? ESCAPE '\\') DESC, e.updated_at DESC LIMIT ?`,
+    like,
     like,
     like,
     ...narrow.params,

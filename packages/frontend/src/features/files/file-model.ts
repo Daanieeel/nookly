@@ -10,7 +10,6 @@ import {
 } from "date-fns";
 import type { GroupDef } from "#/components/grouped-view/grouping.ts";
 import { currentWeekStartsOn } from "#/lib/week-start.ts";
-import type { ReindexProgress } from "#/lib/api/files.ts";
 import type { Entity, FileEntity, Label } from "#/lib/api/types.ts";
 import { UNLABELLED } from "@nookly/shared/label-shelf";
 import { type DisplaySummary, type ViewPreset, is } from "#/features/views/view-presets.ts";
@@ -203,12 +202,6 @@ export function fileGroupDefs(
     name: bucket.name,
     match: (f) => bucketOf(f) === bucket.id,
   }));
-}
-
-/// The reindex button's text: how far along it is while running.
-export function reindexLabel(progress: ReindexProgress | null): string {
-  if (!progress) return "Reindex";
-  return progress.total > 0 ? `Reindexing ${progress.done} of ${progress.total}` : "Reindexing";
 }
 
 /// Ready made Files Views (D74): the files waiting for a label, and the pinned ones.

@@ -17,27 +17,20 @@ import {
   libreofficeInstallOptions,
   officeConverterAvailable,
 } from "#/lib/api/office.ts";
+import { fileHasPassword, openLockedFile } from "#/lib/api/files.ts";
 import type { FileEntity } from "#/lib/api/types.ts";
 import { fileViewerThemeClass, useFileViewerIsDark } from "#/lib/file-viewer-theme.ts";
 import { useRememberedScroll } from "#/hooks/use-remembered-scroll.ts";
 import { InvertibleDocument } from "./document-frame";
 import { PdfViewer } from "./pdf-viewer";
+import { LockedFile } from "./locked-file";
 import { type OfficeFormat, filePath } from "./file-kind";
 
 /// Past these a sheet shows its top left corner; the whole thing is one "Open in" away.
 const MAX_ROWS = 2000;
 const MAX_COLUMNS = 100;
 
-/// `fallback` is the viewer's "open it elsewhere" placeholder, with an optional hint.
-export function OfficeViewer({
-  file,
-  src,
-  format,
-  name,
-  fallback,
-  initialPage,
-  onInitialPageShown,
-}: {
+interface OfficeViewerProps {
   file: FileEntity;
   src: string;
   format: OfficeFormat;
@@ -46,7 +39,73 @@ export function OfficeViewer({
   /// A page to open on, for the formats shown as pages (the converted ones).
   initialPage?: number;
   onInitialPageShown?: () => void;
-}) {
+}
+
+/// `fallback` is the viewer's "open it elsewhere" placeholder, with an optional hint.
+export function OfficeViewer(props: OfficeViewerProps) {
+  const { file, src, fallback } = props;
+  const { data: locked, isPending } = useQuery({
+    queryKey: qk.files.hasPassword(file.entity.id, src),
+    queryFn: () => fileHasPassword(file.entity.id),
+    staleTime: Infinity,
+    retry: false,
+  });
+  if (isPending) return <Loading label="Opening…" />;
+  if (locked) return <LockedOfficeViewer {...props} />;
+  // It has a password of a kind Nookly can't open.
+  if (file.textState === "locked") {
+    return fallback("This file has a password. Open it in its own app.");
+  }
+  return <Drawn {...props} />;
+}
+
+/// Asks for the password, then shows the opened file from memory.
+function LockedOfficeViewer(props: OfficeViewerProps) {
+  const { file, format, name, fallback, initialPage, onInitialPageShown } = props;
+  const [url, setUrl] = useState<string | null>(null);
+  const open = useMutation({
+    mutationFn: (password: string) => openLockedFile(file.entity.id, password),
+    // The password is not kept once the file is open.
+    gcTime: 0,
+    onSuccess: (contents) => setUrl(URL.createObjectURL(new Blob([contents]))),
+  });
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+  if (!url) {
+    return (
+      <LockedFile
+        onSubmit={(password) => open.mutate(password)}
+        error={open.error?.message}
+        status={open.isPending ? "pending" : "idle"}
+      />
+    );
+  }
+  // Word and Excel files come back as they are; the rest as a PDF.
+  return format === "convert" ? (
+    <PdfViewer
+      src={url}
+      name={name}
+      initialPage={initialPage}
+      onInitialPageShown={onInitialPageShown}
+    />
+  ) : (
+    <Drawn {...props} src={url} fallback={fallback} />
+  );
+}
+
+function Drawn({
+  file,
+  src,
+  format,
+  name,
+  fallback,
+  initialPage,
+  onInitialPageShown,
+}: OfficeViewerProps) {
   return format === "docx" ? (
     <DocxViewer file={file} src={src} name={name} fallback={fallback} />
   ) : format === "xlsx" ? (

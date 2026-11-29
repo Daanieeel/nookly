@@ -1,7 +1,10 @@
 use crate::error::AppResult;
+use preview::Preview;
 use rusqlite::types::Value;
 use rusqlite::{params, params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
+
+mod preview;
 
 /// Upserts the title, preserving any previously indexed content (e.g. a Note's block text)
 /// so renaming an entity doesn't blow away its indexed body.
@@ -47,8 +50,8 @@ pub struct SearchHit {
     /// Set when the match came from one block of a Note/Jot rather
     /// than the entity's title. A page can yield several block hits.
     pub block_id: Option<String>,
-    /// The matching block's text around the hit, matched terms wrapped in
-    /// `\u{1}` / `\u{2}` (see `char(1)`/`char(2)` below). Only set alongside `block_id`.
+    /// The text around the match, from a block or from a Bookmark's or File's own
+    /// text, matched terms wrapped in `\u{1}` / `\u{2}`.
     pub snippet: Option<String>,
     /// The page the block actually lives in. Differs from `entity_id` when the
     /// block belongs to notes embedded in another entity's page (Course Notes,
@@ -93,11 +96,11 @@ impl SearchRequest {
     }
 }
 
-/// Turns free user input into a safe FTS5 expression: every whitespace separated
-/// word becomes a quoted prefix term (`"word"*`), ANDed together, so punctuation
-/// like `-` or `:` can't be parsed as FTS syntax. `column` scopes each term.
-fn match_expression(query: &str, column: Option<&str>) -> Option<String> {
-    let terms: Vec<String> = query
+/// Turns free user input into safe FTS5 terms: every whitespace separated word
+/// becomes a quoted prefix term (`"word"*`), so punctuation like `-` or `:` can't
+/// be parsed as FTS syntax. `column` scopes each term.
+fn match_terms(query: &str, column: Option<&str>) -> Vec<String> {
+    query
         .split_whitespace()
         .map(|word| word.replace('"', ""))
         .filter(|word| !word.is_empty())
@@ -105,12 +108,13 @@ fn match_expression(query: &str, column: Option<&str>) -> Option<String> {
             Some(col) => format!("{col} : \"{word}\"*"),
             None => format!("\"{word}\"*"),
         })
-        .collect();
-    if terms.is_empty() {
-        None
-    } else {
-        Some(terms.join(" "))
-    }
+        .collect()
+}
+
+/// An FTS5 expression asking for every word of the query, if it has any.
+fn match_expression(query: &str, column: Option<&str>) -> Option<String> {
+    let terms = match_terms(query, column);
+    (!terms.is_empty()).then(|| terms.join(" "))
 }
 
 /// Full-text search across the whole app, deliberately not Space-scoped (§6) unless
@@ -253,10 +257,10 @@ pub fn search_ranked(conn: &Connection, req: &SearchRequest) -> AppResult<Vec<Se
             sources.push(format!(
                 "SELECT * FROM (
                    SELECT 3 AS src, 0 AS tier, f.rank AS rank,
-                          e.id, e.space_id, e.title, e.type, e.icon, NULL, f.snip, NULL,
+                          e.id, e.space_id, e.title, e.type, e.icon, NULL, NULL, NULL,
                           e.key_prefix || '-' || e.key_number
                    FROM (
-                     SELECT entity_id, rank, snippet(search_index, 3, char(1), char(2), '…', 16) AS snip
+                     SELECT entity_id, rank
                      FROM search_index WHERE search_index MATCH {m}
                    ) f
                    JOIN entities e ON e.id = f.entity_id
@@ -300,20 +304,19 @@ pub fn search_ranked(conn: &Connection, req: &SearchRequest) -> AppResult<Vec<Se
     let rows = stmt.query_map(params_from_iter(binds.0.iter()), row_to_hit)?;
     let rows = rows.collect::<Result<Vec<_>, _>>()?;
     let (mut hits, wanted) = fold_hits(rows, req);
-    load_block_snippets(conn, req, &mut hits, &wanted)?;
+    preview::load(conn, &req.query, &mut hits, &wanted)?;
     Ok(hits)
 }
 
 /// Drops a title hit whose entity already matched by key, and with `one_per_entity`
-/// keeps only the best row per entity, lending it the first snippet found for it.
-/// Block snippets are costly, so they are not read yet: the second value says, per
-/// hit, which block's snippet it needs.
+/// keeps only the best row per entity, lending it the first preview found for it.
+/// No preview is read yet: the second value says, per hit, where its own comes from.
 fn fold_hits(
     rows: Vec<(u8, SearchHit)>,
     req: &SearchRequest,
-) -> (Vec<SearchHit>, Vec<Option<String>>) {
+) -> (Vec<SearchHit>, Vec<Option<Preview>>) {
     let mut out: Vec<SearchHit> = Vec::new();
-    let mut wanted: Vec<Option<String>> = Vec::new();
+    let mut wanted: Vec<Option<Preview>> = Vec::new();
     let mut keyed = std::collections::HashSet::new();
     let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let mut seen = std::collections::HashSet::new();
@@ -329,20 +332,21 @@ fn fold_hits(
         if src == 0 {
             keyed.insert(hit.entity_id.clone());
         }
+        let preview = match src {
+            2 => hit.block_id.clone().map(Preview::Block),
+            3 => Some(Preview::Content),
+            _ => None,
+        };
         if req.one_per_entity {
             if let Some(&i) = at.get(&hit.entity_id) {
-                if out[i].snippet.is_none() && wanted[i].is_none() {
-                    if src == 2 {
-                        wanted[i] = hit.block_id;
-                    } else {
-                        out[i].snippet = hit.snippet;
-                    }
+                if wanted[i].is_none() {
+                    wanted[i] = preview;
                 }
                 continue;
             }
             at.insert(hit.entity_id.clone(), out.len());
         }
-        wanted.push(if src == 2 { hit.block_id.clone() } else { None });
+        wanted.push(preview);
         out.push(hit);
     }
     if let Some(n) = req.limit {
@@ -350,34 +354,6 @@ fn fold_hits(
         wanted.truncate(n);
     }
     (out, wanted)
-}
-
-/// Reads the matching text of the blocks the final list shows, and only those.
-fn load_block_snippets(
-    conn: &Connection,
-    req: &SearchRequest,
-    hits: &mut [SearchHit],
-    wanted: &[Option<String>],
-) -> AppResult<()> {
-    let ids: Vec<&String> = wanted.iter().flatten().collect();
-    let Some(match_query) = match_expression(&req.query, None).filter(|_| !ids.is_empty()) else {
-        return Ok(());
-    };
-    let marks = vec!["?"; ids.len()].join(", ");
-    let mut stmt = conn.prepare(&format!(
-        "SELECT block_id, snippet(blocks_fts, 1, char(1), char(2), '…', 16)
-         FROM blocks_fts WHERE blocks_fts MATCH ?1 AND block_id IN ({marks})"
-    ))?;
-    let args = std::iter::once(&match_query).chain(ids);
-    let found: std::collections::HashMap<String, String> = stmt
-        .query_map(params_from_iter(args), |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<Result<_, _>>()?;
-    for (hit, block) in hits.iter_mut().zip(wanted) {
-        if let Some(snippet) = block.as_ref().and_then(|id| found.get(id)) {
-            hit.snippet = Some(snippet.clone());
-        }
-    }
-    Ok(())
 }
 
 /// Splits a key shaped query (`TSK-14`, `tsk14`, `tsk 1`) into its prefix and number
@@ -953,6 +929,123 @@ mod tests {
         req.labels = vec![];
         req.space_id = Some(study.id.clone());
         assert_eq!(ids(&req), [task.id.clone()]);
+    }
+
+    /// A file in a new in memory database with `content` as its readable text.
+    fn file_with_text(conn: &Connection, space_id: &str, name: &str, content: &str) -> String {
+        let id = create_entity(conn, space_id.into(), "file".into(), name.into(), None)
+            .unwrap()
+            .id;
+        index_entity_content(conn, &id, content).unwrap();
+        id
+    }
+
+    fn filler(words: usize) -> String {
+        "lorem ipsum dolor sit amet ".repeat(words / 5)
+    }
+
+    #[test]
+    fn file_previews_show_the_match_in_short_and_long_files() {
+        let conn = crate::db::test_conn();
+        let space = create_space(&conn, "Work".into(), None, "#000".into()).unwrap();
+        let short = file_with_text(&conn, &space.id, "Short", "we saw a Crème Brûlée today");
+        // Far past the size the database can preview quickly, with the match near the end.
+        let long = file_with_text(
+            &conn,
+            &space.id,
+            "Long",
+            &format!("{}the crème brûlée recipe {}", filler(20_000), filler(500)),
+        );
+        // Two words far apart in a long file: the preview shows one of them.
+        let apart = file_with_text(
+            &conn,
+            &space.id,
+            "Apart",
+            &format!("papaya {}mango {}", filler(20_000), filler(500)),
+        );
+
+        let snippet = |query: &str, id: &str, one_per_entity: bool| -> String {
+            let mut req = request(query);
+            req.one_per_entity = one_per_entity;
+            search_ranked(&conn, &req)
+                .unwrap()
+                .into_iter()
+                .find(|h| h.entity_id == id)
+                .unwrap()
+                .snippet
+                .unwrap()
+        };
+        for one_per_entity in [true, false] {
+            let found = snippet("creme brul", &short, one_per_entity);
+            assert!(
+                found.contains("\u{1}Crème\u{2} \u{1}Brûlée\u{2}"),
+                "{found}"
+            );
+            let found = snippet("creme brul", &long, one_per_entity);
+            assert!(
+                found.contains("\u{1}crème\u{2} \u{1}brûlée\u{2} recipe"),
+                "{found}"
+            );
+            assert!(found.starts_with('…') && found.ends_with('…'), "{found}");
+            assert!(found.chars().count() < 200, "{found}");
+            let found = snippet("papaya mango", &apart, one_per_entity);
+            assert!(
+                found.contains("\u{1}papaya\u{2}") || found.contains("\u{1}mango\u{2}"),
+                "{found}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_title_match_borrows_the_preview_from_the_file_text() {
+        let conn = crate::db::test_conn();
+        let space = create_space(&conn, "Work".into(), None, "#000".into()).unwrap();
+        let file = file_with_text(&conn, &space.id, "Kiwi list", "buy kiwi and plums");
+
+        let mut req = request("kiwi");
+        req.one_per_entity = true;
+        req.limit = Some(1);
+        let hits = search_ranked(&conn, &req).unwrap();
+        assert_eq!(hits[0].entity_id, file);
+        assert!(hits[0]
+            .snippet
+            .as_deref()
+            .unwrap()
+            .contains("\u{1}kiwi\u{2}"));
+    }
+
+    /// Previewing a match gets much slower the longer a file is (a few seconds for one
+    /// long file) and the database is locked while it runs, so a search over many and
+    /// long files has to stay quick.
+    #[test]
+    fn search_stays_quick_with_long_file_texts() {
+        let conn = crate::db::test_conn();
+        let space = create_space(&conn, "Work".into(), None, "#000".into()).unwrap();
+        let text = filler(4_000);
+        for i in 0..150 {
+            file_with_text(&conn, &space.id, &format!("Report {i}"), &text);
+        }
+        file_with_text(&conn, &space.id, "Server log", &filler(250_000));
+
+        let budget: u128 = if cfg!(debug_assertions) { 1_000 } else { 250 };
+        for query in ["l", "lorem", "lorem ipsum"] {
+            let mut req = request(query);
+            req.one_per_entity = true;
+            req.limit = Some(50);
+            let mut times: Vec<u128> = Vec::new();
+            while times.len() < 3 && times.iter().all(|&t| t > budget) {
+                let start = std::time::Instant::now();
+                let hits = search_ranked(&conn, &req).unwrap();
+                times.push(start.elapsed().as_millis());
+                assert_eq!(hits.len(), 50);
+                assert!(hits.iter().all(|h| h.snippet.is_some()));
+            }
+            eprintln!("search {query:?} over long files: {times:?} ms");
+            assert!(
+                times.iter().any(|&t| t <= budget),
+                "{query:?} took {times:?} ms (budget {budget} ms)"
+            );
+        }
     }
 
     /// The 50 ms budget of the search surfaces (the fastest of a few runs, so a busy machine
