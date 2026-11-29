@@ -330,11 +330,22 @@ describe("the stack icon", () => {
 
 // Large, there is room to show layers seen at an angle, which would be mush at 14 pixels.
 describe("a large stack", () => {
-  it("draws a layer in front of the edges of two more", () => {
+  it("draws a soft cornered layer in front of two see through ones", () => {
     const svg = svgOf(<StackIcon size={32} />);
-    expect(svg.querySelectorAll("mask[id$='-inside'] path")).toHaveLength(1);
-    expect(svg.querySelectorAll("mask[id$='-inside'] rect")).toHaveLength(0);
-    expect(svg.querySelectorAll("g[mask$='-outside)'] path[stroke]")).toHaveLength(2);
+    const front = [...svg.querySelectorAll("mask[id$='-inside'] rect")];
+    const behind = [...svg.querySelectorAll("g[mask$='-outside)'] rect[opacity]")];
+    expect(front).toHaveLength(1);
+    expect(behind).toHaveLength(2);
+    // The lowest comes first and is the faintest, and each is shaded on its own.
+    const [low, middle] = behind.map((layer) => Number(layer.getAttribute("opacity")));
+    expect(low).toBeLessThan(middle ?? 0);
+    expect(middle).toBeLessThan(0.7);
+    expect(svg.querySelectorAll("g[mask$='-outside)'] g[filter$='-jelly)']")).toHaveLength(2);
+    // One shape three times over, so the edges line up.
+    const forms = [...front, ...behind].map(
+      (layer) => `${layer.getAttribute("width")} ${layer.getAttribute("rx")}`,
+    );
+    expect(new Set(forms).size).toBe(1);
   });
 
   it("has two relatives drawn as sheets and as papers", () => {
