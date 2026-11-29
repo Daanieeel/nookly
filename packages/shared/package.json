@@ -34,7 +34,8 @@
     "./blocks": "./src/blocks/index.ts",
     "./blocks/*": "./src/blocks/*.ts",
     "./vim": "./src/editor/index.ts",
-    "./toggle-bounds": "./src/editor/toggle-bounds.ts"
+    "./toggle-bounds": "./src/editor/toggle-bounds.ts",
+    "./toggle-sections": "./src/editor/toggle-sections.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -848,6 +848,7 @@ pub fn render_page_markdown(conn: &Connection, entity_id: &str) -> AppResult<Str
     let blocks = list_blocks(conn, entity_id)?;
     let markdown = blocks
         .iter()
+        .filter(|block| !block_types::is_toggle_end(block))
         .map(block_to_markdown)
         .collect::<Vec<_>>()
         .join("\n\n");

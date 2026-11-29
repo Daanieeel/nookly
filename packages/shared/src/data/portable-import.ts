@@ -18,7 +18,7 @@ const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
 /// The block types the phone takes as they are, with the attributes each may carry.
 const KNOWN_BLOCKS = new Map<string, { attrs: Map<string, "toggle" | "marker" | "int" | "text"> }>([
-  ["paragraph", { attrs: new Map() }],
+  ["paragraph", { attrs: new Map([["toggleEnd", "text" as const]]) }],
   ...["heading1", "heading2", "heading3", "heading4", "heading5", "heading6"].map(
     (type) => [type, { attrs: new Map([["toggle", "toggle" as const]]) }] as const,
   ),

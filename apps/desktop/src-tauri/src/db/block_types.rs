@@ -108,8 +108,18 @@ const TOGGLE_STATES: &[&str] = &["open", "closed"];
 const HEADING_ATTRS: &[BlockAttrDef] = &[BlockAttrDef {
     name: "toggle",
     kind: AttrKind::Enum(TOGGLE_STATES),
-    description: "Makes the heading a toggle heading: 'closed' hides the blocks below it up to the \
-                  next heading of the same or a higher level, 'open' shows them. Omit for a plain heading.",
+    description: "Makes the heading a toggle heading: 'closed' hides the blocks of its section, \
+                  'open' shows them. The section ends at the paragraph whose toggleEnd names the \
+                  heading, or without one at the next heading of the same or a higher level. Omit \
+                  for a plain heading.",
+}];
+
+/// A paragraph takes one attr, which makes it the hidden end of a toggle heading's section.
+const PARAGRAPH_ATTRS: &[BlockAttrDef] = &[BlockAttrDef {
+    name: "toggleEnd",
+    kind: AttrKind::Text,
+    description: "The block id of a toggle heading: this paragraph, left empty, is where that \
+                  heading's section ends. The editor adds it and never shows it.",
 }];
 
 const LIST_MARKERS: &[&str] = &["a.", "a)", "A.", "A)"];
@@ -258,12 +268,21 @@ pub fn list_items<'a>(
     items
 }
 
-/// The attrs `block_type` accepts: a custom block's own, the heading attrs, or none.
+/// Whether `block` is the hidden end of a toggle heading's section, which shows nowhere. One
+/// somebody gave text is a paragraph like any other.
+pub fn is_toggle_end(block: &Block) -> bool {
+    block.block_type == "paragraph"
+        && block.content.is_empty()
+        && block.attrs.get("toggleEnd").is_some_and(|v| !v.is_empty())
+}
+
+/// The attrs `block_type` accepts: its own, or none.
 pub fn declared_attrs(block_type: &str) -> &'static [BlockAttrDef] {
     match block_type {
         "heading1" | "heading2" | "heading3" | "heading4" | "heading5" | "heading6" => {
             HEADING_ATTRS
         }
+        "paragraph" => PARAGRAPH_ATTRS,
         "numbered_list" => NUMBERED_LIST_ATTRS,
         "table" => TABLE_ATTRS,
         _ => lookup(block_type).map_or(&[], |def| def.attrs),

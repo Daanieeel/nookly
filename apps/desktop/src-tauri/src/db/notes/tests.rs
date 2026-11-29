@@ -469,6 +469,34 @@ fn markdown_export_covers_every_block_type() {
 }
 
 #[test]
+fn markdown_export_leaves_out_the_hidden_end_of_a_toggle_section() {
+    let conn = crate::db::test_conn();
+    let space =
+        crate::db::spaces::create_space(&conn, "Study".into(), None, "#000".into()).unwrap();
+    let page = create_page(&conn, space.id, "note", "Lecture 1".into()).unwrap();
+    let add = |content: &str, attrs: BlockAttrs| {
+        create_block_with_attrs(
+            &conn,
+            &page.id,
+            "paragraph".into(),
+            content.into(),
+            None,
+            None,
+            None,
+            attrs,
+        )
+        .unwrap()
+    };
+    add("Inside", BlockAttrs::new());
+    let end = BlockAttrs::from([("toggleEnd".to_string(), "blk_heading".to_string())]);
+    add("", end);
+    add("Outside", BlockAttrs::new());
+
+    let markdown = render_page_markdown(&conn, &page.id).unwrap();
+    assert_eq!(markdown, "Inside\n\nOutside");
+}
+
+#[test]
 fn reorder_changes_export_order() {
     let conn = crate::db::test_conn();
     let space =

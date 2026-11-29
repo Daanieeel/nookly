@@ -10,7 +10,9 @@ All notable changes to Nookly are listed here.
 
 ### Changed
 
-- The toggle you are typing in now shows as a gray area, so you can see where it ends.
+- A toggle heading now holds everything you write under it, other headings too. While you type inside, a gray area shows what it holds.
+- Leave a toggle with the down arrow on its last line, or click the line below it.
+- Devices still on an older version show a blank line where a toggle heading ends.
 - Empty file, picture, video and audio blocks look tidier in narrow windows.
 
 ### Fixed
@@ -18,6 +20,7 @@ All notable changes to Nookly are listed here.
 - Fixed toggle headings losing their toggle when you changed their size by typing #.
 - Fixed links to a block breaking when you typed # to turn it into a heading.
 - Fixed the extra space at the right edge of the window's title bar.
+- Fixed the server field in the account window breaking apart when you change the server.
 
 ## 1.1.1 (2026-11-27)
 

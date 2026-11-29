@@ -208,3 +208,14 @@ describe("markerFor", () => {
     expect(markerFor(marker, index)).toBe(expected);
   });
 });
+
+describe("the hidden end of a toggle heading's section", () => {
+  it("prints as nothing", () => {
+    const end = block("paragraph", "", { attrs: { toggleEnd: "blk_heading" } });
+    expect(one(end)).toEqual([]);
+  });
+
+  it("leaves an empty line of the writer's own", () => {
+    expect(one(block("paragraph", ""))).toHaveLength(1);
+  });
+});

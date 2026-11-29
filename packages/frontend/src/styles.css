@@ -271,11 +271,13 @@
   .tiptap-content .toggle-block[data-toggle="closed"] .toggle-content p:not(:first-child) {
     display: none;
   }
-  .tiptap-content .toggle-folded {
+  .tiptap-content .toggle-folded,
+  /* The saved end of a toggle heading's section (`@nookly/shared/toggle-sections`). */
+  .tiptap-content .toggle-end {
     display: none;
   }
-  /* The toggle being typed in (`@nookly/shared/toggle-bounds`): a gray area with a bar on its
-     left, from its first line to its last. It sits beside the editor, not inside it. */
+  /* The toggle being typed in (`@nookly/shared/toggle-bounds`): a gray area from its first
+     line to its last. It sits beside the editor, not inside it. */
   .toggle-bounds {
     position: absolute;
     box-sizing: content-box;
@@ -283,7 +285,6 @@
     padding: 0.25rem 0.25rem 0.25rem 0.625rem;
     border-radius: var(--radius-md);
     background: color-mix(in oklab, var(--foreground) 5%, transparent);
-    box-shadow: inset 2px 0 0 color-mix(in oklab, var(--foreground) 25%, transparent);
     pointer-events: none;
   }
   .toggle-bounds[hidden] {

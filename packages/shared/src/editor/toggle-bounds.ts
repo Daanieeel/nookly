@@ -1,9 +1,10 @@
 /// An outline around the toggle the cursor is typing in, on the desktop and on the phone: a
-/// plain toggle, or a toggle heading with everything under it up to the next heading of its
-/// level. Without it nothing on the page says where a toggle ends.
+/// plain toggle, or a toggle heading with everything it holds (`toggle-sections.ts`).
+/// Without it nothing on the page says where a toggle ends.
 import type { ResolvedPos } from "prosemirror-model";
 import { type EditorState, Plugin, PluginKey } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
+import { blockPosition, toggleSections } from "./toggle-sections.ts";
 
 /// The range of the blocks a toggle holds, as positions between them.
 export interface ToggleRange {
@@ -27,30 +28,9 @@ function toggleBlock($head: ResolvedPos): ToggleRange | null {
 function toggleSection($head: ResolvedPos, showClosed: boolean): ToggleRange | null {
   const { doc } = $head;
   const current = $head.index(0);
-  const open: { from: number; level: number; folded: boolean }[] = [];
-  let section: { from: number; level: number; folded: boolean } | undefined;
-  let end = doc.content.size;
-  let pos = 0;
-  for (let index = 0; index < doc.childCount; index++) {
-    const node = doc.child(index);
-    const level = node.type.name === "heading" ? Number(node.attrs.level) : null;
-    if (level !== null) {
-      if (index > current && section && level <= section.level) {
-        end = pos;
-        break;
-      }
-      if (index <= current) {
-        while ((open.at(-1)?.level ?? 0) >= level) open.pop();
-        if (node.attrs.toggle) {
-          open.push({ from: pos, level, folded: node.attrs.toggle !== "open" });
-        }
-      }
-    }
-    if (index === current) section = open.at(-1);
-    pos += node.nodeSize;
-  }
-  if (!section || (section.folded && !showClosed)) return null;
-  return { from: section.from, to: end };
+  const section = toggleSections(doc).findLast((s) => s.heading <= current && current < s.end);
+  if (!section || (doc.child(section.heading).attrs.toggle !== "open" && !showClosed)) return null;
+  return { from: blockPosition(doc, section.heading), to: blockPosition(doc, section.end) };
 }
 
 /// The toggle around the cursor, or `null` outside of one.

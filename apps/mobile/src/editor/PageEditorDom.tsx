@@ -62,6 +62,7 @@ import {
   toggleTasks,
   typingKeys,
   toggleOutline,
+  toggleSectionKeeper,
 } from "./commands.ts";
 import { loadGate } from "./load-gate.ts";
 import { findPlugin, findQuery, findResult, findStep } from "./find.ts";
@@ -297,8 +298,9 @@ ${PLACEHOLDER_CSS}
 .pm .callout { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; border: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .pm .toggle { margin: 0 0 .6em; padding-left: .9em; border-left: 3px solid var(--border); }
 /* The outline around the toggle being typed in. */
-.toggle-bounds { position: absolute; margin: -4px 0 0 -8px; padding: 4px 4px 4px 8px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 5%, transparent); box-shadow: inset 2px 0 0 color-mix(in srgb, var(--fg) 25%, transparent); pointer-events: none; }
+.toggle-bounds { position: absolute; margin: -4px 0 0 -8px; padding: 4px 4px 4px 8px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 5%, transparent); pointer-events: none; }
 .toggle-bounds[hidden] { display: none; }
+.pm .toggle-end { display: none; }
 @supports (corner-shape: superellipse(1.6)) { .toggle-bounds { corner-shape: superellipse(1.6); } }
 .pm .card { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); font-size: .9em; user-select: none; }
 .pm .math { font-family: ui-monospace, Menlo, monospace; color: var(--muted); }
@@ -514,6 +516,7 @@ export default function PageEditorDom({
           gapCursor(),
           codeHighlightPlugin(codeSpans),
           findPlugin(),
+          toggleSectionKeeper(),
           toggleOutline(),
         ],
       }),

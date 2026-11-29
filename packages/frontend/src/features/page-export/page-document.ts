@@ -359,6 +359,9 @@ export const BLOCK_EXPORTERS = {
   file: mediaLine("file"),
 } satisfies Record<BlockType, BlockExporter>;
 
+const isToggleEndBlock = (block: Block) =>
+  block.blockType === "paragraph" && !block.content && Boolean(block.attrs.toggleEnd);
+
 /// The page's blocks in order, laid out for print. A block type this version does not know
 /// (from a newer app) still exports its text as a paragraph.
 const hasExporter = (type: string): type is keyof typeof BLOCK_EXPORTERS =>
@@ -369,6 +372,8 @@ export function pageDocument(title: string, blocks: Block[]): ExportDocument {
     title,
     blocks: [...blocks]
       .sort((a, b) => a.position - b.position)
+      // The saved end of a toggle heading's section is not a line of the page.
+      .filter((block) => !isToggleEndBlock(block))
       .flatMap((block): ExportBlock[] => {
         return hasExporter(block.blockType)
           ? BLOCK_EXPORTERS[block.blockType](block)

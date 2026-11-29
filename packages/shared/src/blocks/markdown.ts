@@ -402,7 +402,11 @@ export function blockToNode(block: Block): JSONNode {
       }
       return {
         type: "paragraph",
-        attrs: { blockId },
+        // A paragraph may be the hidden end of a toggle heading's section.
+        attrs:
+          block.blockType === "paragraph" && block.attrs.toggleEnd
+            ? { blockId, toggleEnd: block.attrs.toggleEnd }
+            : { blockId },
         content: nonEmpty(decodeInlineLines(block.content)),
       };
   }
@@ -510,6 +514,8 @@ export function nodeToBlockInput(node: JSONNode): BlockInput | null {
         blockId,
         blockType: "paragraph",
         content: encodeInline(node.content, { breaks: true }),
+        // The hidden end of a toggle heading's section only; `""` keeps a line plain.
+        attrs: { toggleEnd: asString(node.attrs?.toggleEnd) ?? "" },
       };
     case "heading": {
       const level = asNumber(node.attrs?.level) ?? 1;

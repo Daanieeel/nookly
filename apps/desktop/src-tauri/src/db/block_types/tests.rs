@@ -317,6 +317,9 @@ fn content_and_attrs_are_validated() {
     assert!(validate_attrs("callout", &attrs("variant", "loud")).is_err());
     assert!(validate_attrs("callout", &attrs("title", "x")).is_err());
     assert!(validate_attrs("paragraph", &attrs("title", "x")).is_err());
+    assert!(validate_attrs("paragraph", &attrs("toggleEnd", "blk_a")).is_ok());
+    assert!(validate_attrs("paragraph", &attrs("toggleEnd", "")).is_ok());
+    assert!(validate_attrs("quote", &attrs("toggleEnd", "blk_a")).is_err());
     assert!(validate_attrs("heading2", &attrs("toggle", "closed")).is_ok());
     assert!(validate_attrs("heading2", &attrs("toggle", "yes")).is_err());
     assert!(validate_attrs("numbered_list", &attrs("marker", "a)")).is_ok());

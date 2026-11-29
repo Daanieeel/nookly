@@ -662,3 +662,15 @@ A mind map is the `mindmap` block, an indented list with one idea per line, not 
 **Dragging:** dragged positions are editor owned layout data in a versioned `layout` block attr, the way the circuit block keeps its drawing. The attr holds an id per outline line (a parallel list) and, for each moved node, its offset from the automatic place; a node's offset adds to its parent's, so a dragged branch takes its subtree along. Dragging never changes the outline, and "Reset layout" clears the attr. Ids are never written into the outline text. Every outline edit, from the editor or the CLI, goes through a line diff (longest common subsequence) between the old and new text: unchanged lines, lines moved elsewhere and lines edited in place keep their id, new lines get a fresh one, deleted lines drop theirs, and positions that match no line are cleaned up. A layout made for other text (a pasted or externally written outline) is cleared, so its nodes use the automatic layout and the outline is never touched. The editor follows its own edits in a plugin; a write without a layout of its own, such as the CLI's, is followed in `update_block`. The two implementations share their test cases. Exports and markdown ignore positions and lay out from the outline alone.
 
 **Rejected:** inline markers like `{#a1b2}` (they would leak into markdown, the CLI and every export), and keying positions by path or text (renaming or reordering would lose them).
+
+---
+
+### A toggle heading's section has a saved end
+
+Where a toggle heading's section stops is saved as an empty paragraph with a `toggleEnd` attr naming the heading. The editor never shows it. Only moving the cursor past it leaves the section; no block written inside ends it. A toggle heading without one (written before this, or through the CLI) still reaches to the next heading of its level, and the first edit of the page saves the end where the section is at that moment. Ends pair with their headings by id and, where ids changed (a copy, an import), like brackets.
+
+**Why:** a section that ends at "the next heading" cannot be left at the end of a page, and any heading written inside cuts it short.
+
+**Compatibility:** an attribute, not a new node, so older versions keep reading and writing these pages. They show the end as a blank line, and editing there can drop the attribute, which brings back the old rule for that section without losing any text.
+
+**Rejected:** a new block type (older apps would open such pages read only), ending a section at a divider, a count of blocks on the heading (it drifts when two devices add blocks), and a pointer to the first block outside (it breaks when blocks are copied).

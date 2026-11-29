@@ -1,4 +1,6 @@
 import { toggleBoundsPlugin } from "@nookly/shared/toggle-bounds";
+import { toggleSectionsPlugin } from "@nookly/shared/toggle-sections";
+import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import { setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
 import {
   InputRule,
@@ -205,6 +207,14 @@ export function active(state: EditorState) {
     quote: inside(state, "blockquote"),
   };
 }
+
+/// Where every toggle heading ends, and moving in and out of it, as on the desktop. Changes
+/// that arrive from the document (another device, an undo) are left as they are.
+export const toggleSectionKeeper = () =>
+  toggleSectionsPlugin({
+    showFolded: true,
+    skip: (tr) => Boolean(tr.getMeta(ySyncPluginKey)),
+  });
 
 /// The outline around the toggle being typed in. The phone folds nothing, so it outlines a
 /// closed toggle heading's section too.
