@@ -1,8 +1,9 @@
-import { render } from "@testing-library/react-native";
+import { renderWithGestures as render } from "../test/gesture.tsx";
 import { Text } from "react-native";
 import {
-  type GestureStateManager,
   type GestureTouchEvent,
+  type LegacyGestureStateManager,
+  type LegacyPanGesture,
   PointerType,
   State,
 } from "react-native-gesture-handler";
@@ -11,7 +12,7 @@ import { SidebarOverlay } from "./sidebar/SidebarOverlay.tsx";
 
 /// Puts a pointer of `pointerType` down on the gesture `id`, and says how the gesture took it.
 function touchDown(id: string, pointerType: PointerType) {
-  const manager: GestureStateManager = {
+  const manager: LegacyGestureStateManager = {
     fail: jest.fn(),
     activate: jest.fn(),
     begin: jest.fn(),
@@ -28,7 +29,9 @@ function touchDown(id: string, pointerType: PointerType) {
     allTouches: [],
     changedTouches: [],
   };
-  getByGestureTestId(id).handlers.onTouchesDown?.(event, manager);
+  // SAFETY: the overlay's drag is a pan.
+  const pan = getByGestureTestId(id) as LegacyPanGesture;
+  pan.handlers.onTouchesDown?.(event, manager);
   return manager;
 }
 

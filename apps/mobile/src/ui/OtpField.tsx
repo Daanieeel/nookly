@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type ViewInstance,
+} from "react-native";
 import { useRaised, useScheme, useSemantic } from "./kit/scheme.ts";
 import { useRevealWhileTyping } from "./Screen.tsx";
 import { CORNER, FACE, PRIMARY, RADIUS, SPACE, TINT, elevation, focusDepth } from "./tokens.ts";
@@ -35,8 +42,8 @@ export function OtpField({
   const raised = useRaised();
   const scheme = useScheme();
   const [focused, setFocused] = useState(false);
-  const field = useRef<TextInput>(null);
-  const anchor = useRef<View>(null);
+  const field = useRef<TextInputInstance>(null);
+  const anchor = useRef<ViewInstance>(null);
   const height = useRef(0);
   useRevealWhileTyping(anchor, focused, () => height.current);
   const lit = Math.min(value.length, length - 1);

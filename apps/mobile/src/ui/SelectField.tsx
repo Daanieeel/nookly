@@ -1,6 +1,6 @@
 import { IconSelector } from "@tabler/icons-react-native";
 import { type ReactNode, type RefObject, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type ViewInstance } from "react-native";
 import { FormRow, RowLabel } from "./kit/Form.tsx";
 import { Glyph } from "./kit/Glyph.tsx";
 import { Label } from "./kit/Label.tsx";
@@ -29,7 +29,7 @@ export function SheetTrigger({
   required,
   error,
 }: {
-  ref?: RefObject<View | null>;
+  ref?: RefObject<ViewInstance | null>;
   label: string;
   text: string | null;
   icon?: ReactNode;

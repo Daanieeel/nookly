@@ -11,7 +11,7 @@ import { LayoutTiles } from "./sheet/DisplayParts.tsx";
 
 /// Whether a node is drawn with depth: a shadow stack under it, not a flat fill.
 function raised(node: { props: { style?: StyleProp<ViewStyle> } }) {
-  const { boxShadow } = StyleSheet.flatten(node.props.style);
+  const boxShadow = StyleSheet.flatten(node.props.style)?.boxShadow;
   return Array.isArray(boxShadow) && boxShadow.length > 0;
 }
 

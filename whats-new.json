@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "1.2.2",
+      "date": "2026-11-29",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed pages taking up more and more space the more you edited them.",
+          "Fixed files on iPhone and iPad sometimes being used before they had finished saving."
+        ]
+      }
+    },
+    {
       "version": "1.2.1",
       "date": "2026-11-29",
       "highlights": [

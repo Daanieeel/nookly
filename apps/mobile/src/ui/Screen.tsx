@@ -8,6 +8,8 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
+  type ViewInstance,
 } from "react-native";
 import { PAGE_BACKGROUND, cn } from "./classes.ts";
 import { useInSheet } from "./sheet/Sheet.tsx";
@@ -30,7 +32,7 @@ export { RevealProvider, useReveal } from "./reveal.ts";
 /// over the bottom of the page, so once it is up the page scrolls just enough to keep the
 /// field above it. Nothing happens where no page scrolls (a sheet).
 export function useRevealWhileTyping(
-  anchor: RefObject<View | null>,
+  anchor: RefObject<ViewInstance | null>,
   typing: boolean,
   height: () => number,
 ) {
@@ -78,8 +80,8 @@ function ScrollingScreen({
   refreshing?: boolean;
 }) {
   const groupedBackground = useSemantic("groupedBackground");
-  const scroll = useRef<ScrollView>(null);
-  const content = useRef<View>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const content = useRef<ViewInstance>(null);
   const offset = useRef(0);
   const height = useRef(0);
   const top = useSlotStore();
@@ -99,7 +101,7 @@ function ScrollingScreen({
   }, []);
   /// `y` is measured from the top of `anchor`; the page scrolls just enough to show it.
   const reveal = useMemo(
-    () => (anchor: View, y: number) => {
+    () => (anchor: ViewInstance, y: number) => {
       const node = content.current;
       if (!node) return;
       anchor.measureLayout(

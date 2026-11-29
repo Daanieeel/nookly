@@ -165,6 +165,23 @@ describe("what a binding may be", () => {
     expect(checkBinding("search", "").ok).toBe(false);
     expect(checkBinding("search", "Mod+Nonsense").ok).toBe(false);
   });
+
+  // A binding saved earlier that this refuses would fall back to its default.
+  it("keeps every kind of key it accepted before", () => {
+    for (const hotkey of [
+      "Mod+Ü",
+      "Mod+[",
+      "Mod+F12",
+      "Mod+Enter",
+      "Mod+Space",
+      "Mod+MediaPlayPause",
+      "Mod+ContextMenu",
+      "Mod+[KeyS]",
+      "Mod+Esc",
+    ]) {
+      expect(checkBinding("search", hotkey).ok, hotkey).toBe(true);
+    }
+  });
 });
 
 describe("recording a key press", () => {
@@ -197,6 +214,12 @@ describe("recording a key press", () => {
     expect(
       hotkeyFromEvent(key({ key: "Control", code: "ControlLeft", ctrlKey: true }), false),
     ).toBeNull();
+  });
+
+  // A dead key types nothing by itself, so a binding on it could not be read or shown.
+  it("ignores a dead key", () => {
+    expect(hotkeyFromEvent(key({ key: "Dead", code: "KeyE", altKey: true }), true)).toBeNull();
+    expect(hotkeyFromEvent(key({ key: "Dead", code: "BracketLeft" }), false)).toBeNull();
   });
 
   it("records a bare key and named keys", () => {

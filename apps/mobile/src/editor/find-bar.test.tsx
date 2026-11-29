@@ -3,7 +3,7 @@ import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import { FindBar } from "./FindBar.tsx";
 
 const raised = (node: { props: { style?: StyleProp<ViewStyle> } }) => {
-  const { boxShadow } = StyleSheet.flatten(node.props.style);
+  const boxShadow = StyleSheet.flatten(node.props.style)?.boxShadow;
   return Array.isArray(boxShadow) && boxShadow.length > 0;
 };
 

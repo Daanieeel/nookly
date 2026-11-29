@@ -22,7 +22,7 @@ import {
 } from "@tabler/icons-react-native";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, View, type ViewInstance } from "react-native";
 import { useRevealWhileTyping } from "../ui/Screen.tsx";
 import { useLocalWrite } from "../data/context.tsx";
 import { useSetting } from "../data/settings.ts";
@@ -62,7 +62,7 @@ function Subtasks({ id, readOnly }: { id: string; readOnly: boolean }) {
   const { data: progress } = useSubtaskProgress(id);
   const [title, setTitle] = useState("");
   const add = useLocalWrite((db, text: string) => createSubtask(db, id, text));
-  const field = useRef<View>(null);
+  const field = useRef<ViewInstance>(null);
   const [typing, setTyping] = useState(false);
   useRevealWhileTyping(field, typing, () => ADD_ROW_HEIGHT);
   const submit = () => {

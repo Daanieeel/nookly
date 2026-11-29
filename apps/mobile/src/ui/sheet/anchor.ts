@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { Dimensions, type View } from "react-native";
+import { Dimensions, type ViewInstance } from "react-native";
 import { useWindowOverride } from "../window-override.ts";
 import type { Rect } from "./placement.ts";
 
@@ -39,7 +39,7 @@ export const pointAnchor = (x: number, y: number): Rect => ({ x, y, width: 0, he
 /// A ref for what opens a popover, and the anchor that measures it in the window when the
 /// popover opens and whenever it moves (a rotation). Unmounted, it has no place: the
 /// popover closes.
-export function useAnchor<T extends View = View>() {
+export function useAnchor<T extends ViewInstance = ViewInstance>() {
   const ref = useRef<T>(null);
   return useMemo(
     () => ({

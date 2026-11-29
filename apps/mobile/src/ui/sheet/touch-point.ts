@@ -19,10 +19,15 @@ let last: { at: number; point: Rect; target: Measurable | undefined } | null = n
 /// The tablet shell's root calls this for every touch that starts in it.
 export function noteTouch(event: {
   nativeEvent: { pageX: number; pageY: number };
-  target?: Measurable;
+  /// The view touched, or on some events only its number.
+  target?: number | Measurable;
 }) {
   const { pageX, pageY } = event.nativeEvent;
-  last = { at: Date.now(), point: toWindow(pointAnchor(pageX, pageY)), target: event.target };
+  last = {
+    at: Date.now(),
+    point: toWindow(pointAnchor(pageX, pageY)),
+    target: event.target instanceof Object ? event.target : undefined,
+  };
 }
 
 /// What the last touch started on, if it was just now: the view, or the point.

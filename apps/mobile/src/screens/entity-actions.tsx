@@ -45,14 +45,18 @@ import { LabelPicker, MovePicker } from "./EntityPickers.tsx";
 import { LinkPicker } from "./RelatedSection.tsx";
 
 /// Saves an item as a Nookly file and hands it to the system's share sheet.
-async function saveNooklyFile(db: LocalDb, entityId: string) {
+export async function saveNooklyFile(
+  db: LocalDb,
+  entityId: string,
+  sharing: Pick<typeof Sharing, "isAvailableAsync" | "shareAsync"> = Sharing,
+) {
   const { filename, text } = await exportNooklyFile(db, entityId);
   const file = new File(Paths.cache, filename);
   if (file.exists) file.delete();
   file.create();
-  file.write(text);
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: filename });
+  file.writeSync(text);
+  if (await sharing.isAvailableAsync()) {
+    await sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: filename });
   }
 }
 

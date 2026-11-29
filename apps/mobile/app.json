@@ -3,7 +3,7 @@
     "name": "Nookly",
     "slug": "nookly",
     "scheme": "nookly",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -84,8 +84,6 @@
       "package": "app.nookly.mobile"
     },
     "plugins": [
-      "./plugins/scene-lifecycle",
-      "./plugins/bundle-script-path",
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",

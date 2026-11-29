@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { renderWithGestures as render } from "../test/gesture.tsx";
 import { Text } from "react-native";
 import { getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { z } from "zod";
