@@ -43,6 +43,8 @@ const config: NextConfig = {
       // The frontend package's own `#/` imports, which webpack does not resolve itself.
       "#": path.join(import.meta.dirname, "../../packages/frontend/src"),
       "react-native$": shim("react-native.tsx"),
+      // react-native-svg's web build asks for the package React Native stopped shipping.
+      "@react-native/assets-registry/registry$": "react-native-web/dist/modules/AssetRegistry",
       expo$: shim("expo.ts"),
       "expo-sqlite/kv-store": shim("expo-sqlite-kv-store.ts"),
       "react-native-reanimated$": shim("react-native-reanimated.tsx"),
