@@ -309,18 +309,13 @@ export const FileImportIcon = /* @__PURE__ */ createGlassIcon({
 const layer = (y: number): Part =>
   rect(0, 0, 17, 17, 4.4, `translate(12 ${y}) scale(1 .56) rotate(45) translate(-8.5 -8.5)`);
 
-// Three see through layers, the lowest faintest. At 14 pixels they would run together, so
-// flat it is a card with the tops of two more above it.
+// Three see through layers, the lowest faintest.
 export const StackIcon = /* @__PURE__ */ createGlassIcon({
   name: "stack",
   hue: GRAPE,
   back: [sheer(0.36, layer(16.4)), sheer(0.64, layer(11.8))],
   front: [layer(7.2)],
   shine: [path("M6.4 6.4Q8 5.2 9.8 4.4")],
-  flat: {
-    back: [rect(6.8, 1.4, 10.4, 3, 1.5), rect(4.4, 6.2, 15.2, 3, 1.5)],
-    front: [rect(2, 11, 20, 11.6, 4)],
-  },
 });
 
 export const CloudIcon = /* @__PURE__ */ createGlassIcon({

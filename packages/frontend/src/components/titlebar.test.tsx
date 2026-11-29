@@ -114,7 +114,7 @@ describe("Titlebar glass icons", () => {
   });
 
   const glassIn = (element: Element) =>
-    [...element.querySelectorAll("[data-glass-variant='glass']")].map((svg) =>
+    [...element.querySelectorAll("svg[data-glass-icon]:not([data-text-icon])")].map((svg) =>
       svg.getAttribute("data-glass-icon"),
     );
 
@@ -130,7 +130,7 @@ describe("Titlebar glass icons", () => {
     renderWithProviders(<Titlebar />);
     const button = await screen.findByRole("button", { name });
     expect(glassIn(button)).toEqual([icon]);
-    expect(button).toHaveClass("**:data-[glass-variant=glass]:size-4.5");
+    expect(button).toHaveClass("[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5");
   });
 
   it.each([
@@ -144,7 +144,7 @@ describe("Titlebar glass icons", () => {
     renderWithProviders(<Titlebar />);
     const crumb = (await screen.findByText(label)).closest("span.flex");
     expect(crumb && glassIn(crumb)).toEqual([icon]);
-    expect(crumb).toHaveClass("**:data-[glass-variant=glass]:size-4.5");
+    expect(crumb).toHaveClass("[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5");
   });
 
   it("draws a module page's Space as a folder and its module as in the sidebar", async () => {

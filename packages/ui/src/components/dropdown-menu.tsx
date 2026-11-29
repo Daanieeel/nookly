@@ -70,7 +70,7 @@ function DropdownMenuCheckboxItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon variant="flat" className="size-4" />
+          <CheckIcon color="currentColor" className="size-4" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -93,7 +93,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <DotIcon variant="flat" className="size-2" />
+          <DotIcon color="currentColor" className="size-2" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -147,7 +147,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon variant="flat" className="ml-auto size-4" />
+      <ChevronRightIcon color="currentColor" className="ml-auto size-4" />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }

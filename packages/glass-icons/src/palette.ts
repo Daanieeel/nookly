@@ -16,6 +16,8 @@ interface Surface {
   glass: { colors: Pair<string>; soft: Pair<number>; full: Pair<number> };
   edge: { color: string; soft: number; full: number };
   mark: string;
+  /// Marks are cut through the pane instead of painted in `mark`.
+  cut?: boolean;
   /// The line drawn on top of a mark, so it has to stand out against it.
   over: string;
   /// A badge on a corner, which has to stand out against what is behind the icon.
@@ -77,18 +79,18 @@ function tinted([top, bottom, deep]: Hue, theme: GlassTheme): Surface {
 }
 
 /// The colour of the text around the icon. It is only known to the page, so it can't be
-/// mixed: the parts differ in how much of it shows.
-function inherited(theme: GlassTheme): Surface {
+/// mixed: the parts differ in how much of it shows, and details are cut through.
+function inherited(): Surface {
   const both: Pair<string> = ["currentColor", "currentColor"];
-  const { mark, over } = NEUTRAL[theme];
   return {
     back: { soft: both, full: both },
     backOpacity: 0.55,
     deep: "#000000",
     glass: { colors: both, soft: [1, 0.94], full: [0.8, 0.6] },
     edge: { color: "#000000", soft: 0.08, full: 0.3 },
-    mark,
-    over,
+    mark: "currentColor",
+    cut: true,
+    over: "currentColor",
     badge: "currentColor",
     frost: 0.5,
   };
@@ -121,22 +123,6 @@ function mixColor(from: string, to: string, amount: number): string {
   return start && end ? toHex(mixRgb(start, end, amount)) : to;
 }
 
-/// How a small icon is painted in its own colour, to match the large one: the front in the
-/// middle of that one's shading (deeper on a dark surface, which shows through the glass), the
-/// back shape light and nearly solid, details in white, and a line over a detail in the shade
-/// under its edge.
-export function flatTint([top, bottom, deep]: Hue, theme: GlassTheme) {
-  const middle = mixColor(top, bottom, 0.5);
-  return {
-    paint: theme === "dark" ? mixColor(middle, "#000000", 0.15) : middle,
-    back: top,
-    backOpacity: 0.85,
-    mark: "#ffffff",
-    over: deep,
-    badge: theme === "dark" ? top : deep,
-  };
-}
-
 /// The hue of any hex colour: lighter at the top, darker under the edge. Null for anything
 /// that is not a hex colour.
 export function hueFrom(color: string): Hue | null {
@@ -153,7 +139,7 @@ export function hueFrom(color: string): Hue | null {
 export type Paint = Hue | "currentColor" | null;
 
 function surfaceFor(paint: Paint, theme: GlassTheme): Surface {
-  if (paint === "currentColor") return inherited(theme);
+  if (paint === "currentColor") return inherited();
   return paint ? tinted(paint, theme) : NEUTRAL[theme];
 }
 
@@ -182,6 +168,7 @@ export function lookFor(paint: Paint, theme: GlassTheme, strength: number) {
     glintWidth: at(1.1, 1.4),
     markShadow: at(0, 0.22),
     mark: surface.mark,
+    cut: surface.cut ?? false,
     over: surface.over,
     badge: surface.badge,
     frost: surface.frost,

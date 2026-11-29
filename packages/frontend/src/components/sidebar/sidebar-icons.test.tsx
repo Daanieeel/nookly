@@ -35,7 +35,7 @@ function inSidebar(children: ReactNode) {
 }
 
 const glassIn = (element: Element) =>
-  [...element.querySelectorAll("[data-glass-variant='glass']")].map((svg) =>
+  [...element.querySelectorAll("svg[data-glass-icon]:not([data-text-icon])")].map((svg) =>
     svg.getAttribute("data-glass-icon"),
   );
 
@@ -64,7 +64,8 @@ describe("the sidebar's cross Space rows", () => {
   it("draws Customize sidebar as sliders, not as the Settings cog", () => {
     inSidebar(<SidebarCustomizeButton />);
     const button = screen.getByRole("button", { name: "Customize sidebar" });
-    expect(glassIn(button)).toEqual(["sliders"]);
+    const drawn = [...button.querySelectorAll("svg[data-glass-icon]")];
+    expect(drawn.map((svg) => svg.getAttribute("data-glass-icon"))).toEqual(["sliders"]);
   });
 
   it("lists the rows with the same icons in the customize popover", async () => {

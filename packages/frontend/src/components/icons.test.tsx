@@ -75,17 +75,20 @@ describe("the desktop's icons", () => {
     expect(taken.filter((name) => !name.startsWith("IconBrand"))).toEqual([]);
   });
 
-  it.each(OWN)("%s is drawn small and flat unless a large size is asked for", (_name, Icon) => {
-    const small = svgOf(<Icon />);
-    expect(small.getAttribute("data-glass-variant")).toBe("flat");
-    expect(small.getAttribute("width")).toBe("24");
-    cleanup();
-    expect(svgOf(<Icon size={16} />).getAttribute("data-glass-variant")).toBe("flat");
-    cleanup();
-    const large = svgOf(<Icon size={20} className="text-destructive" />);
-    expect(large.getAttribute("data-glass-variant")).toBe("glass");
-    expect(large.getAttribute("class")).toBe("text-destructive");
-    expect(large.innerHTML).toContain("currentColor");
+  it.each(OWN)("%s is the same picture at every size, in the text colour", (_name, Icon) => {
+    const drawn = (size?: number) => {
+      const markup = svgOf(<Icon size={size} />).innerHTML.replace(/glass-\w+?-/g, "");
+      cleanup();
+      return markup;
+    };
+    expect(drawn(14)).toBe(drawn(48));
+    expect(drawn()).toBe(drawn(48));
+    const svg = svgOf(<Icon size={16} className="text-destructive" />);
+    expect(svg.getAttribute("width")).toBe("16");
+    expect(svg.getAttribute("class")).toBe("text-destructive");
+    expect(svg.innerHTML).toContain("currentColor");
+    // The bars size their own drawings apart from these.
+    expect(svg.hasAttribute("data-text-icon")).toBe(true);
   });
 
   it.each(ICONS)("%s is a component object, not a bare function", (_name, Icon) => {

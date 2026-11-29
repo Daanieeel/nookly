@@ -8,7 +8,7 @@ import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import { ICON_FAMILIES, type IconEntry } from "@/gallery/icon-families";
 import { FilterInput, ThemeToggle, useTheme } from "./header-controls";
 
-/// Large, as in the sidebar, and the two small sizes where an icon is drawn flat.
+/// Large, as in the sidebar, and the small sizes most of the app uses.
 const SIZES = [48, 20, 16, 14];
 
 const TOTAL = ICON_FAMILIES.reduce((count, family) => count + family.icons.length, 0);
@@ -63,7 +63,7 @@ export function IconsPage() {
         <GlassIconProvider theme={theme}>
           <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-8 md:px-8">
             <p className="text-sm text-muted-foreground">
-              Each icon at {SIZES.join(", ")} pixels. It is glass from 18 pixels up and flat below.
+              Each icon at {SIZES.join(", ")} pixels, the same picture at every size.
             </p>
             {shown === 0 && (
               <p className="text-sm text-muted-foreground">Nothing matches “{query}”.</p>

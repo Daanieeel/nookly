@@ -524,9 +524,9 @@ type ShellProps = {
   noteTitle: string;
 };
 
-/// A glass drawing in the bars is a little larger than a flat icon, as it fills less of its
-/// box.
-const BAR_GLASS = "**:data-[glass-variant=glass]:size-4.5";
+/// A grey drawing in the bars is a little larger than an icon in the text colour, as it fills
+/// less of its box.
+const BAR_GLASS = "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5";
 
 /// A small ghost button of the app's bars, with its icon.
 function BarIcon({ icon: Icon, className }: { icon: Icon | GlassIcon; className?: string }) {
@@ -849,7 +849,7 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
         <BarIcon icon={TrashIcon} />
         <BarIcon
           icon={SidebarLeftCollapseIcon}
-          className="**:data-[glass-variant=glass]:size-4.75"
+          className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.75"
         />
       </div>
     </div>

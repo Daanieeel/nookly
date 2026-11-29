@@ -10,12 +10,12 @@ describe("the copy button", () => {
     const icon = () => button.querySelector("svg");
 
     expect(icon()).toHaveAttribute("data-glass-icon", "copy");
-    expect(icon()).toHaveAttribute("data-glass-variant", "flat");
+    expect(icon()?.innerHTML).toContain("currentColor");
     expect(icon()).toHaveClass("size-3.5");
 
     await user.click(button);
     expect(icon()).toHaveAttribute("data-glass-icon", "check");
-    expect(icon()).toHaveAttribute("data-glass-variant", "flat");
+    expect(icon()?.innerHTML).toContain("currentColor");
     // The export menu turns its label green by looking for this class.
     expect(icon()).toHaveClass("text-positive", "size-3.5");
   });

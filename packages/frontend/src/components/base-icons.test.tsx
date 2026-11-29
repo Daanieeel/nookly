@@ -11,12 +11,11 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "#/test/render.tsx";
 
-/// The drawings inside an element. All of these are sized by class names, so each has to ask
-/// for the flat look, or its default size would draw it as glass.
+/// The drawings inside an element, and the colour each is painted in.
 const drawn = (element: Element) =>
   [...element.querySelectorAll("svg")].map((svg) => [
     svg.getAttribute("data-glass-icon"),
-    svg.getAttribute("data-glass-variant"),
+    svg.querySelector("linearGradient stop")?.getAttribute("stop-color"),
   ]);
 
 describe("the shared base components' icons", () => {
@@ -27,8 +26,12 @@ describe("the shared base components' icons", () => {
         <Checkbox aria-label="Some" checked="indeterminate" />
       </>,
     );
-    expect(drawn(screen.getByRole("checkbox", { name: "All" }))).toEqual([["check", "flat"]]);
-    expect(drawn(screen.getByRole("checkbox", { name: "Some" }))).toEqual([["minus", "flat"]]);
+    expect(drawn(screen.getByRole("checkbox", { name: "All" }))).toEqual([
+      ["check", "currentColor"],
+    ]);
+    expect(drawn(screen.getByRole("checkbox", { name: "Some" }))).toEqual([
+      ["minus", "currentColor"],
+    ]);
   });
 
   it("closes a dialog with the app's cross", () => {
@@ -39,7 +42,9 @@ describe("the shared base components' icons", () => {
         </DialogContent>
       </Dialog>,
     );
-    expect(drawn(screen.getByRole("button", { name: "Close" }))).toEqual([["close", "flat"]]);
+    expect(drawn(screen.getByRole("button", { name: "Close" }))).toEqual([
+      ["close", "currentColor"],
+    ]);
   });
 
   it("marks the chosen menu entry with the app's dot", () => {
@@ -52,16 +57,18 @@ describe("the shared base components' icons", () => {
         </DropdownMenuContent>
       </DropdownMenu>,
     );
-    expect(drawn(screen.getByRole("menuitemradio", { name: "First" }))).toEqual([["dot", "flat"]]);
+    expect(drawn(screen.getByRole("menuitemradio", { name: "First" }))).toEqual([
+      ["dot", "currentColor"],
+    ]);
   });
 
   it("steps a number with the app's minus and plus", () => {
     renderWithProviders(<NumberInput aria-label="count" value={1} onChange={() => {}} />);
     expect(drawn(screen.getByRole("button", { name: "Decrease count" }))).toEqual([
-      ["minus", "flat"],
+      ["minus", "currentColor"],
     ]);
     expect(drawn(screen.getByRole("button", { name: "Increase count" }))).toEqual([
-      ["plus", "flat"],
+      ["plus", "currentColor"],
     ]);
   });
 });

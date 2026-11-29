@@ -1,6 +1,5 @@
-import { type ReactNode, useContext, useId } from "react";
+import { useContext, useId } from "react";
 import { Badged, type Sign } from "./badge.tsx";
-import { FlatDrawing } from "./flat-icon.tsx";
 import {
   type GlassIcon,
   type GlassIconProps,
@@ -8,15 +7,11 @@ import {
   IconFrame,
   ownProps,
 } from "./frame.tsx";
-import { type Hue, type Look, flatTint, hueFrom, lookFor } from "./palette.ts";
+import { type Hue, type Look, hueFrom, lookFor } from "./palette.ts";
 import { AREA, type Part, Parts } from "./parts.tsx";
 
 /// How strong the glass is unless a caller asks for more or less: subtle, not showy.
 const DEFAULT_STRENGTH = 0.25;
-
-/// The smallest size, in pixels, at which the glass can still be told apart. Below it an icon
-/// is drawn flat unless asked otherwise.
-const GLASS_FROM = 18;
 
 /// An icon's drawing on the 24 grid: a solid back shape and a pane of frosted glass over it.
 export interface Drawing {
@@ -35,8 +30,6 @@ export interface Drawing {
   badge?: Sign;
   /// Where the glass catches the light.
   shine?: Part[];
-  /// Drawn instead when flat, for the rare picture that has to say it more simply when small.
-  flat?: Pick<Drawing, "back" | "front">;
 }
 
 const FILTER = {
@@ -72,12 +65,12 @@ function Definitions({ id, drawing, look }: { id: string; drawing: Drawing; look
       <mask id={`${id}-inside`} maskUnits="userSpaceOnUse" {...AREA}>
         <Parts parts={drawing.front} paint="#fff" />
         {drawing.hole && <Parts parts={drawing.hole} paint="#000" />}
+        {look.cut && drawing.mark && <Parts parts={drawing.mark} paint="#000" />}
       </mask>
       <mask id={`${id}-outside`} maskUnits="userSpaceOnUse" {...AREA}>
         <rect {...AREA} fill="#fff" />
-        <g mask={`url(#${id}-inside)`}>
-          <rect {...AREA} fill="#000" />
-        </g>
+        <Parts parts={drawing.front} paint="#000" />
+        {drawing.hole && <Parts parts={drawing.hole} paint="#fff" />}
       </mask>
     </defs>
   );
@@ -192,7 +185,7 @@ function GlassDrawing({ id, drawing, look }: { id: string; drawing: Drawing; loo
         </g>
       </g>
       {drawing.shine && <Glint parts={drawing.shine} look={look} />}
-      {drawing.mark && (
+      {!look.cut && drawing.mark && (
         <>
           <g transform="translate(0 .5)" opacity={look.markShadow}>
             <Parts parts={drawing.mark} paint="#000" />
@@ -216,44 +209,28 @@ function GlassDrawing({ id, drawing, look }: { id: string; drawing: Drawing; loo
   );
 }
 
-/// A drawing as glass, or flat when it is too small for the glass to show.
+/// A drawing as glass, the same at every size.
 function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   const defaults = useContext(GlassContext);
   // React's ids carry punctuation that `url(#…)` can't hold.
   const id = `glass-${useId().replace(/[^\w-]/g, "")}`;
-  const { theme, tone, strength, color, variant = "auto", size = 24, ...svg } = ownProps(props);
+  const { theme, tone, strength, color, size = 24, ...svg } = ownProps(props);
   const own = (tone ?? defaults.tone ?? "neutral") === "color" ? drawing.hue : null;
   const surface = theme ?? defaults.theme ?? "light";
-
-  const badged = (paint: string, picture: ReactNode) =>
-    drawing.badge ? (
-      <Badged id={id} badge={drawing.badge} paint={paint}>
-        {picture}
-      </Badged>
-    ) : (
-      picture
-    );
-
-  if (variant === "flat" || (variant === "auto" && Number(size) < GLASS_FROM)) {
-    // A colour asked for is used exactly; the icon's own is matched to the large drawing.
-    const tint = color === undefined && own ? flatTint(own, surface) : undefined;
-    const fill = color ?? tint?.paint ?? "currentColor";
-    return (
-      <IconFrame {...svg} size={size} name={drawing.name} variant="flat">
-        {badged(
-          tint?.badge ?? fill,
-          <FlatDrawing id={id} drawing={drawing.flat ?? drawing} paint={fill} details={tint} />,
-        )}
-      </IconFrame>
-    );
-  }
 
   const asked = color === "currentColor" ? color : hueFrom(color ?? "");
   const paint = color === undefined ? own : asked;
   const look = lookFor(paint, surface, strength ?? defaults.strength ?? DEFAULT_STRENGTH);
+  const picture = <GlassDrawing id={id} drawing={drawing} look={look} />;
   return (
-    <IconFrame {...svg} size={size} name={drawing.name} variant="glass" data-glass-theme={surface}>
-      {badged(look.badge, <GlassDrawing id={id} drawing={drawing} look={look} />)}
+    <IconFrame {...svg} size={size} name={drawing.name} data-glass-theme={surface}>
+      {drawing.badge ? (
+        <Badged id={id} badge={drawing.badge} paint={look.badge}>
+          {picture}
+        </Badged>
+      ) : (
+        picture
+      )}
     </IconFrame>
   );
 }

@@ -37,9 +37,9 @@ function Checkbox({
         className="flex items-center justify-center text-current"
       >
         {checked === "indeterminate" ? (
-          <MinusIcon variant="flat" className="size-3.5" />
+          <MinusIcon color="currentColor" className="size-3.5" />
         ) : (
-          <CheckIcon variant="flat" className="size-3.5" />
+          <CheckIcon color="currentColor" className="size-3.5" />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

@@ -180,7 +180,7 @@ export function SyncStatusButton() {
         <Button
           variant="ghost"
           size="iconSm"
-          className="**:data-[glass-variant=glass]:size-4.5"
+          className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
           aria-label={summary.label}
           onClick={open}
         >

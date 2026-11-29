@@ -30,7 +30,7 @@ export function SplitButton() {
             <Button
               variant="secondary"
               size="iconSm"
-              className="ml-1 shrink-0 **:data-[glass-variant=glass]:size-4.5"
+              className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
               aria-label="Split"
             >
               <ColumnsIcon />

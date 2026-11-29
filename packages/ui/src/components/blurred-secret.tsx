@@ -40,7 +40,7 @@ function BlurredSecret({
         >
           {shown ? value : decoy}
         </code>
-        <Eye variant="flat" aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        <Eye color="currentColor" aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
       <CopyButton
         value={value}

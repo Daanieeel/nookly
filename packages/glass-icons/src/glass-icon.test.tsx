@@ -13,7 +13,6 @@ import {
   MailAlertIcon,
   PapersIcon,
   PencilPlusIcon,
-  PlusIcon,
   SheetStackIcon,
   StackIcon,
   TopologyIcon,
@@ -84,14 +83,14 @@ describe("the icon set", () => {
     expect(ICONS.length).toBeGreaterThan(250);
   });
 
-  // No icon is a plain line drawing: each one, down to a chevron, has the set's own look.
-  it.each(ICONS)("%s is glass when large and flat when small", (_name, Icon) => {
-    const variant = (size: number) => {
-      const drawn = svgOf(<Icon size={size} />).getAttribute("data-glass-variant");
+  // One picture, whatever the size: an icon never turns into another as it shrinks.
+  it.each(ICONS)("%s is the same picture small and large", (_name, Icon) => {
+    const drawn = (size: number) => {
+      const markup = svgOf(<Icon size={size} />).innerHTML.replace(/glass-\w+?-/g, "");
       cleanup();
-      return drawn;
+      return markup;
     };
-    expect([variant(24), variant(14)]).toEqual(["glass", "flat"]);
+    expect(drawn(14)).toBe(drawn(48));
   });
 
   it.each(ICONS)("%s draws a 24 grid SVG at the asked size", (_name, Icon) => {
@@ -139,49 +138,6 @@ describe("the icon set", () => {
       }
       cleanup();
     }
-  });
-});
-
-describe("small sizes", () => {
-  const variant = (node: React.ReactElement) => svgOf(node).getAttribute("data-glass-variant");
-
-  it("turns flat under 18 pixels and stays glass from there up", () => {
-    expect(variant(<CalendarIcon size={17} />)).toBe("flat");
-    expect(variant(<CalendarIcon size="14" />)).toBe("flat");
-    expect(variant(<CalendarIcon size={18} />)).toBe("glass");
-    expect(variant(<CalendarIcon />)).toBe("glass");
-    expect(variant(<CalendarIcon size="1.5em" />)).toBe("glass");
-  });
-
-  it("draws whichever variant is asked for", () => {
-    expect(variant(<CalendarIcon size={48} variant="flat" />)).toBe("flat");
-    expect(variant(<CalendarIcon size={12} variant="glass" />)).toBe("glass");
-  });
-
-  it.each(ICONS)("%s is flat without any filter or gradient, in the text colour", (_n, Icon) => {
-    const svg = svgOf(<Icon size={14} />);
-    expect(svg.querySelectorAll("filter, linearGradient")).toHaveLength(0);
-    expect(svg.innerHTML).toContain("currentColor");
-    const painted = [...svg.querySelectorAll(":not(mask) > [fill], :not(mask) > g > [fill]")]
-      .map((node) => node.getAttribute("fill"))
-      .filter((fill) => fill !== "none" && !["#fff", "#000"].includes(fill ?? ""));
-    expect(painted.filter((fill) => fill !== "currentColor")).toEqual([]);
-  });
-
-  it("takes a colour when flat", () => {
-    expect(svgOf(<FolderIcon size={14} color="#3b82f6" />).innerHTML).toContain("#3b82f6");
-    expect(svgOf(<CalendarIcon size={14} tone="color" />).innerHTML).toContain("#f86b8d");
-  });
-
-  it("names a flat icon for screen readers", () => {
-    render(
-      <>
-        <CalendarIcon size={14} title="Calendar" />
-        <PlusIcon size={14} aria-label="Add" />
-      </>,
-    );
-    expect(screen.getByRole("img", { name: "Calendar" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Add" })).toBeTruthy();
   });
 });
 
@@ -298,49 +254,28 @@ describe("what an icon shows", () => {
 // The links are the point of this one, so they have to show at 14 pixels too: a wide middle
 // dot and the gap around it would swallow them, and a tiny one is lost.
 describe("the topology icon", () => {
-  const svg = () => svgOf(<TopologyIcon size={14} />);
-
   it("draws its links faint behind a middle dot of a middle size", () => {
-    const icon = svg();
-    expect(icon.querySelector("g[opacity='0.5'] path[stroke]")).not.toBeNull();
-    const middle = icon.querySelector(":scope > circle");
+    const icon = svgOf(<TopologyIcon size={14} />);
+    expect(icon.querySelector("g[mask$='-outside)'] path[stroke]")).not.toBeNull();
+    const middle = icon.querySelector("mask[id$='-inside'] circle");
     const radius = Number(middle?.getAttribute("r"));
     expect(radius).toBeGreaterThan(3.4);
     expect(radius).toBeLessThan(4);
   });
 });
 
-// A saved view's icon, shown at 14 pixels: layers that overlap merge into a blob there.
+// A saved view's icon.
 describe("the stack icon", () => {
-  it("keeps its three layers apart", () => {
-    const svg = svgOf(<StackIcon size={14} />);
-    const edges = (rect: Element) => {
-      const top = Number(rect.getAttribute("y"));
-      return { top, bottom: top + Number(rect.getAttribute("height")) };
-    };
-    const behind = [...svg.querySelectorAll("g[opacity='0.5'] rect")].map(edges);
-    const front = [...svg.querySelectorAll(":scope > rect")].map(edges);
-    const layers = [...behind, ...front];
-    expect(layers).toHaveLength(3);
-    for (let i = 1; i < layers.length; i++) {
-      expect(layers[i].top - layers[i - 1].bottom).toBeGreaterThanOrEqual(1.5);
-    }
-  });
-});
-
-// Large, there is room to show layers seen at an angle, which would be mush at 14 pixels.
-describe("a large stack", () => {
-  it("draws a soft cornered layer in front of two see through ones", () => {
+  it("draws three layers of one soft cornered form, the lowest first", () => {
     const svg = svgOf(<StackIcon size={32} />);
     const front = [...svg.querySelectorAll("mask[id$='-inside'] rect")];
     const behind = [...svg.querySelectorAll("g[mask$='-outside)'] rect[opacity]")];
     expect(front).toHaveLength(1);
     expect(behind).toHaveLength(2);
-    // The lowest comes first and is the faintest, and each is shaded on its own.
+    // The lowest is the faintest.
     const [low, middle] = behind.map((layer) => Number(layer.getAttribute("opacity")));
     expect(low).toBeLessThan(middle ?? 0);
     expect(middle).toBeLessThan(0.7);
-    expect(svg.querySelectorAll("g[mask$='-outside)'] g[filter$='-jelly)']")).toHaveLength(2);
     // One shape three times over, so the edges line up.
     const forms = [...front, ...behind].map(
       (layer) => `${layer.getAttribute("width")} ${layer.getAttribute("rx")}`,
@@ -360,6 +295,7 @@ describe("a large stack", () => {
 describe.each([
   ["papers", PapersIcon],
   ["sheet stack", SheetStackIcon],
+  ["stack", StackIcon],
 ])("the %s icon", (_name, Icon) => {
   const sheets = (svg: Element, within: string) =>
     [...svg.querySelectorAll(`${within} rect[opacity]`)].map((sheet) =>
@@ -374,41 +310,6 @@ describe.each([
     expect(Math.max(...tones)).toBeLessThan(1);
     // Each is shaded on its own, so its edge shows where the two cross.
     expect(svg.querySelectorAll("g[mask$='-outside)'] g[filter$='-jelly)']")).toHaveLength(2);
-  });
-
-  it("keeps the two tones when flat", () => {
-    expect(new Set(sheets(svgOf(<Icon size={14} />), "g[opacity='0.5']")).size).toBe(2);
-  });
-});
-
-// Small and large are one icon, so a coloured one has to keep its look as it shrinks.
-describe("a small icon in the colour tone", () => {
-  const small = () => svgOf(<SheetStackIcon size={14} tone="color" />);
-
-  it("takes the middle of the colours the large one is shaded with", () => {
-    const [top, bottom] = backColors(svgOf(<SheetStackIcon tone="color" />));
-    const middle = over(top ?? "", 0.5, bottom ?? "");
-    expect(small().innerHTML).toContain(middle);
-  });
-
-  it("is a shade deeper on a dark surface, where the large glass lets the dark through", () => {
-    const front = (theme: "light" | "dark") =>
-      svgOf(<FolderIcon size={14} tone="color" theme={theme} />)
-        .querySelector(":scope > rect, :scope > path")
-        ?.getAttribute("fill") ?? "";
-    const brightness = (hex: string) => channels(hex).reduce((sum, value) => sum + value, 0);
-    expect(brightness(front("dark"))).toBeLessThan(brightness(front("light")));
-  });
-
-  it("shows the back shape in the lighter colour, nearly solid, as the large one does", () => {
-    const [top] = backColors(svgOf(<SheetStackIcon tone="color" />));
-    expect(small().querySelector("g[opacity='0.85'] rect")?.getAttribute("fill")).toBe(top);
-  });
-
-  it("draws its lines in white, as the large one does", () => {
-    const svg = small();
-    expect(svg.querySelector("[data-part='mark'] path")?.getAttribute("stroke")).toBe("#ffffff");
-    expect(svg.querySelector("mask[id$='-cut']")).toBeNull();
   });
 });
 
@@ -480,8 +381,16 @@ describe("an icon in the text colour", () => {
     }
   });
 
-  it("cuts its marks in the tone of the surface", () => {
-    const mark = icon().querySelector("[data-part='mark'] circle")?.getAttribute("fill");
-    expect(mark).toBe("#141414");
+  // The text around it can be any colour on any surface, so no second tone is safe.
+  it("cuts its marks right through, so they read on any surface", () => {
+    const svg = icon();
+    const cut = svg.querySelector("mask[id$='-inside'] circle");
+    expect(cut?.getAttribute("fill")).toBe("#000");
+    expect(svg.querySelector("[data-part='mark']")).toBeNull();
+  });
+
+  // What shows behind the glass stops at the glass, not at the cuts in it.
+  it("does not let the back shape show through the cuts", () => {
+    expect(icon().querySelectorAll("mask[id$='-outside'] circle")).toHaveLength(0);
   });
 });

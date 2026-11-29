@@ -47,19 +47,12 @@ describe("the website's icons", () => {
       "gear",
     ];
     for (const name of drawings) {
-      expect(
-        container.querySelector(`[data-glass-icon="${name}"][data-glass-variant="glass"]`),
-        name,
-      ).not.toBeNull();
+      expect(container.querySelector(`[data-glass-icon="${name}"]`), name).not.toBeNull();
     }
     expect(container.querySelector(".tabler-icon")).toBeNull();
     // The cog is the titlebar's Settings alone; sliders customize the sidebar.
-    expect(
-      container.querySelector('[data-glass-icon="gear"][data-glass-variant="flat"]'),
-    ).toBeNull();
-    expect(
-      container.querySelector('[data-glass-icon="sliders"][data-glass-variant="glass"]'),
-    ).not.toBeNull();
+    expect(container.querySelector('[data-glass-icon="gear"][data-text-icon]')).toBeNull();
+    expect(container.querySelector('[data-glass-icon="sliders"]')).not.toBeNull();
   });
 
   it("follows the page's theme", async () => {
@@ -81,10 +74,10 @@ describe("the website's icons", () => {
         <Privacy locale="en" />
       </SiteIconLooks>,
     );
-    const glass = [...container.querySelectorAll('[data-glass-variant="glass"]')];
-    expect(glass).toHaveLength(5);
-    expect(glass.map((svg) => svg.getAttribute("data-glass-theme"))).toEqual(
-      Array.from({ length: 5 }, () => "dark"),
+    const themes = [...container.querySelectorAll("[data-glass-icon]")].map((svg) =>
+      svg.getAttribute("data-glass-theme"),
     );
+    expect(themes.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(themes)).toEqual(new Set(["dark"]));
   });
 });

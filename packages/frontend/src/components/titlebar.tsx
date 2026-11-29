@@ -56,7 +56,7 @@ function Crumb({
         variant="ghost"
         size="sm"
         onClick={onClick}
-        className="min-w-0 gap-1.5 px-1.5 text-sm **:data-[glass-variant=glass]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0"
+        className="min-w-0 gap-1.5 px-1.5 text-sm [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0"
       >
         {icon}
         {key}
@@ -68,7 +68,7 @@ function Crumb({
     <span
       className={cn(
         "flex min-w-0 select-none items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-foreground",
-        "**:data-[glass-variant=glass]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0",
       )}
     >
       {icon}
@@ -176,7 +176,7 @@ function SettingsButton() {
         <Button
           variant="secondary"
           size="iconSm"
-          className="ml-1 shrink-0 **:data-[glass-variant=glass]:size-4.5"
+          className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
           aria-label="Settings"
           onClick={() => useNavStore.getState().setSettingsOpen(true)}
         >
@@ -298,7 +298,7 @@ function HistoryButtons() {
           <Button
             variant="ghost"
             size="iconSm"
-            className="**:data-[glass-variant=glass]:size-4.5"
+            className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
             aria-label="Go Back"
             disabled={!canGoBack}
             onClick={() => useNavStore.getState().goBack()}
@@ -316,7 +316,7 @@ function HistoryButtons() {
           <Button
             variant="ghost"
             size="iconSm"
-            className="**:data-[glass-variant=glass]:size-4.5"
+            className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
             aria-label="Go Forward"
             disabled={!canGoForward}
             onClick={() => useNavStore.getState().goForward()}
@@ -372,7 +372,7 @@ function TitlebarRow() {
           variant="ghost"
           size="sm"
           onClick={() => useNavStore.getState().setPaletteOpen(true)}
-          className="shrink-0 gap-1.5 **:data-[glass-variant=glass]:size-4.5"
+          className="shrink-0 gap-1.5 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
         >
           <SearchIcon />
           Search

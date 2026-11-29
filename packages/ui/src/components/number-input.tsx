@@ -64,7 +64,7 @@ export function NumberInput({
           small ? "w-5" : "w-8",
         )}
       >
-        <MinusIcon variant="flat" className={small ? "size-3" : "size-3.5"} />
+        <MinusIcon color="currentColor" className={small ? "size-3" : "size-3.5"} />
       </button>
       <input
         type="number"
@@ -97,7 +97,7 @@ export function NumberInput({
           small ? "w-5" : "w-8",
         )}
       >
-        <PlusIcon variant="flat" className={small ? "size-3" : "size-3.5"} />
+        <PlusIcon color="currentColor" className={small ? "size-3" : "size-3.5"} />
       </button>
     </div>
   );

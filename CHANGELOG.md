@@ -6,7 +6,7 @@ All notable changes to Nookly are listed here.
 
 ### Changed
 
-- Nookly has its own new icons across the whole desktop app, with a soft glass look where they are large enough to show it.
+- Nookly has its own new icons across the whole desktop app, with a soft glass look.
 - A Space without its own icon now shows a glass folder in its color.
 - The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.
 

@@ -323,7 +323,7 @@ const ScrollProgressSearch = ({
                 {searchable && (
                   <div className="relative mb-1 shrink-0">
                     <SearchIcon
-                      variant="flat"
+                      color="currentColor"
                       className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
                       aria-hidden
                     />

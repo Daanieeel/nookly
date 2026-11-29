@@ -7,9 +7,6 @@ import type { GlassTheme } from "./palette.ts";
 
 export type GlassTone = "neutral" | "color";
 
-/// `auto` is glass from 18 pixels up and flat below.
-export type GlassVariant = "auto" | "glass" | "flat";
-
 export interface GlassOptions {
   /// The surface the icon sits on. Default `light`.
   theme?: GlassTheme;
@@ -23,10 +20,8 @@ export interface GlassIconProps
   extends Omit<ComponentPropsWithoutRef<"svg">, "color" | "children">, GlassOptions {
   /// Width and height. Default 24.
   size?: number | string;
-  /// How to draw it. Default `auto`.
-  variant?: GlassVariant;
   /// Any hex colour (`#3b82f6`), or `currentColor` for the text colour around the icon, to
-  /// draw it in whatever the tone is.
+  /// draw it in whatever the tone is. Details of a `currentColor` icon are cut through.
   color?: string;
   /// Names the icon for screen readers. Without it the icon counts as decoration.
   title?: string;
@@ -53,14 +48,12 @@ export const ownProps = ({ ...props }: GlassIconProps) => props;
 
 export function IconFrame({
   name,
-  variant,
   size = 24,
   title,
   children,
   ...svg
 }: Omit<ComponentPropsWithoutRef<"svg">, "color"> & {
   name: string;
-  variant: "glass" | "flat";
   size?: number | string;
   title?: string;
 }) {
@@ -76,7 +69,6 @@ export function IconFrame({
       aria-hidden={named ? undefined : true}
       role={named ? "img" : undefined}
       data-glass-icon={name}
-      data-glass-variant={variant}
       {...svg}
     >
       {title && <title>{title}</title>}

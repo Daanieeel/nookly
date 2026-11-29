@@ -23,7 +23,10 @@ const drawn = (container: HTMLElement, name: string) =>
     ...(tiles(container)
       .find((tile) => tile.querySelector("figcaption")?.textContent === name)
       ?.querySelectorAll("svg") ?? []),
-  ].map((svg) => `${svg.getAttribute("width")} ${svg.getAttribute("data-glass-variant")}`);
+  ].map((svg) => ({
+    width: svg.getAttribute("width"),
+    picture: svg.innerHTML.replace(/glass-\w+?-/g, ""),
+  }));
 
 const filterFor = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox", { name: "Filter icons" }), {
@@ -49,11 +52,14 @@ describe("icons page", () => {
   );
 
   it(
-    "draws every icon as glass when large and flat when small, symbols too",
+    "draws each icon at every size as one picture, symbols too",
     () => {
       const { container } = render(<IconsPage />);
-      expect(drawn(container, "TrashIcon")).toEqual(["48 glass", "20 glass", "16 flat", "14 flat"]);
-      expect(drawn(container, "PlusIcon")).toEqual(["48 glass", "20 glass", "16 flat", "14 flat"]);
+      for (const name of ["TrashIcon", "PlusIcon"]) {
+        const tile = drawn(container, name);
+        expect(tile.map((icon) => icon.width)).toEqual(["48", "20", "16", "14"]);
+        expect(new Set(tile.map((icon) => icon.picture)).size).toBe(1);
+      }
     },
     SLOW,
   );

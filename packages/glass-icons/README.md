@@ -21,26 +21,22 @@ import { CalendarIcon, FolderIcon, GlassIconProvider } from "@d_danieeel/glass-i
 
 ## Props
 
-| Prop       | Default     | What it does                                                           |
-| ---------- | ----------- | ---------------------------------------------------------------------- |
-| `size`     | `24`        | Width and height.                                                      |
-| `variant`  | `"auto"`    | `"glass"`, `"flat"`, or `"auto"`: glass from 18 pixels up, flat below. |
-| `theme`    | `"light"`   | The surface the glass sits on, `"light"` or `"dark"`.                  |
-| `tone`     | `"neutral"` | `"neutral"` is grey, `"color"` is the icon's own colour.               |
-| `color`    |             | Any colour for flat icons. Glass takes hex or `currentColor`.          |
-| `strength` | `0.25`      | How pronounced the glass is, from 0 to 1.                              |
-| `title`    |             | Names the icon for screen readers. Without it the icon is decoration.  |
+| Prop       | Default     | What it does                                                          |
+| ---------- | ----------- | --------------------------------------------------------------------- |
+| `size`     | `24`        | Width and height.                                                     |
+| `theme`    | `"light"`   | The surface the glass sits on, `"light"` or `"dark"`.                 |
+| `tone`     | `"neutral"` | `"neutral"` is grey, `"color"` is the icon's own colour.              |
+| `color`    |             | A hex colour, or `currentColor` for the text colour around the icon.  |
+| `strength` | `0.25`      | How pronounced the glass is, from 0 to 1.                             |
+| `title`    |             | Names the icon for screen readers. Without it the icon is decoration. |
 
 Every other SVG attribute is passed to the `<svg>`. `GlassIconProvider` sets `theme`, `tone` and
 `strength` for the icons inside it.
 
-## Small sizes
+## Sizes
 
-Glass cannot be told apart below 18 pixels, so an icon is drawn flat there: one colour (the text
-colour unless told otherwise), its details cut out and its back shape faint behind it. A `size`
-that is not a number, such as `1.5em`, counts as large. Set `variant="flat"` when a stylesheet
-sets the size. A few icons, such as the
-stack, draw a simpler picture when flat.
+An icon is the same picture at every size. In `currentColor` its details are cut through the
+glass, so they read on any surface.
 
 ## Icons
 
