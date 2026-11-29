@@ -1,7 +1,7 @@
 {
   "versions": [
     {
-      "version": "1.2.0",
+      "version": "1.1.3",
       "date": "2026-11-29",
       "highlights": [
         {
@@ -12,9 +12,14 @@
         }
       ],
       "more": {
+        "Improved": [
+          "The toggle you are typing in now shows as a gray area, so you can see where it ends.",
+          "Empty file, picture, video and audio blocks look tidier in narrow windows."
+        ],
         "Fixed": [
           "Fixed toggle headings losing their toggle when you changed their size by typing #.",
-          "Fixed links to a block breaking when you typed # to turn it into a heading."
+          "Fixed links to a block breaking when you typed # to turn it into a heading.",
+          "Fixed the extra space at the right edge of the window's title bar."
         ]
       }
     },
