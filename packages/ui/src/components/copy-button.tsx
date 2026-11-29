@@ -42,9 +42,13 @@ export function CopyButton({
     >
       {children}
       {copied ? (
-        <CheckIcon color="currentColor" className={cn("text-positive", iconClassName)} />
+        <CheckIcon
+          color="currentColor"
+          effects={false}
+          className={cn("text-positive", iconClassName)}
+        />
       ) : (
-        <CopyIcon color="currentColor" className={iconClassName} />
+        <CopyIcon color="currentColor" effects={false} className={iconClassName} />
       )}
     </button>
   );

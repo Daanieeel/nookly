@@ -1,4 +1,6 @@
+import { GlassIconProvider, SparklesIcon } from "@d_danieeel/glass-icons";
 import { Checkbox } from "@nookly/ui/components/checkbox";
+import { ComingSoon } from "@nookly/ui/components/coming-soon";
 import { Dialog, DialogContent, DialogTitle } from "@nookly/ui/components/dialog";
 import {
   DropdownMenu,
@@ -16,9 +18,20 @@ const drawn = (element: Element) =>
   [...element.querySelectorAll("svg")].map((svg) => [
     svg.getAttribute("data-glass-icon"),
     svg.querySelector("linearGradient stop")?.getAttribute("stop-color"),
+    // Small, so without the slow light effects.
+    ...(svg.querySelector("filter") ? ["effects"] : []),
   ]);
 
 describe("the shared base components' icons", () => {
+  it("keeps the light effects on the large icon of an empty page", () => {
+    const { container } = renderWithProviders(
+      <GlassIconProvider effects={false}>
+        <ComingSoon title="Calendar sync" icon={SparklesIcon} />
+      </GlassIconProvider>,
+    );
+    expect(container.querySelector("[data-glass-icon='sparkles'] filter")).not.toBeNull();
+  });
+
   it("ticks a checkbox with the app's check and dash", () => {
     renderWithProviders(
       <>

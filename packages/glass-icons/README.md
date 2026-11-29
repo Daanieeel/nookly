@@ -28,15 +28,18 @@ import { CalendarIcon, FolderIcon, GlassIconProvider } from "@d_danieeel/glass-i
 | `tone`     | `"neutral"` | `"neutral"` is grey, `"color"` is the icon's own colour.              |
 | `color`    |             | A hex colour, or `currentColor` for the text colour around the icon.  |
 | `strength` | `0.25`      | How pronounced the glass is, from 0 to 1.                             |
+| `effects`  |             | The light effects. Default: from 24 pixels up.                        |
 | `title`    |             | Names the icon for screen readers. Without it the icon is decoration. |
 
-Every other SVG attribute is passed to the `<svg>`. `GlassIconProvider` sets `theme`, `tone` and
-`strength` for the icons inside it.
+Every other SVG attribute is passed to the `<svg>`. `GlassIconProvider` sets `theme`, `tone`,
+`strength` and `effects` for the icons inside it.
 
 ## Sizes
 
-An icon is the same picture at every size. In `currentColor` its details are cut through the
-glass, so they read on any surface.
+An icon is the same picture at every size. Its light effects (soft blur, shading and a bright
+rim) are left out below 24 pixels, where they cannot be seen and cost paint time. Where a
+stylesheet sets the size, say so with `effects={false}`. In `currentColor` the details are cut
+through the glass, so they read on any surface.
 
 ## Icons
 

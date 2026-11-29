@@ -10,6 +10,9 @@ import {
 import { type Hue, type Look, hueFrom, lookFor } from "./palette.ts";
 import { AREA, type Part, Parts } from "./parts.tsx";
 
+/// The size from which the light effects show.
+const EFFECTS_FROM = 24;
+
 /// How strong the glass is unless a caller asks for more or less: subtle, not showy.
 const DEFAULT_STRENGTH = 0.25;
 
@@ -39,7 +42,17 @@ const FILTER = {
 } as const;
 
 /// Everything a drawing points at, under ids of its own so no two copies share any.
-function Definitions({ id, drawing, look }: { id: string; drawing: Drawing; look: Look }) {
+function Definitions({
+  id,
+  drawing,
+  look,
+  lit,
+}: {
+  id: string;
+  drawing: Drawing;
+  look: Look;
+  lit: boolean;
+}) {
   return (
     <defs>
       <linearGradient id={`${id}-back`} x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse">
@@ -57,11 +70,15 @@ function Definitions({ id, drawing, look }: { id: string; drawing: Drawing; look
         <stop offset="0" stopColor={look.glass[0]} stopOpacity={look.glassOpacity[0]} />
         <stop offset="1" stopColor={look.glass[1]} stopOpacity={look.glassOpacity[1]} />
       </linearGradient>
-      <filter id={`${id}-blur`} {...FILTER}>
-        <feGaussianBlur stdDeviation="1.15" />
-      </filter>
-      <JellyFilter id={`${id}-jelly`} look={look} />
-      <RimFilter id={`${id}-rim`} look={look} />
+      {lit && (
+        <>
+          <filter id={`${id}-blur`} {...FILTER}>
+            <feGaussianBlur stdDeviation="1.15" />
+          </filter>
+          <JellyFilter id={`${id}-jelly`} look={look} />
+          <RimFilter id={`${id}-rim`} look={look} />
+        </>
+      )}
       <mask id={`${id}-inside`} maskUnits="userSpaceOnUse" {...AREA}>
         <Parts parts={drawing.front} paint="#fff" />
         {drawing.hole && <Parts parts={drawing.hole} paint="#000" />}
@@ -154,36 +171,48 @@ function Glint({ parts, look }: { parts: Part[]; look: Look }) {
 
 /// The back shape, rounded off as one. See through sheets are each rounded off on their own,
 /// so their edges show where they cross.
-function Back({ id, parts }: { id: string; parts: Part[] }) {
+function Back({ id, parts, lit }: { id: string; parts: Part[]; lit: boolean }) {
   const sheets = parts.some((part) => part.opacity !== undefined)
     ? parts.map((part) => [part])
     : [parts];
   return sheets.map((sheet, index) => (
     // A drawing never changes, so a sheet's place in it is its identity.
     // oxlint-disable-next-line react/no-array-index-key
-    <g key={index} filter={`url(#${id}-jelly)`}>
+    <g key={index} filter={lit ? `url(#${id}-jelly)` : undefined}>
       <Parts parts={sheet} paint={`url(#${id}-back)`} />
     </g>
   ));
 }
 
-function GlassDrawing({ id, drawing, look }: { id: string; drawing: Drawing; look: Look }) {
-  const back = <Back id={id} parts={drawing.back} />;
+function GlassDrawing({
+  id,
+  drawing,
+  look,
+  lit,
+}: {
+  id: string;
+  drawing: Drawing;
+  look: Look;
+  lit: boolean;
+}) {
+  const back = <Back id={id} parts={drawing.back} lit={lit} />;
   return (
     <>
-      <Definitions id={id} drawing={drawing} look={look} />
+      <Definitions id={id} drawing={drawing} look={look} lit={lit} />
       <g mask={`url(#${id}-outside)`}>{back}</g>
       <g mask={`url(#${id}-inside)`}>
-        <g filter={`url(#${id}-blur)`} opacity={look.frost}>
+        <g filter={lit ? `url(#${id}-blur)` : undefined} opacity={look.frost}>
           {back}
         </g>
         <rect {...AREA} fill={`url(#${id}-glass)`} />
       </g>
-      <g filter={`url(#${id}-rim)`}>
-        <g mask={`url(#${id}-inside)`}>
-          <rect {...AREA} fill="#000" />
+      {lit && (
+        <g data-part="rim" filter={`url(#${id}-rim)`}>
+          <g mask={`url(#${id}-inside)`}>
+            <rect {...AREA} fill="#000" />
+          </g>
         </g>
-      </g>
+      )}
       {drawing.shine && <Glint parts={drawing.shine} look={look} />}
       {!look.cut && drawing.mark && (
         <>
@@ -214,14 +243,17 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   const defaults = useContext(GlassContext);
   // React's ids carry punctuation that `url(#…)` can't hold.
   const id = `glass-${useId().replace(/[^\w-]/g, "")}`;
-  const { theme, tone, strength, color, size = 24, ...svg } = ownProps(props);
+  const { theme, tone, strength, effects, color, size = 24, ...svg } = ownProps(props);
   const own = (tone ?? defaults.tone ?? "neutral") === "color" ? drawing.hue : null;
   const surface = theme ?? defaults.theme ?? "light";
 
   const asked = color === "currentColor" ? color : hueFrom(color ?? "");
   const paint = color === undefined ? own : asked;
   const look = lookFor(paint, surface, strength ?? defaults.strength ?? DEFAULT_STRENGTH);
-  const picture = <GlassDrawing id={id} drawing={drawing} look={look} />;
+  // A size that is not a number, such as `1.5em`, counts as large.
+  const lit =
+    effects ?? defaults.effects ?? !(Number(String(size).replace(/px$/, "")) < EFFECTS_FROM);
+  const picture = <GlassDrawing id={id} drawing={drawing} look={look} lit={lit} />;
   return (
     <IconFrame {...svg} size={size} name={drawing.name} data-glass-theme={surface}>
       {drawing.badge ? (

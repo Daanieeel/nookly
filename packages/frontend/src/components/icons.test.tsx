@@ -77,7 +77,12 @@ describe("the desktop's icons", () => {
 
   it.each(OWN)("%s is the same picture at every size, in the text colour", (_name, Icon) => {
     const drawn = (size?: number) => {
-      const markup = svgOf(<Icon size={size} />).innerHTML.replace(/glass-\w+?-/g, "");
+      const svg = svgOf(<Icon size={size} />);
+      // Under 24 pixels, and where styles set the size, the light effects are left out.
+      expect(svg.querySelector("filter") !== null, String(size)).toBe((size ?? 0) >= 24);
+      for (const node of svg.querySelectorAll("filter, [data-part='rim']")) node.remove();
+      for (const node of svg.querySelectorAll("[filter]")) node.removeAttribute("filter");
+      const markup = svg.innerHTML.replace(/glass-\w+?-/g, "");
       cleanup();
       return markup;
     };

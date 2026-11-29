@@ -58,10 +58,12 @@ export function GlassEntityIcon({ entity }: { entity: Pick<Entity, "type" | "ico
 
 /// Draws glass icons for the theme on screen, in grey. Only a Space's own icon and a sync
 /// state that needs a look carry a color. `tone="color"` would give every icon its own.
+/// The light effects are left out: the app's icons are small, and long lists of them would
+/// be slow to paint.
 export function GlassIconLooks({ children }: { children: ReactNode }) {
   const dark = useIsDark();
   return (
-    <GlassIconProvider theme={dark ? "dark" : "light"} tone="neutral">
+    <GlassIconProvider theme={dark ? "dark" : "light"} tone="neutral" effects={false}>
       {children}
     </GlassIconProvider>
   );

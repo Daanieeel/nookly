@@ -33,9 +33,11 @@ describe("the website's icons", () => {
 
   it("draws the app mock's sidebar and titlebar in glass, as the desktop does", () => {
     const { container } = render(
-      <TooltipProvider>
-        <HeroStage locale="en" />
-      </TooltipProvider>,
+      <SiteIconLooks>
+        <TooltipProvider>
+          <HeroStage locale="en" />
+        </TooltipProvider>
+      </SiteIconLooks>,
     );
     const drawings = [
       "dashboard",
@@ -49,6 +51,8 @@ describe("the website's icons", () => {
     for (const name of drawings) {
       expect(container.querySelector(`[data-glass-icon="${name}"]`), name).not.toBeNull();
     }
+    // As small as in the app, so without the slow light effects there too.
+    expect(container.querySelector("[data-glass-icon] filter")).toBeNull();
     expect(container.querySelector(".tabler-icon")).toBeNull();
     // The cog is the titlebar's Settings alone; sliders customize the sidebar.
     expect(container.querySelector('[data-glass-icon="gear"][data-text-icon]')).toBeNull();

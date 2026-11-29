@@ -52,7 +52,7 @@ function ComingSoon({
       />
 
       <div className="bg-background border-border relative flex size-16 items-center justify-center rounded-2xl border shadow-sm">
-        <Icon className="text-accent-purple size-7" color="currentColor" aria-hidden />
+        <Icon className="text-accent-purple size-7" color="currentColor" effects aria-hidden />
       </div>
 
       <h1 className="relative mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>

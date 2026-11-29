@@ -304,19 +304,21 @@ import {
 } from "@d_danieeel/glass-icons";
 import { type ReactNode, memo } from "react";
 
-export type IconProps = Omit<GlassIconProps, "theme" | "tone" | "strength" | "stroke">;
+export type IconProps = Omit<GlassIconProps, "theme" | "tone" | "strength" | "effects" | "stroke">;
 
 /// A plain function, so a place that asks for fewer props can still take one.
 export type Icon = (props: IconProps) => ReactNode;
 
 /// A drawing as the app shows it: in the colour of the text around it, the same picture at
-/// every size. Without a size the page's styles set one. Marked, so the bars can size their
-/// own grey drawings apart from these.
+/// every size. Without a size the page's styles set one, always a small one, so the light
+/// effects are drawn only where a large size is asked for. Marked, so the bars can size
+/// their own grey drawings apart from these.
 /// A component object, not a bare function: the context menu takes an icon or a function that
 /// picks one, and tells them apart by that.
 function icon(Drawing: GlassIcon) {
   function AppIcon({ color = "currentColor", ...props }: IconProps) {
-    return <Drawing {...props} color={color} data-text-icon="" />;
+    const effects = Number(props.size) >= 24;
+    return <Drawing {...props} color={color} effects={effects} data-text-icon="" />;
   }
   AppIcon.displayName = Drawing.displayName;
   return memo(AppIcon);

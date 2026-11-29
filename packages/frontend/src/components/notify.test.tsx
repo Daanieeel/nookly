@@ -34,6 +34,7 @@ describe("notify", () => {
       act(() => void notify[kind]("Something happened"));
       const message = await screen.findByText("Something happened");
       expect(message.querySelector("svg")).not.toBeNull();
+      expect(message.querySelector("svg filter")).toBeNull();
       // Painted by the state's text colour, so the kind shows at a glance.
       expect(message.querySelector("svg linearGradient stop")).toHaveAttribute(
         "stop-color",

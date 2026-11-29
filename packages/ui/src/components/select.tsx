@@ -50,7 +50,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon color="currentColor" className="opacity-50" />
+        <ChevronDownIcon color="currentColor" effects={false} className="opacity-50" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -115,7 +115,7 @@ function SelectItem({
     >
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon color="currentColor" className="size-4" />
+          <CheckIcon color="currentColor" effects={false} className="size-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>
@@ -146,7 +146,7 @@ function SelectScrollUpButton({
       className={cn("flex cursor-default items-center justify-center py-1", className)}
       {...props}
     >
-      <ChevronUpIcon color="currentColor" className="size-4" />
+      <ChevronUpIcon color="currentColor" effects={false} className="size-4" />
     </SelectPrimitive.ScrollUpButton>
   );
 }
@@ -160,7 +160,7 @@ function SelectScrollDownButton({
       className={cn("flex cursor-default items-center justify-center py-1", className)}
       {...props}
     >
-      <ChevronDownIcon color="currentColor" className="size-4" />
+      <ChevronDownIcon color="currentColor" effects={false} className="size-4" />
     </SelectPrimitive.ScrollDownButton>
   );
 }

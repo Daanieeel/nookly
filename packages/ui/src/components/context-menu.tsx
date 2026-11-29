@@ -78,7 +78,7 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon color="currentColor" className="ml-auto size-4" />
+      <ChevronRightIcon color="currentColor" effects={false} className="ml-auto size-4" />
     </ContextMenuPrimitive.SubTrigger>
   );
 }

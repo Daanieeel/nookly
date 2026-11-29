@@ -146,6 +146,8 @@ describe("Titlebar glass icons", () => {
     renderWithProviders(<Titlebar />);
     const button = await screen.findByRole("button", { name });
     expect(glassIn(button)).toEqual([icon]);
+    // Small, so without the slow light effects.
+    expect(button.querySelector("filter")).toBeNull();
     expect(button).toHaveClass("[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5");
   });
 

@@ -14,6 +14,9 @@ export interface GlassOptions {
   tone?: GlassTone;
   /// How pronounced the glass is, from 0 to 1. Default 0.25.
   strength?: number;
+  /// The light effects: soft blur, shading and a bright rim. They are slow to paint in a
+  /// long list and too small to see in a small icon. Default: from 24 pixels up.
+  effects?: boolean;
 }
 
 export interface GlassIconProps
@@ -37,9 +40,13 @@ export function GlassIconProvider({
   theme,
   tone,
   strength,
+  effects,
   children,
 }: GlassOptions & { children: ReactNode }) {
-  const options = useMemo(() => ({ theme, tone, strength }), [theme, tone, strength]);
+  const options = useMemo(
+    () => ({ theme, tone, strength, effects }),
+    [theme, tone, strength, effects],
+  );
   return <GlassContext.Provider value={options}>{children}</GlassContext.Provider>;
 }
 

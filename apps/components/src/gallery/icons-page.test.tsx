@@ -23,10 +23,16 @@ const drawn = (container: HTMLElement, name: string) =>
     ...(tiles(container)
       .find((tile) => tile.querySelector("figcaption")?.textContent === name)
       ?.querySelectorAll("svg") ?? []),
-  ].map((svg) => ({
-    width: svg.getAttribute("width"),
-    picture: svg.innerHTML.replace(/glass-\w+?-/g, ""),
-  }));
+  ].map((svg) => {
+    const effects = svg.querySelector("filter") !== null;
+    for (const node of svg.querySelectorAll("filter, [data-part='rim']")) node.remove();
+    for (const node of svg.querySelectorAll("[filter]")) node.removeAttribute("filter");
+    return {
+      width: svg.getAttribute("width"),
+      effects,
+      picture: svg.innerHTML.replace(/glass-\w+?-/g, ""),
+    };
+  });
 
 const filterFor = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox", { name: "Filter icons" }), {
@@ -58,6 +64,7 @@ describe("icons page", () => {
       for (const name of ["TrashIcon", "PlusIcon"]) {
         const tile = drawn(container, name);
         expect(tile.map((icon) => icon.width)).toEqual(["48", "20", "16", "14"]);
+        expect(tile.map((icon) => icon.effects)).toEqual([true, false, false, false]);
         expect(new Set(tile.map((icon) => icon.picture)).size).toBe(1);
       }
     },

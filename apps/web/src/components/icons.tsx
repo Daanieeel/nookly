@@ -109,7 +109,7 @@ const builtTheme = (): GlassTheme => "light";
 export function SiteIconLooks({ children }: { children: ReactNode }) {
   const theme = useSyncExternalStore(watchTheme, pageTheme, builtTheme);
   return (
-    <GlassIconProvider theme={theme} tone="neutral">
+    <GlassIconProvider theme={theme} tone="neutral" effects={false}>
       {children}
     </GlassIconProvider>
   );
@@ -118,7 +118,7 @@ export function SiteIconLooks({ children }: { children: ReactNode }) {
 /// For what is dark in both themes.
 export function DarkIconLooks({ children }: { children: ReactNode }) {
   return (
-    <GlassIconProvider theme="dark" tone="neutral">
+    <GlassIconProvider theme="dark" tone="neutral" effects={false}>
       {children}
     </GlassIconProvider>
   );

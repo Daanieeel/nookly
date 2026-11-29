@@ -267,7 +267,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <SidebarLeftIcon color="currentColor" />
+      <SidebarLeftIcon color="currentColor" effects={false} />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

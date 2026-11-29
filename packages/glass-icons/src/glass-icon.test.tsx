@@ -74,6 +74,18 @@ function contrast(a: string, b: string): number {
 const glintOpacity = (svg: SVGSVGElement) =>
   Number(svg.querySelector("[data-part='glint'] path")?.getAttribute("stroke-opacity"));
 
+/// The parts of a drawing that only add light: blur, shading and the bright rim.
+const effectsOf = (svg: Element) => [
+  ...svg.querySelectorAll("filter, [filter], [data-part='rim']"),
+];
+
+/// A drawing's markup without its light effects, comparable between two copies.
+function pictureOf(svg: Element): string {
+  for (const node of svg.querySelectorAll("filter, [data-part='rim']")) node.remove();
+  for (const node of svg.querySelectorAll("[filter]")) node.removeAttribute("filter");
+  return svg.innerHTML.replace(/glass-\w+?-/g, "");
+}
+
 const idsOf = (svg: Element) => [...svg.querySelectorAll("[id]")].map((node) => node.id);
 const referencesOf = (svg: Element) =>
   [...svg.outerHTML.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
@@ -84,9 +96,10 @@ describe("the icon set", () => {
   });
 
   // One picture, whatever the size: an icon never turns into another as it shrinks.
+  // Below 24 pixels only the light effects, too small to see, are left out.
   it.each(ICONS)("%s is the same picture small and large", (_name, Icon) => {
     const drawn = (size: number) => {
-      const markup = svgOf(<Icon size={size} />).innerHTML.replace(/glass-\w+?-/g, "");
+      const markup = pictureOf(svgOf(<Icon size={size} />));
       cleanup();
       return markup;
     };
@@ -138,6 +151,42 @@ describe("the icon set", () => {
       }
       cleanup();
     }
+  });
+});
+
+// The effects are SVG filters, which are slow to paint in a long list.
+describe("light effects", () => {
+  const lit = (node: React.ReactElement) => {
+    const found = effectsOf(svgOf(node)).length > 0;
+    cleanup();
+    return found;
+  };
+
+  it.each(ICONS)("%s has none under 24 pixels", (_name, Icon) => {
+    expect(lit(<Icon size={23} />)).toBe(false);
+  });
+
+  it("are left out for a small size, however it is written", () => {
+    for (const size of [14, 23, "14", "20px"]) {
+      expect(lit(<CalendarIcon size={size} />), String(size)).toBe(false);
+    }
+  });
+
+  it("are drawn from 24 pixels up, and for a size that is not a number", () => {
+    for (const size of [24, 48, "64", "1.5em"]) {
+      expect(lit(<CalendarIcon size={size} />), String(size)).toBe(true);
+    }
+    expect(lit(<CalendarIcon />)).toBe(true);
+  });
+
+  it("can be asked for or left out, by the icon or for every icon inside a provider", () => {
+    expect(lit(<CalendarIcon size={14} effects />)).toBe(true);
+    expect(lit(<CalendarIcon size={48} effects={false} />)).toBe(false);
+    const provided = (icon: React.ReactElement) => (
+      <GlassIconProvider effects={false}>{icon}</GlassIconProvider>
+    );
+    expect(lit(provided(<CalendarIcon />))).toBe(false);
+    expect(lit(provided(<CalendarIcon effects />))).toBe(true);
   });
 });
 

@@ -16,6 +16,7 @@ export function SpaceIcon({
   size?: number;
   className?: string;
 }) {
+  const folder = Math.round(size * 1.25);
   return (
     <span
       className={cn(
@@ -29,7 +30,7 @@ export function SpaceIcon({
       {space.icon ? (
         renderIconValue(space.icon, size)
       ) : (
-        <FolderIcon color={space.color} size={Math.round(size * 1.25)} className="shrink-0" />
+        <FolderIcon color={space.color} size={folder} effects={folder >= 24} className="shrink-0" />
       )}
     </span>
   );

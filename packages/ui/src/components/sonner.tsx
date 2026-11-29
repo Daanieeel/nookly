@@ -70,7 +70,13 @@ function ToastContent({
     // An error is announced at once, everything else politely.
     <div role={variant === "error" ? "alert" : "status"} className="flex min-w-0 flex-col gap-1.5">
       <span className="flex items-start gap-2">
-        <Icon aria-hidden size={16} color="currentColor" className={cn("mt-0.5 shrink-0", color)} />
+        <Icon
+          aria-hidden
+          size={16}
+          color="currentColor"
+          effects={false}
+          className={cn("mt-0.5 shrink-0", color)}
+        />
         {message}
       </span>
       {description && <span className="pl-6 text-xs text-muted-foreground">{description}</span>}
