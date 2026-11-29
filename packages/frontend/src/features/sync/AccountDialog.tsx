@@ -259,6 +259,8 @@ function ServerField({
                   type="button"
                   size="iconSm"
                   variant="ghost"
+                  // Inside the right edge of the field, where `IconInput` leaves room.
+                  className="absolute top-1/2 right-0.5 -translate-y-1/2"
                   aria-label="Revert Server"
                   onClick={() => {
                     onChange(original);
