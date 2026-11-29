@@ -20,6 +20,13 @@ describe("a card's face in the page editor", () => {
     expect(sameFace(back, FACE)).toBe(true);
   });
 
+  // The bug: every plain line of a card was stored with an empty `toggleEnd`, a setting
+  // older versions do not know for a paragraph.
+  it("keeps no setting that was left empty, as the desktop's card writer does", () => {
+    const back = docFace(faceDoc(FACE));
+    expect(back.map((b) => b.attrs)).toEqual([{}, { view: "rendered" }, {}]);
+  });
+
   it("starts an empty face with one empty line", () => {
     expect(docFace(faceDoc([]))).toEqual([]);
   });
