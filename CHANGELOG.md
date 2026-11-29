@@ -10,7 +10,7 @@ All notable changes to Nookly are listed here.
 
 ### Changed
 
-- A toggle heading now holds everything you write under it, other headings too. While you type inside, a gray area shows what it holds.
+- A toggle heading now holds everything you write under it, other headings too. While you type inside, a gray area fades in to show what it holds.
 - Leave a toggle with the down arrow on its last line, or click the line below it.
 - Devices still on an older version show a blank line where a toggle heading ends.
 - Empty file, picture, video and audio blocks look tidier in narrow windows.

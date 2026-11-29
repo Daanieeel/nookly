@@ -90,7 +90,7 @@ describe("typing inside a toggle", () => {
     const target = open(block);
     document.body.append(target.view.dom.parentElement ?? target.view.dom);
     target.view.focus();
-    expect(outline(target)?.hidden).toBe(false);
+    expect(outline(target)?.hasAttribute("data-shown")).toBe(true);
     document.body.replaceChildren();
   });
 
@@ -98,7 +98,7 @@ describe("typing inside a toggle", () => {
     const target = open(heading({ level: 2 }));
     document.body.append(target.view.dom.parentElement ?? target.view.dom);
     target.view.focus();
-    expect(outline(target)?.hidden).toBe(true);
+    expect(outline(target)?.hasAttribute("data-shown")).toBe(false);
     document.body.replaceChildren();
   });
 });

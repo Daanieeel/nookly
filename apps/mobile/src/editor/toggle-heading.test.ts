@@ -65,7 +65,7 @@ describe("typing inside a toggle on the phone", () => {
     });
     view.focus();
     view.dom.dispatchEvent(new FocusEvent("focus"));
-    expect(host.querySelector<HTMLElement>(".toggle-bounds")?.hidden).toBe(false);
+    expect(host.querySelector(".toggle-bounds")?.hasAttribute("data-shown")).toBe(true);
     view.destroy();
   });
 });

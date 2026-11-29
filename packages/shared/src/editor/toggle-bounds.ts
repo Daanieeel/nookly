@@ -52,8 +52,9 @@ function lastBlockStart(view: EditorView, range: ToggleRange): number {
 }
 
 /// Draws the outline as one element over the page, since the blocks of a section are siblings
-/// with margins between them and some of them clip what sticks out. `showClosed` is for an
-/// editor that does not fold sections (the phone).
+/// with margins between them and some of them clip what sticks out. `data-shown` marks it as
+/// there, and the style sheets fade it by that. `showClosed` is for an editor that does not
+/// fold sections (the phone).
 export function toggleBoundsPlugin({ showClosed = false }: { showClosed?: boolean } = {}): Plugin {
   return new Plugin({
     key: new PluginKey("toggleBounds"),
@@ -62,7 +63,12 @@ export function toggleBoundsPlugin({ showClosed = false }: { showClosed?: boolea
       outline.className = "toggle-bounds";
       outline.setAttribute("aria-hidden", "true");
       outline.contentEditable = "false";
-      outline.hidden = true;
+      /// The first block of the toggle outlined last.
+      let outlined: HTMLElement | null = null;
+      // Faded out, it gives up its height, so it cannot stretch a page that got shorter.
+      outline.addEventListener("transitionend", () => {
+        if (!outline.hasAttribute("data-shown")) outline.style.height = "0px";
+      });
 
       const draw = () => {
         // The editor moves to its place after it is made, and the outline goes with it.
@@ -76,8 +82,17 @@ export function toggleBoundsPlugin({ showClosed = false }: { showClosed?: boolea
           view.editable && view.hasFocus() ? toggleBounds(view.state, showClosed) : null;
         const first = range ? blockElement(view, range.from) : null;
         const last = range ? blockElement(view, lastBlockStart(view, range)) : null;
-        outline.hidden = !first || !last;
-        if (!first || !last) return;
+        if (!first || !last) {
+          outline.removeAttribute("data-shown");
+          return;
+        }
+        // In another toggle it starts over, so it fades in there instead of jumping.
+        const startOver = first !== outlined && outline.hasAttribute("data-shown");
+        if (startOver) {
+          outline.style.transition = "none";
+          outline.removeAttribute("data-shown");
+        }
+        outlined = first;
         const base = host.getBoundingClientRect();
         const start = first.getBoundingClientRect();
         const content = view.dom.getBoundingClientRect();
@@ -85,6 +100,12 @@ export function toggleBoundsPlugin({ showClosed = false }: { showClosed?: boolea
         outline.style.height = `${last.getBoundingClientRect().bottom - start.top}px`;
         outline.style.left = `${start.left - base.left}px`;
         outline.style.width = `${content.right - start.left}px`;
+        if (startOver) {
+          // Lays it out unshown at its new place, which the fade then starts from.
+          outline.getBoundingClientRect();
+          outline.style.transition = "";
+        }
+        outline.toggleAttribute("data-shown", true);
       };
 
       view.dom.addEventListener("focus", draw);

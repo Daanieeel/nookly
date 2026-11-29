@@ -123,35 +123,97 @@ describe("the outline drawn around it", () => {
     return host;
   }
   const outline = () => document.querySelector<HTMLElement>(".toggle-bounds");
+  const shown = () => outline()?.hasAttribute("data-shown");
+  const focus = () => {
+    view?.focus();
+    view?.dom.dispatchEvent(new FocusEvent("focus"));
+  };
+  const moveTo = (text: string) => {
+    if (!view) throw new Error("no view");
+    const { selection } = stateAt(blocks, text);
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, selection.from)));
+  };
 
   it("shows while the cursor is typing inside a toggle", () => {
     open("under inner");
-    expect(outline()?.hidden).toBe(true);
-    view?.focus();
-    view?.dom.dispatchEvent(new FocusEvent("focus"));
-    expect(outline()?.hidden).toBe(false);
+    expect(shown()).toBe(false);
+    focus();
+    expect(shown()).toBe(true);
     expect(outline()?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("goes away when the cursor leaves the toggle or the editor", () => {
     open("under inner");
-    view?.focus();
-    view?.dom.dispatchEvent(new FocusEvent("focus"));
-    const state = view?.state;
-    if (!state) throw new Error("no view");
-    view?.dispatch(state.tr.setSelection(TextSelection.create(state.doc, 1)));
-    expect(outline()?.hidden).toBe(true);
-    view?.dispatch(state.tr.setSelection(state.selection));
-    expect(outline()?.hidden).toBe(false);
+    focus();
+    moveTo("before");
+    expect(shown()).toBe(false);
+    moveTo("under inner");
+    expect(shown()).toBe(true);
     view?.dom.blur();
     view?.dom.dispatchEvent(new FocusEvent("blur"));
-    expect(outline()?.hidden).toBe(true);
+    expect(shown()).toBe(false);
+  });
+
+  // It fades, so it has to stay drawn: an element that is not displayed cannot.
+  it("stays on the page to fade out, and gives up its size once it has", () => {
+    open("under inner");
+    focus();
+    const element = outline();
+    if (!element) throw new Error("no outline");
+    element.style.height = "120px";
+    moveTo("before");
+    expect(element.hidden).toBe(false);
+    expect(element.style.height).toBe("120px");
+    element.dispatchEvent(new Event("transitionend"));
+    expect(element.style.height).toBe("0px");
+  });
+
+  it("keeps its size when it has faded in", () => {
+    open("under inner");
+    focus();
+    const element = outline();
+    if (!element) throw new Error("no outline");
+    element.style.height = "120px";
+    element.dispatchEvent(new Event("transitionend"));
+    expect(element.style.height).toBe("120px");
+  });
+
+  it("fades in again in another toggle instead of jumping there", async () => {
+    open("under inner");
+    focus();
+    const element = outline();
+    if (!element) throw new Error("no outline");
+    const changes: boolean[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const _ of records) changes.push(element.hasAttribute("data-shown"));
+    });
+    observer.observe(element, { attributeFilter: ["data-shown"] });
+    moveTo("under plain");
+    await Promise.resolve();
+    observer.disconnect();
+    expect(changes).toHaveLength(2);
+    expect(shown()).toBe(true);
+    expect(element.style.transition).toBe("");
+  });
+
+  it("does not start over while typing in the same toggle", async () => {
+    open("under inner");
+    focus();
+    const element = outline();
+    if (!element) throw new Error("no outline");
+    let changes = 0;
+    const observer = new MutationObserver((records) => (changes += records.length));
+    observer.observe(element, { attributeFilter: ["data-shown"] });
+    view?.dispatch(view.state.tr.insertText("!"));
+    await Promise.resolve();
+    observer.disconnect();
+    expect(changes).toBe(0);
   });
 
   it("stays away on a page that cannot be edited", () => {
     open("under inner", false);
     view?.dom.dispatchEvent(new FocusEvent("focus"));
-    expect(outline()?.hidden).toBe(true);
+    expect(shown()).toBe(false);
   });
 
   it("is removed with the editor", () => {
