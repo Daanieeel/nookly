@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "@d_danieeel/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -78,7 +78,7 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-4" />
+      <ChevronRightIcon variant="flat" className="ml-auto size-4" />
     </ContextMenuPrimitive.SubTrigger>
   );
 }

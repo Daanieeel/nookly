@@ -26,6 +26,7 @@ export {
   PinIcon,
   SearchIcon,
   SidebarLeftCollapseIcon,
+  SlidersIcon,
   TrashIcon,
 } from "@d_danieeel/glass-icons";
 export {

@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { CheckIcon, MinusIcon } from "lucide-react";
+import { CheckIcon, MinusIcon } from "@d_danieeel/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -37,9 +37,9 @@ function Checkbox({
         className="flex items-center justify-center text-current"
       >
         {checked === "indeterminate" ? (
-          <MinusIcon className="size-3.5" />
+          <MinusIcon variant="flat" className="size-3.5" />
         ) : (
-          <CheckIcon className="size-3.5" />
+          <CheckIcon variant="flat" className="size-3.5" />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

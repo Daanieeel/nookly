@@ -60,12 +60,11 @@ describe("the sidebar's cross Space rows", () => {
     expect(glassIn(screen.getByRole("button", { name: "Trash" }))).toEqual(["trash"]);
   });
 
-  // The titlebar's Settings button shows a cog too, and the two must look alike.
-  it("draws the Customize sidebar cog as the titlebar draws Settings", () => {
+  // The cog means the app's Settings, in the titlebar. The iPad shows sliders here too.
+  it("draws Customize sidebar as sliders, not as the Settings cog", () => {
     inSidebar(<SidebarCustomizeButton />);
     const button = screen.getByRole("button", { name: "Customize sidebar" });
-    expect(glassIn(button)).toEqual(["gear"]);
-    expect(button).toHaveClass("[&_svg]:size-4.5");
+    expect(glassIn(button)).toEqual(["sliders"]);
   });
 
   it("lists the rows with the same icons in the customize popover", async () => {

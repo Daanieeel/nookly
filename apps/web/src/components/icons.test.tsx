@@ -53,13 +53,13 @@ describe("the website's icons", () => {
       ).not.toBeNull();
     }
     expect(container.querySelector(".tabler-icon")).toBeNull();
-    // One cog look, in the titlebar and above the sidebar.
+    // The cog is the titlebar's Settings alone; sliders customize the sidebar.
     expect(
       container.querySelector('[data-glass-icon="gear"][data-glass-variant="flat"]'),
     ).toBeNull();
     expect(
-      container.querySelectorAll('[data-glass-icon="gear"][data-glass-variant="glass"]').length,
-    ).toBeGreaterThan(1);
+      container.querySelector('[data-glass-icon="sliders"][data-glass-variant="glass"]'),
+    ).not.toBeNull();
   });
 
   it("follows the page's theme", async () => {

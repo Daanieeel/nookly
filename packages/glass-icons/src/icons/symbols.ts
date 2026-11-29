@@ -37,6 +37,7 @@ export const BanIcon = /* @__PURE__ */ symbol("ban", [
   stroke(RING, 3.6),
   stroke("M6.4 6.4l11.2 11.2", 3.6),
 ]);
+export const DotIcon = /* @__PURE__ */ symbol("dot", [circle(12, 12, 10)]);
 export const CircleDotIcon = /* @__PURE__ */ symbol("circle-dot", [
   stroke(RING, 3.2),
   circle(12, 12, 3.8),

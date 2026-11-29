@@ -7,6 +7,7 @@ import {
   FolderIcon,
   GlassIconProvider,
   PlusIcon,
+  StackIcon,
   TopologyIcon,
   type GlassIcon,
 } from "./index.ts";
@@ -297,6 +298,24 @@ describe("the topology icon", () => {
     const radius = Number(middle?.getAttribute("r"));
     expect(radius).toBeGreaterThan(3.4);
     expect(radius).toBeLessThan(4);
+  });
+});
+
+// A saved view's icon, shown at 14 pixels: layers that overlap merge into a blob there.
+describe("the stack icon", () => {
+  it("keeps its three layers apart", () => {
+    const svg = svgOf(<StackIcon size={14} />);
+    const edges = (rect: Element) => {
+      const top = Number(rect.getAttribute("y"));
+      return { top, bottom: top + Number(rect.getAttribute("height")) };
+    };
+    const behind = [...svg.querySelectorAll("g[opacity='0.5'] rect")].map(edges);
+    const front = [...svg.querySelectorAll(":scope > rect")].map(edges);
+    const layers = [...behind, ...front];
+    expect(layers).toHaveLength(3);
+    for (let i = 1; i < layers.length; i++) {
+      expect(layers[i].top - layers[i - 1].bottom).toBeGreaterThanOrEqual(1.5);
+    }
   });
 });
 

@@ -56,6 +56,16 @@ describe("the desktop's icons", () => {
     expect(strays).toEqual([]);
   });
 
+  it("are what the shared base components draw too", () => {
+    const base = join(SOURCE, "..", "..", "ui", "src");
+    const strays = sources(base)
+      .filter((file) =>
+        /from "(lucide-react|@tabler\/icons-react)/.test(readFileSync(file, "utf8")),
+      )
+      .map((file) => relative(base, file));
+    expect(strays).toEqual([]);
+  });
+
   it("only take brand logos from that library", () => {
     const text = readFileSync(join(SOURCE, ADAPTER), "utf8");
     const taken = [...text.matchAll(/\{([^}]*)\}\s*from\s*"@tabler\/icons-react"/g)].flatMap(

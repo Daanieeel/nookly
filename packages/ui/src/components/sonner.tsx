@@ -1,4 +1,4 @@
-import { CheckIcon, CircleAlertIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, CircleInfoIcon, WarningIcon } from "@d_danieeel/glass-icons";
 import type * as React from "react";
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner";
 
@@ -33,10 +33,10 @@ export type ToastVariant = "success" | "error" | "warning" | "caution" | "info";
 
 const VARIANTS = {
   success: { Icon: CheckIcon, color: "text-positive" },
-  error: { Icon: TriangleAlertIcon, color: "text-destructive" },
-  warning: { Icon: TriangleAlertIcon, color: "text-warning" },
+  error: { Icon: WarningIcon, color: "text-destructive" },
+  warning: { Icon: WarningIcon, color: "text-warning" },
   caution: { Icon: CircleAlertIcon, color: "text-caution" },
-  info: { Icon: InfoIcon, color: "text-muted-foreground" },
+  info: { Icon: CircleInfoIcon, color: "text-muted-foreground" },
 } satisfies Record<ToastVariant, { Icon: typeof CheckIcon; color: string }>;
 
 /// How long a toast stays: every kind but an error closes after this, pausing while the

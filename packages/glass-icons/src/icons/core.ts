@@ -308,9 +308,9 @@ export const FileImportIcon = /* @__PURE__ */ createGlassIcon({
 export const StackIcon = /* @__PURE__ */ createGlassIcon({
   name: "stack",
   hue: GRAPE,
-  back: [rect(7, 1.6, 10, 8, 3), rect(4.6, 4.8, 14.8, 8, 3.4)],
-  front: [rect(2, 8.6, 20, 13.8, 4.6)],
-  shine: [path("M4 13C4.1 11.6 4.9 10.8 6.3 10.6")],
+  back: [rect(6.8, 1.4, 10.4, 3, 1.5), rect(4.4, 6.2, 15.2, 3, 1.5)],
+  front: [rect(2, 11, 20, 11.6, 4)],
+  shine: [path("M4 15.4C4.1 14 4.9 13.2 6.3 13")],
 });
 
 export const CloudIcon = /* @__PURE__ */ createGlassIcon({

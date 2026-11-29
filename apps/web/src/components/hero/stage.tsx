@@ -31,6 +31,7 @@ import {
   PinIcon,
   SearchIcon,
   SidebarLeftCollapseIcon,
+  SlidersIcon,
   TrashIcon,
   IconBook2,
   IconBriefcase,
@@ -814,7 +815,7 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
         </span>
       </Card>
       <span className="mb-2 flex justify-end">
-        <BarIcon icon={GearIcon} className="text-sidebar-foreground" />
+        <BarIcon icon={SlidersIcon} className="text-sidebar-foreground" />
       </span>
       <div className="flex flex-col gap-0.5">
         {top.map((row) => (

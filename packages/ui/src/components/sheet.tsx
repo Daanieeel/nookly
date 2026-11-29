@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
-import { XIcon } from "lucide-react";
+import { CloseIcon } from "@d_danieeel/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -68,7 +68,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:cursor-not-allowed data-[state=open]:bg-secondary">
-            <XIcon className="size-4" />
+            <CloseIcon variant="flat" className="size-4" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

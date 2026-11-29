@@ -19,12 +19,16 @@ import {
   ClipboardCheckIcon,
   DashboardIcon,
   FeatherIcon,
-  GearIcon,
   type GlassIcon,
   PinIcon,
   TrashIcon,
 } from "@d_danieeel/glass-icons";
-import { IconEye, IconEyeOff, IconGripVertical } from "#/components/icons.tsx";
+import {
+  IconAdjustmentsHorizontal,
+  IconEye,
+  IconEyeOff,
+  IconGripVertical,
+} from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import { SidebarMenuButton, SidebarMenuItem } from "@nookly/ui/components/sidebar";
@@ -151,10 +155,10 @@ export function SidebarCustomizeButton() {
                 variant="ghost"
                 size="iconSm"
                 aria-label="Customize sidebar"
-                // The same cog as the titlebar's Settings button.
                 className="[&_svg]:size-4.5"
               >
-                <GearIcon />
+                {/* Sliders, as on the iPad: the cog is the app's Settings. */}
+                <IconAdjustmentsHorizontal size={18} />
               </Button>
             </PopoverTrigger>
           </TooltipTrigger>

@@ -10,7 +10,12 @@
           "icon": "sparkles",
           "tag": "Improved"
         }
-      ]
+      ],
+      "more": {
+        "Improved": [
+          "The button that customizes the sidebar now shows sliders, so it no longer looks like Settings."
+        ]
+      }
     },
     {
       "version": "1.1.1",

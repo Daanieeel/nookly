@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { XIcon } from "lucide-react";
+import { CloseIcon } from "@d_danieeel/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -41,7 +41,7 @@ function DialogContent({
       >
         {children}
         <DialogPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:outline-none disabled:cursor-not-allowed">
-          <XIcon className="size-4" />
+          <CloseIcon variant="flat" className="size-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
