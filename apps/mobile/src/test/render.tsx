@@ -171,7 +171,7 @@ export async function renderScreens(
 /// Waits for what `find` looks for to leave the screen. Not `expect(...).toBeNull()`
 /// inside `waitFor`: every check that still finds it prints the whole screen into the
 /// error, which takes seconds each and times the test out on a busy machine.
-export async function waitUntilGone(find: () => unknown) {
+export async function waitUntilGone(find: () => object | null) {
   await waitFor(() => expect(find() === null).toBe(true));
 }
 
