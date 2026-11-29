@@ -108,3 +108,7 @@ npm publish
 ```
 
 The package in this folder is marked private, so only the built `dist/` can be published.
+
+## License
+
+[MIT](LICENSE).

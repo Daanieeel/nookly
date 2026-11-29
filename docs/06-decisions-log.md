@@ -671,7 +671,7 @@ Every desktop icon comes from `packages/glass-icons`, published as `@d_danieeel/
 
 `components/icons.tsx` is the app's set. Its names are the Tabler names, so the phone keeps using Tabler and still gives each thing one icon, and a test stops any other desktop file from importing Tabler.
 
-**Why:** the app gets a character of its own. Glass cannot be told apart at the 12 to 16 pixels most of the app uses, and its filters are too costly for long lists. A separate package with no dependency on Nookly can be published on its own.
+**Why:** the app gets a character of its own. Glass cannot be told apart at the 12 to 16 pixels most of the app uses, and its filters are too costly for long lists. A separate package with no dependency on Nookly can be published on its own. It is MIT licensed, unlike the rest of the repo, so anyone can use the icons in their own app; the AGPL would have made them publish that whole app under it.
 
 **Limits:** the phone and tablet apps keep Tabler icons, so the tablet shell differs from the desktop one until it follows. Brand logos and the code language marks (shared with the phone as SVG) stay as they were. The icons inside the `packages/ui` primitives were swapped too, an approved exception to the rule against changing those; nothing else about them changed. The website uses the same icons, and its pictures of the app draw the sidebar and titlebar in glass like the desktop, the iPhone and iPad pictures included although those apps have not followed yet.
 

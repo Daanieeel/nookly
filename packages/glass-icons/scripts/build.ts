@@ -27,4 +27,4 @@ const manifest = {
 await Bun.write(join(dist, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 cpSync(join(root, "README.md"), join(dist, "README.md"));
-cpSync(join(root, "..", "..", "LICENSE"), join(dist, "LICENSE"));
+cpSync(join(root, "LICENSE"), join(dist, "LICENSE"));
