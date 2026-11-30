@@ -81,6 +81,23 @@ describe("the pin button of the table controls", () => {
     await waitFor(() => expect(pinned()).toBeNull());
   });
 
+  // A table drawn anew starts scrolled to its left edge.
+  it("keeps the table in place while a column is pinned, so it stays scrolled", async () => {
+    await open();
+    const box = () => document.querySelector<HTMLElement>(".tableWrapper");
+    const before = box();
+    act(() => {
+      editor!.view.dispatch(
+        editor!.state.tr.setNodeMarkup(0, undefined, {
+          ...editor!.state.doc.child(0).attrs,
+          pinned: "2",
+        }),
+      );
+    });
+    expect(box()).toBe(before);
+    expect(before?.dataset.pinned).toBe("2");
+  });
+
   it("measures how far in each pinned column sticks", async () => {
     await open();
     act(() => {

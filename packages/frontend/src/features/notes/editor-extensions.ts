@@ -51,6 +51,7 @@ import {
 import { PinnedColumns } from "./table-pinned-columns";
 import { Toggle, ToggleHeading } from "./toggle-extension";
 import { UniqueBlockId } from "./unique-block-id";
+import { SteadyTableView } from "./steady-table-view";
 import { VimMode } from "./vim-extension";
 
 export interface EditorExtensionOptions {
@@ -118,7 +119,9 @@ export function editorExtensions({
     }),
     Placeholder.configure({ placeholder }),
     // `cellMinWidth` is the narrowest a column gets before the table scrolls sideways.
-    TableKit.configure({ table: { resizable: true, cellMinWidth: 120 } }),
+    TableKit.configure({
+      table: { resizable: true, cellMinWidth: 120, View: SteadyTableView },
+    }),
     PinnedColumns,
     VimMode,
     UniqueBlockId,

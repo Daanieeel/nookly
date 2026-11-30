@@ -294,7 +294,7 @@ Each decision: what, the alternatives, why. ⚑ marks the ones worth a second lo
 - **Rate limit:** within 80 ms of a pattern only a stronger one plays (a weaker one folds into it), and each pattern has its own least gap, so scrolling a picker never buzzes. Unit tested.
 - **Where:** a pick in a list or menu, a segment or tab change (select), switches (toggle), the sidebar and details drawers opening (open), a sheet falling back onto its stop (detent), a swipe row revealing its actions (edge), a task done by swipe (complete), a button's result (success, error).
 - **Off:** iPads and the simulator have no Taptic Engine, so nothing plays. Android plays nothing for now (the brief allows short vibrations at most; none is better than a buzz that does not match). A switch under Settings, Appearance, This phone turns haptics off on this phone; the system's own System Haptics switch also silences the fallback presets.
-- **Build note:** `@expo/plist` 0.8 calls the XML parser without a mime type, which the pinned `@xmldom/xmldom` 0.9 rejects, so `expo prebuild` failed. A one line patch (`patches/@expo%2Fplist@0.8.2.patch`) passes `text/xml`.
+- **Build note:** `@expo/plist` calls the XML parser without a mime type, which the pinned `@xmldom/xmldom` 0.9 rejects, so `expo prebuild` failed. A one line patch (`patches/@expo%2Fplist@0.10.2.patch`) passes `text/xml`.
 
 ## D50. The phone feels native to iOS; selects are sheets with a pinned search
 
@@ -352,7 +352,7 @@ Each decision: what, the alternatives, why. ⚑ marks the ones worth a second lo
 
 ## D59. The phone app uses the scene lifecycle
 
-iOS 27 stops at launch any app that has not adopted the scene lifecycle, and the phone app did exactly that on a real iPhone. Expo 57 ships the scene delegate (`EXExpoAppSceneDelegate`) but its project template still creates the window in the app delegate. A local config plugin, `apps/mobile/plugins/scene-lifecycle.js`, moves the window to Expo's scene delegate and declares one window scene in Info.plist each time the native project is generated. It throws when the generated AppDelegate changes shape, so a newer template is noticed instead of silently left unadopted. Drop the plugin once Expo's template does this itself.
+iOS 27 stops at launch any app that has not adopted the scene lifecycle, and the phone app did exactly that on a real iPhone. Since Expo 58 the generated project adopts it itself (a `SceneDelegate` on Expo's `ExpoAppSceneDelegate`). Expo 57's template did not, so a local config plugin moved the window over until then.
 
 ## D60. Dark mode sits on a deep charcoal
 
@@ -372,7 +372,9 @@ The Files page's Scan button (the desktop's camera icon, as Tabler has no scan i
 
 ## D64. A cursor stays in its word while others type
 
-`@tiptap/y-tiptap` 3.0.10 (and 3.3.0) restores the local cursor from its Yjs relative position after a remote change, then second guesses it: when the text of the cursor's line changed, it treats that as a structural change and, for blocks that carry ids (ours do), puts the cursor back at its old offset. Someone typing earlier in your line moved your cursor through the word. A patch (`patches/@tiptap%2Fy-tiptap@3.0.10.patch`, both apps share the install) keeps the resolved position whenever the item it is anchored on still exists, and leaves the fallback for anchors that were deleted. `apps/mobile/src/editor/cursor-follow.test.ts` pins it. Other people's cursor names go under the caret in a page's first block, where there is no room above.
+`@tiptap/y-tiptap` restores the local cursor from its Yjs relative position after a remote change, then second guesses it: when the text of the cursor's line changed, it treats that as a structural change and puts the cursor back at its old offset. Someone typing earlier in your line moved your cursor through the word. A patch (`patches/@tiptap%2Fy-tiptap@3.3.1.patch`, both apps share the install) keeps the resolved position whenever the item it is anchored on still exists, and leaves the fallback for anchors that were deleted.
+
+3.3.1 stopped keeping a history of cursor moves inside each page (it grew without limit) and removes the old one when a page opens. With the history gone, a line split on another device no longer took the cursor along, so the patch also finds the cursor in whichever of the two new lines holds its text, when exactly one pair of lines adds up to the old one. Nothing about the cursor is stored in the page. `apps/mobile/src/editor/cursor-follow.dom.test.ts` and `old-cursor-history.dom.test.ts` pin both. Other people's cursor names go under the caret in a page's first block, where there is no room above.
 
 ## D65. The phone's sheets and pickers copy Linear
 
@@ -637,3 +639,15 @@ Where `REQUIRE_TWO_FACTOR` is on, an account without two-factor can only set it 
 - **How:** an app has no word for "cleared on purpose" other than the 401, so the server remembers ended sessions: a trigger on `auth_session` (migration 0008) copies every session an app has used into `auth_ended_session`, by a hash of its token. Those stay on the devices list, so a lost device can still be signed out after a password reset. An unknown token is refused with 403, so a mistake keeps data. A test holds every route to this.
 - **Cost:** a lost device is cleared only by Sign Out Device. A password reset locks it out and leaves its data. A locked out device signs out keeping a local copy, then signs in again. Devices signed out before the server had this are not remembered, so they are locked out and not cleared. Rolling the server back removes the protection.
 - **Rejected:** a backup before clearing (a lost device would keep a copy); never clearing released apps (Sign Out Device would stop protecting a lost device).
+
+## D111. Expo SDK 58: what the upgrade needs to keep working
+
+Tests on Node saw none of the first three: each only broke in a built app. After an upgrade of Expo, React Native, Reanimated, NativeWind or the mascot library, start a release build over existing data in a simulator.
+
+- **`AssetRegistry`:** NativeWind hands every `react-native` import to its own wrapper (`react-native-css`), which lists its exports by hand. Without `AssetRegistry`, new in React Native 0.88, no font loads and the app never leaves its spinner. Patched; `styled-react-native.test.ts` fails when the wrapper lacks an export.
+- **Mascot:** `@blobatar/react-native` ships its worklets already compiled, in a shape the installed worklets can't run, and the app crashes at the first moving mascot. The patch points its `./animated` entry at its source, so the app compiles it.
+- **Navigation bars:** Expo Router 58 makes a bar with no colour of its own see through on iOS 26, so a page starts underneath it. `enableLegacyHeaderAppearance()` keeps pages below their bars.
+- **Tests:** the editor's web view tests (`*.dom.test.ts`) run as a Jest project of their own, as React Native's setup can't load in jsdom.
+- **Tables:** Tiptap redraws a table on any change of its settings, which scrolled a wide one back to its start when a column was pinned. `SteadyTableView` keeps it.
+- **Shortcuts:** the hotkey library reads fewer spellings, so `spellHotkey` turns the ones Nookly accepted before into its own.
+- **Axe:** `label-content-name-mismatch` is off. jsdom 31 made it effective and it reports controls that predate it, still to be fixed.

@@ -105,7 +105,7 @@ export function phoneBlobs(
       }
       const stored = new File(folder, `${sha256.slice(0, 12)}-${safeName(target.filename)}`);
       if (stored.exists) stored.delete();
-      partial.move(stored);
+      await partial.move(stored);
       const column = BLOB_COLUMNS.find((c) => c.table === target.table);
       if (!column) throw new Error(`No files in ${target.table}.`);
       const [before] = await driver.query(
@@ -137,7 +137,7 @@ export async function storePicked(picked: File): Promise<{ name: string; uri: st
   folder.create({ intermediates: true, idempotent: true });
   const sha = await sha256Of(picked);
   const stored = new File(folder, `${sha.slice(0, 12)}-${name}`);
-  if (!stored.exists) picked.copy(stored);
+  if (!stored.exists) await picked.copy(stored);
   return { name, uri: stored.uri };
 }
 
@@ -159,7 +159,7 @@ export async function storeBase64(name: string, base64: string): Promise<string>
   const stored = new File(folder, `${sha.slice(0, 12)}-${safeName(name)}`);
   if (!stored.exists) {
     stored.create();
-    stored.write(bytes);
+    stored.writeSync(bytes);
   }
   return stored.uri;
 }

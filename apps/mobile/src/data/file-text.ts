@@ -21,11 +21,11 @@ export const phoneTextStore: TextStore = {
     const partial = new File(folder, `.text-${Date.now()}.partial`);
     if (partial.exists) partial.delete();
     partial.create();
-    partial.write(bytes);
+    partial.writeSync(bytes);
     const name = (await sha256Of(partial)).slice(0, 24);
     const stored = new File(folder, `${name}.txt.gz`);
     if (stored.exists) partial.delete();
-    else partial.move(stored);
+    else await partial.move(stored);
     return stored.uri;
   },
   async read(path) {

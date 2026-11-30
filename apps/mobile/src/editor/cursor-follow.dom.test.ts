@@ -5,6 +5,7 @@ import "../test/jsdom-globals.ts";
 import { ySyncPlugin } from "@tiptap/y-tiptap";
 import { splitBlock } from "prosemirror-commands";
 import { EditorState, TextSelection } from "prosemirror-state";
+import { splitListItem } from "prosemirror-schema-list";
 import { EditorView } from "prosemirror-view";
 import * as Y from "yjs";
 import type { Origin } from "./bridge.ts";
@@ -69,6 +70,24 @@ describe("my cursor while another device edits", () => {
     const { mine, other } = devices();
     other.dispatch(other.state.tr.setSelection(TextSelection.create(other.state.doc, 3)));
     splitBlock(other.state, other.dispatch);
+    expect(beforeCursor(mine)).toBe("llo wo");
+  });
+
+  it("follows its word into the new list item when they split the item before it", () => {
+    const { mine, other } = devices();
+    const { schema } = pageSchema.nodes.doc!;
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("hello world"));
+    const list = schema.nodes.bulletList!.create(
+      null,
+      schema.nodes.listItem!.create(null, paragraph),
+    );
+    mine.dispatch(mine.state.tr.replaceWith(0, mine.state.doc.content.size, list));
+    // After "wo", three levels in.
+    mine.dispatch(mine.state.tr.setSelection(TextSelection.create(mine.state.doc, 11)));
+    expect(beforeCursor(mine)).toBe("hello wo");
+    other.dispatch(other.state.tr.setSelection(TextSelection.create(other.state.doc, 5)));
+    splitListItem(schema.nodes.listItem!)(other.state, other.dispatch);
+    expect(other.state.doc.firstChild!.childCount).toBe(2);
     expect(beforeCursor(mine)).toBe("llo wo");
   });
 });

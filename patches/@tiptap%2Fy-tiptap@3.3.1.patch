@@ -1,0 +1,130 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index c0c4c65b0e1f3a6b4e44e021ccbd81bce0f9ab7d..33df285d7bdd57183a288a119b94e702aa99abaa 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -594,12 +594,49 @@ const isMisresolvedAfterStructuralChange = (oldDoc, newDoc, oldAbs, resolvedAbs)
+ };
+ //#endregion
+ //#region src/lib/utils/positions/restoreRelativeSelection.ts
++/// Nookly: another device split the cursor's line in two. Finds the cursor in the half that
++/// now holds its text, or null unless exactly one pair of lines adds up to the old one.
++const findPositionAfterSplit = (oldDoc, newDoc, oldAbs) => {
++	const $old = oldDoc.resolve(oldAbs);
++	const line = $old.parent;
++	if (!line.isTextblock || line.content.size === 0) return null;
++	const lines = [];
++	newDoc.descendants((node, pos) => {
++		if (!node.isTextblock) return true;
++		lines.push({ node, pos });
++		return false;
++	});
++	if (lines.some(({ node }) => node.content.eq(line.content))) return null;
++	const splits = [];
++	for (let i = 0; i + 1 < lines.length; i++) {
++		const first = lines[i];
++		const second = lines[i + 1];
++		if (first.node.content.size > 0 && second.node.content.size > 0 && first.node.content.append(second.node.content).eq(line.content)) splits.push([first, second]);
++	}
++	if (splits.length !== 1) return null;
++	const [first, second] = splits[0];
++	const before = first.node.content.size;
++	return $old.parentOffset <= before ? first.pos + 1 + $old.parentOffset : second.pos + 1 + $old.parentOffset - before;
++};
+ const recoverSelectionEndpoint = (newDoc, oldDoc, oldAbs, resolved) => {
+ 	if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) return resolved;
++	const split = findPositionAfterSplit(oldDoc, newDoc, oldAbs);
++	if (split !== null) return split;
+ 	if (!(resolved === null || oldAbs > 1 && resolved <= 1 || isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved))) return resolved;
+ 	const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs);
+ 	return recovered !== null ? recovered : resolved;
+ };
++/// Nookly: a relative position anchored on content that still exists resolved exactly, so
++/// typing elsewhere in the same line must not send the cursor back to its old offset.
++const anchoredOnLivingItem = (doc, rel) => {
++	if (rel == null || rel.item == null) return false;
++	try {
++		const item = yjs.getItem(doc.store, rel.item);
++		return item != null && !item.deleted;
++	} catch {
++		return false;
++	}
++};
+ const restoreRelativeSelection = (tr, relSel, binding, oldDoc) => {
+ 	if (relSel !== null && relSel.anchor !== null && relSel.head !== null) {
+ 		if (relSel.type === "all") tr.setSelection(new prosemirror_state.AllSelection(tr.doc));
+@@ -615,8 +652,8 @@ const restoreRelativeSelection = (tr, relSel, binding, oldDoc) => {
+ 			let anchor = relativePositionToAbsolutePosition(binding.doc, binding.type, relSel.anchor, binding.mapping);
+ 			let head = relativePositionToAbsolutePosition(binding.doc, binding.type, relSel.head, binding.mapping);
+ 			if (oldDoc != null) {
+-				anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor);
+-				head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head);
++				if (!anchoredOnLivingItem(binding.doc, relSel.anchor)) anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor);
++				if (!anchoredOnLivingItem(binding.doc, relSel.head)) head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head);
+ 			}
+ 			if (anchor === null) anchor = head;
+ 			if (head === null) head = anchor;
+diff --git a/dist/index.js b/dist/index.js
+index 186b363b7d87eb2e935882ca3b72919378df1041..43575c506edc8f71e7ac8b0cc9a81bf10e223e93 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -561,12 +561,49 @@ const isMisresolvedAfterStructuralChange = (oldDoc, newDoc, oldAbs, resolvedAbs)
+ };
+ //#endregion
+ //#region src/lib/utils/positions/restoreRelativeSelection.ts
++/// Nookly: another device split the cursor's line in two. Finds the cursor in the half that
++/// now holds its text, or null unless exactly one pair of lines adds up to the old one.
++const findPositionAfterSplit = (oldDoc, newDoc, oldAbs) => {
++	const $old = oldDoc.resolve(oldAbs);
++	const line = $old.parent;
++	if (!line.isTextblock || line.content.size === 0) return null;
++	const lines = [];
++	newDoc.descendants((node, pos) => {
++		if (!node.isTextblock) return true;
++		lines.push({ node, pos });
++		return false;
++	});
++	if (lines.some(({ node }) => node.content.eq(line.content))) return null;
++	const splits = [];
++	for (let i = 0; i + 1 < lines.length; i++) {
++		const first = lines[i];
++		const second = lines[i + 1];
++		if (first.node.content.size > 0 && second.node.content.size > 0 && first.node.content.append(second.node.content).eq(line.content)) splits.push([first, second]);
++	}
++	if (splits.length !== 1) return null;
++	const [first, second] = splits[0];
++	const before = first.node.content.size;
++	return $old.parentOffset <= before ? first.pos + 1 + $old.parentOffset : second.pos + 1 + $old.parentOffset - before;
++};
+ const recoverSelectionEndpoint = (newDoc, oldDoc, oldAbs, resolved) => {
+ 	if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) return resolved;
++	const split = findPositionAfterSplit(oldDoc, newDoc, oldAbs);
++	if (split !== null) return split;
+ 	if (!(resolved === null || oldAbs > 1 && resolved <= 1 || isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved))) return resolved;
+ 	const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs);
+ 	return recovered !== null ? recovered : resolved;
+ };
++/// Nookly: a relative position anchored on content that still exists resolved exactly, so
++/// typing elsewhere in the same line must not send the cursor back to its old offset.
++const anchoredOnLivingItem = (doc, rel) => {
++	if (rel == null || rel.item == null) return false;
++	try {
++		const item = Y.getItem(doc.store, rel.item);
++		return item != null && !item.deleted;
++	} catch {
++		return false;
++	}
++};
+ const restoreRelativeSelection = (tr, relSel, binding, oldDoc) => {
+ 	if (relSel !== null && relSel.anchor !== null && relSel.head !== null) {
+ 		if (relSel.type === "all") tr.setSelection(new AllSelection(tr.doc));
+@@ -582,8 +619,8 @@ const restoreRelativeSelection = (tr, relSel, binding, oldDoc) => {
+ 			let anchor = relativePositionToAbsolutePosition(binding.doc, binding.type, relSel.anchor, binding.mapping);
+ 			let head = relativePositionToAbsolutePosition(binding.doc, binding.type, relSel.head, binding.mapping);
+ 			if (oldDoc != null) {
+-				anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor);
+-				head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head);
++				if (!anchoredOnLivingItem(binding.doc, relSel.anchor)) anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor);
++				if (!anchoredOnLivingItem(binding.doc, relSel.head)) head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head);
+ 			}
+ 			if (anchor === null) anchor = head;
+ 			if (head === null) head = anchor;

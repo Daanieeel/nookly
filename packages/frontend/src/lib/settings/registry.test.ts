@@ -149,6 +149,18 @@ describe("settings registry", () => {
     );
   });
 
+  // The CLI saves what it is given, and these spellings worked before.
+  it("reads a shortcut saved in another spelling of its key", () => {
+    const search = SETTINGS["shortcuts.search"];
+    expect(search.parse("mod+escape")).toBe("mod+Escape");
+    expect(search.parse("Mod+esc")).toBe("Mod+Escape");
+    expect(search.parse("Ctrl+arrowleft")).toBe("Ctrl+ArrowLeft");
+    expect(search.parse("Mod+Return")).toBe("Mod+Enter");
+    expect(search.parse("Mod+pgdn")).toBe("Mod+PageDown");
+    expect(search.parse("Mod+f5")).toBe("Mod+F5");
+    expect(search.parse("Mod++")).toBe("Mod++");
+  });
+
   it("validates a shortcut: a known hotkey, a string or null, nothing else", () => {
     const search = SETTINGS["shortcuts.search"];
     expect(search.parse("Mod+Shift+K")).toBe("Mod+Shift+K");

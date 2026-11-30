@@ -4,7 +4,14 @@ import { INPUT_CLASSES } from "@nookly/ui/classes";
 import { IconSearch } from "@tabler/icons-react-native";
 import { useRouter } from "expo-router";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+  type ViewInstance,
+} from "react-native";
 import { useRecents, useSearch } from "../data/queries.ts";
 import { cn, splitText, row } from "../ui/classes.ts";
 import { EntityIcon } from "../ui/icons.tsx";
@@ -48,7 +55,7 @@ function PaletteRow({
   icon?: ReactNode;
   selected: boolean;
   onPress: () => void;
-  rowRef: RefObject<View | null>;
+  rowRef: RefObject<ViewInstance | null>;
 }) {
   return (
     <Pressable
@@ -96,9 +103,9 @@ export function CommandPalette({ onAction }: { onAction: (action: AppAction) => 
     setSelected(0);
   }, [mode]);
   // Keeps the selected row in sight as the arrows move it.
-  const scroll = useRef<ScrollView>(null);
-  const content = useRef<View>(null);
-  const selectedRow = useRef<View>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const content = useRef<ViewInstance>(null);
+  const selectedRow = useRef<ViewInstance>(null);
   const view = useRef({ offset: 0, height: 0 });
   useEffect(() => {
     const node = content.current;

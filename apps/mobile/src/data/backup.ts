@@ -11,7 +11,7 @@ const SQLITE_HEADER = "SQLite format 3";
 /// A full copy of the phone's database, made before a first sync sends anything,
 /// and read back to check it is a real database. The newest three stay.
 export async function backUpBeforeSync(
-  db: SQLiteDatabase,
+  db: Pick<SQLiteDatabase, "serializeAsync">,
   keep = false,
 ): Promise<{ path: string }> {
   const bytes = await db.serializeAsync();
@@ -21,7 +21,7 @@ export async function backUpBeforeSync(
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const partial = new File(folder, `.nookly-${stamp}.partial`);
   partial.create({ overwrite: true });
-  partial.write(bytes);
+  partial.writeSync(bytes);
   const header = new TextDecoder().decode(
     (await partial.bytes()).subarray(0, SQLITE_HEADER.length),
   );
@@ -30,7 +30,7 @@ export async function backUpBeforeSync(
     throw new Error("The backup didn't read back correctly.");
   }
   const target = new File(folder, `nookly-${stamp}.db`);
-  partial.move(target);
+  await partial.move(target);
   if (keep) return { path: target.uri };
   const old = folder
     .list()

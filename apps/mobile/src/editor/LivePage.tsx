@@ -1,6 +1,6 @@
 import { type PageSession, caretColor, presenceName } from "@nookly/shared/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View, type ViewInstance } from "react-native";
 import { type Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
 import { type LocalDb, recents, search } from "@nookly/shared/data";
@@ -108,7 +108,7 @@ export function PageDocEditor({
   const theme = useTheme();
   const reveal = useReveal();
   const handle = useRef<EditorHandle>(null);
-  const anchor = useRef<View>(null);
+  const anchor = useRef<ViewInstance>(null);
   // The find bar sits over the page the focused group shows (a page, not a description).
   const pageHost = usePageHost();
   const finding =

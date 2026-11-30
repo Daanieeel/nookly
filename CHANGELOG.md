@@ -2,6 +2,13 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.2.3 (2026-11-30)
+
+### Fixed
+
+- Fixed pages taking up more and more space the more you edited them.
+- Fixed files on iPhone and iPad sometimes being used before they had finished saving.
+
 ## 1.2.2 (2026-11-30)
 
 ### Changed

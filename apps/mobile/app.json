@@ -3,7 +3,7 @@
     "name": "Nookly",
     "slug": "nookly",
     "scheme": "nookly",
-    "version": "1.2.1",
+    "version": "1.2.3",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -81,12 +81,9 @@
       }
     },
     "android": {
-      "package": "app.nookly.mobile",
-      "edgeToEdgeEnabled": true
+      "package": "app.nookly.mobile"
     },
     "plugins": [
-      "./plugins/scene-lifecycle",
-      "./plugins/bundle-script-path",
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",
@@ -109,7 +106,8 @@
           "cameraPermission": "Nookly uses the camera to take a photo for a recipe's banner.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": false

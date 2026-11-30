@@ -5,7 +5,7 @@ import { LegalPage } from "./LegalPage.tsx";
 
 describe("the Legal page", () => {
   it("lists the four legal pages and opens each on nookly.work", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     const screen = await renderScreens({ index: () => <LegalPage /> }, testData());
     for (const [title, path] of [
       ["Terms of Service", /\/(de\/agb|terms)$/],

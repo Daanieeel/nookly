@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, type TextStyle, View } from "react-native";
+import { Pressable, TextInput, type TextStyle, View, type TextInputInstance } from "react-native";
 import { useSetting } from "../data/settings.ts";
 import { Label } from "./kit/Label.tsx";
 import { useTheme } from "./theme.ts";
@@ -94,7 +94,7 @@ export function TimeInput({
     h === null ? "" : twelve ? String(h % 12 === 0 ? 12 : h % 12) : pad(h);
   const [hourText, setHourText] = useState(shownHour(hour));
   const [minuteText, setMinuteText] = useState(minute === null ? "" : pad(minute));
-  const minuteField = useRef<TextInput>(null);
+  const minuteField = useRef<TextInputInstance>(null);
   // What was last set here: the hour typed a moment ago, before `value` comes back with it.
   const latest = useRef(value);
   // What this field set last: that value coming back keeps the digits as typed ("1", not "01").

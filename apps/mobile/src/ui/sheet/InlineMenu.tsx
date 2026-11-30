@@ -1,6 +1,13 @@
 import { IconCheck, IconSelector } from "@tabler/icons-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ViewInstance,
+} from "react-native";
 import { ANY_ORIENTATION } from "./orientations.ts";
 import { BlurView } from "expo-blur";
 import Animated, {
@@ -67,7 +74,7 @@ export function InlineSelect<T extends string>({
 }) {
   const theme = useTheme();
   const window = useWindowDimensions();
-  const anchorRef = useRef<View>(null);
+  const anchorRef = useRef<ViewInstance>(null);
   const [place, setPlace] = useState<MenuPlace | null>(null);
   const current = options.find((o) => o.id === value);
   const open = () => {

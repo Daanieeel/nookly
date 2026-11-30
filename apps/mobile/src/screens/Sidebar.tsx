@@ -23,8 +23,8 @@ import {
 } from "@tabler/icons-react-native";
 import { z } from "zod";
 import { type Href, usePathname, useRouter } from "expo-router";
-import { memo, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { type ComponentType, memo, type ReactElement, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, View, type ViewProps } from "react-native";
 import { ReorderList } from "../ui/ReorderList.tsx";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type Space, reorderSpaces } from "@nookly/shared/data";
@@ -47,7 +47,7 @@ import { Glyph } from "../ui/kit/Glyph.tsx";
 import { useSemanticPair } from "../ui/kit/scheme.ts";
 import { type BadgeLook, MODULE_BADGES } from "../ui/kit/badges.ts";
 import { FACE, TYPE, withAlpha } from "../ui/tokens.ts";
-import MaskedView from "@react-native-masked-view/masked-view";
+import MaskedViewClass from "@react-native-masked-view/masked-view";
 import { BlurView } from "expo-blur";
 import { GlassButton } from "../ui/GlassButton.tsx";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -93,6 +93,9 @@ const LIST_GAP = 4;
 /// How tall the blur's fade is, at the bottom of the header: it ends where the list
 /// starts, so it never lies over the first item until the list scrolls under it.
 const HEADER_FADE = 20;
+// SAFETY: it is a view that takes a mask. The library's types still describe a shape React
+// Native no longer has.
+const MaskedView = MaskedViewClass as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 function SidebarHeader({ top, onSearch }: { top: number; onSearch: () => void }) {
   const theme = useTheme();

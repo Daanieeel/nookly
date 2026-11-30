@@ -12,7 +12,14 @@ import {
 import { create } from "zustand";
 import { Button } from "../Button.tsx";
 import { useIsTablet } from "../pane.tsx";
-import { Pressable, ScrollView, TextInput, type TextInputProps, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  type TextInputProps,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { Glyph } from "../kit/Glyph.tsx";
 import { useControlStyle, useScheme, useSemantic, useSemanticPair } from "../kit/scheme.ts";
 import { Text } from "../Text.tsx";
@@ -135,7 +142,7 @@ export function ComposeTitle({
   placeholder: string;
   onSubmit?: () => void;
   autoFocus?: boolean;
-  ref?: RefObject<TextInput | null>;
+  ref?: RefObject<TextInputInstance | null>;
   /// How the keyboard types it, when it is not words (an address).
   input?: TitleInput;
 }) {

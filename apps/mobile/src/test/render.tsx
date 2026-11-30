@@ -8,6 +8,7 @@ import { Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { act, waitFor } from "@testing-library/react-native";
 import type { ComponentType, ReactNode } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import type { ReactTestRendererJSON } from "react-test-renderer";
 import { AppDataProvider, type Preference } from "../data/context.tsx";
 import type { TextReader } from "../data/file-reader.ts";
@@ -106,50 +107,53 @@ export async function renderScreens(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <AppDataProvider
-        value={{
-          db: data.db,
-          sync: data.sync,
-          serverUrl: data.serverUrl,
-          theme: data.theme,
-          onboarded: data.onboarded,
-          textReader: data.textReader,
-        }}
-      >
-        <WindowSizeProvider
-          value={
-            options.width
-              ? {
-                  width: options.width,
-                  height: options.height ?? (options.width > 1000 ? 1032 : 1194),
-                }
-              : null
-          }
+    // The root layout's gesture root, which every gesture of a screen needs.
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <AppDataProvider
+          value={{
+            db: data.db,
+            sync: data.sync,
+            serverUrl: data.serverUrl,
+            theme: data.theme,
+            onboarded: data.onboarded,
+            textReader: data.textReader,
+          }}
         >
-          <SheetHost>
-            <MenuProvider value={options.menu ?? null}>
-              <ClipboardProvider value={options.clipboard ?? systemClipboard}>
-                <FilePickerProvider value={options.filePicker ?? systemFilePicker}>
-                  <FileViewerProvider value={options.fileViewer ?? systemFileViewer}>
-                    <PageEditorViewProvider value={EditorStandIn}>
-                      {/* No web view to draw formulas in. */}
-                      <MathViewProvider value={NoMath}>
-                        <ScannerProvider value={options.scanner ?? NoScanner}>
-                          <PhotoPickerProvider value={options.photoPicker ?? systemPhotoPicker}>
-                            {children}
-                          </PhotoPickerProvider>
-                        </ScannerProvider>
-                      </MathViewProvider>
-                    </PageEditorViewProvider>
-                  </FileViewerProvider>
-                </FilePickerProvider>
-              </ClipboardProvider>
-            </MenuProvider>
-          </SheetHost>
-        </WindowSizeProvider>
-      </AppDataProvider>
-    </QueryClientProvider>
+          <WindowSizeProvider
+            value={
+              options.width
+                ? {
+                    width: options.width,
+                    height: options.height ?? (options.width > 1000 ? 1032 : 1194),
+                  }
+                : null
+            }
+          >
+            <SheetHost>
+              <MenuProvider value={options.menu ?? null}>
+                <ClipboardProvider value={options.clipboard ?? systemClipboard}>
+                  <FilePickerProvider value={options.filePicker ?? systemFilePicker}>
+                    <FileViewerProvider value={options.fileViewer ?? systemFileViewer}>
+                      <PageEditorViewProvider value={EditorStandIn}>
+                        {/* No web view to draw formulas in. */}
+                        <MathViewProvider value={NoMath}>
+                          <ScannerProvider value={options.scanner ?? NoScanner}>
+                            <PhotoPickerProvider value={options.photoPicker ?? systemPhotoPicker}>
+                              {children}
+                            </PhotoPickerProvider>
+                          </ScannerProvider>
+                        </MathViewProvider>
+                      </PageEditorViewProvider>
+                    </FileViewerProvider>
+                  </FilePickerProvider>
+                </ClipboardProvider>
+              </MenuProvider>
+            </SheetHost>
+          </WindowSizeProvider>
+        </AppDataProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
   // A page's native bar buttons (`Stack.Toolbar`) need a stack around the page, and on a
   // phone an item's details wait behind the whole stack, as in the app's frame.

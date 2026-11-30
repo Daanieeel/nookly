@@ -17,6 +17,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Stack,
   ThemeProvider,
+  enableLegacyHeaderAppearance,
   router,
   useRootNavigationState,
   usePathname,
@@ -45,6 +46,10 @@ import { createSync, onboardedStore, serverUrlStore, themeStore } from "../data/
 
 // Before the first frame, so a picked theme never flashes the system's.
 restoreTheme(themeStore);
+// A bar takes its own room above its page, on iOS 26 too: Expo Router would otherwise make
+// it see through, and whatever sits at the top of a page that doesn't scroll (a find bar, a
+// locked file's notice) would hide behind it.
+enableLegacyHeaderAppearance();
 import { SheetHost } from "../ui/sheet/SheetHost.tsx";
 import { FirstSyncPage } from "../shell/FirstSyncPage.tsx";
 import { EditorToolbar } from "../editor/EditorToolbar.tsx";

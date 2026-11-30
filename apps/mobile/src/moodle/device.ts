@@ -30,7 +30,7 @@ export const deviceAnswers: AnswerCache = {
     folder.create({ intermediates: true, idempotent: true });
     const file = new File(folder, `${shortHash(key)}.json`);
     if (!file.exists) file.create();
-    file.write(body);
+    file.writeSync(body);
   },
   async clear() {
     const folder = new Directory(Paths.cache, CACHE_FOLDER);
@@ -83,7 +83,7 @@ export const deviceCalendarStore: CalendarStore = {
   async write(body) {
     const file = calendarFile();
     if (!file.exists) file.create();
-    file.write(body);
+    file.writeSync(body);
   },
   async clear() {
     const file = calendarFile();

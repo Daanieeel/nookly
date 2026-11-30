@@ -1,6 +1,6 @@
 import { IconSelector } from "@tabler/icons-react-native";
 import { Children, cloneElement, isValidElement, type ReactNode, type RefObject } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type ViewInstance } from "react-native";
 import { Glyph } from "./kit/Glyph.tsx";
 import { Label } from "./kit/Label.tsx";
 import { useControlStyle, useScheme, useSemantic, useSemanticPair } from "./kit/scheme.ts";
@@ -67,7 +67,7 @@ export function Property({
   ref,
 }: {
   /// What a compact menu opened from it sits beside.
-  ref?: RefObject<View | null>;
+  ref?: RefObject<ViewInstance | null>;
   icon?: ReactNode;
   label: string;
   value: string;
