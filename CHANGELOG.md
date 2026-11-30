@@ -2,12 +2,22 @@
 
 All notable changes to Nookly are listed here.
 
-## 1.2.2 (2026-11-29)
+## 1.2.3 (2026-11-30)
 
 ### Fixed
 
 - Fixed pages taking up more and more space the more you edited them.
 - Fixed files on iPhone and iPad sometimes being used before they had finished saving.
+
+## 1.2.2 (2026-11-30)
+
+### Changed
+
+- Nookly on a Mac now needs macOS 10.15 or later.
+
+### Fixed
+
+- Fixed Nookly not opening on Macs with an Intel chip. If yours stopped opening after the last update, download it again and install it over the old one. Your data stays.
 
 ## 1.2.1 (2026-11-29)
 

@@ -50,7 +50,7 @@
     },
     "apps/desktop": {
       "name": "@nookly/desktop",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "dependencies": {
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
@@ -71,7 +71,7 @@
     },
     "apps/mobile": {
       "name": "@nookly/mobile",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "dependencies": {
         "@blobatar/react-native": "^2.7.0",
         "@expo-google-fonts/inter": "0.4.2",

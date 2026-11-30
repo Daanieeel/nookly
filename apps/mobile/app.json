@@ -3,7 +3,7 @@
     "name": "Nookly",
     "slug": "nookly",
     "scheme": "nookly",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
