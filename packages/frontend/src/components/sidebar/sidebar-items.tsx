@@ -16,7 +16,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   CalendarIcon,
   CheckSquareIcon,
-  ClipboardCheckIcon,
+  FileTimeIcon,
   DashboardIcon,
   FeatherIcon,
   type GlassIcon,
@@ -58,7 +58,7 @@ const ITEMS = {
   dashboard: { label: "Dashboard", icon: DashboardIcon, view: { kind: "dashboard" } },
   calendar: { label: "Calendar", icon: CalendarIcon, view: { kind: "calendar" } },
   tasks: { label: "Tasks", icon: CheckSquareIcon, view: { kind: "tasks" } },
-  assignments: { label: "Assignments", icon: ClipboardCheckIcon, view: { kind: "assignments" } },
+  assignments: { label: "Assignments", icon: FileTimeIcon, view: { kind: "assignments" } },
   pinned: { label: "Pinned", icon: PinIcon, view: { kind: "pinned" } },
   "quick-jot": { label: "Quick Jot", icon: FeatherIcon },
 } satisfies Record<SidebarItemId, NavItemDef>;

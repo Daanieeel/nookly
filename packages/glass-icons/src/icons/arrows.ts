@@ -1,7 +1,7 @@
 /// Arrows, chevrons and the other symbols that point or move.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { circle, path, rect } from "../parts.tsx";
+import { circle, path, rect, moving } from "../parts.tsx";
 import { struck } from "./shapes.ts";
 import { drawing, head, ring, stroke, symbol } from "./symbol.ts";
 
@@ -45,26 +45,24 @@ export const ArrowBarToRightIcon = /* @__PURE__ */ symbol(
 );
 export const ArrowAutofitWidthIcon = /* @__PURE__ */ symbol(
   "arrow-autofit-width",
-  [stroke("M7 17h10", 3), head(2, 17, 180, 0.85), head(22, 17, 0, 0.85)],
+  [
+    ...moving("shaft", [stroke("M7 17h10", 3)]),
+    ...moving("left", [head(2, 17, 180, 0.85)]),
+    ...moving("right", [head(22, 17, 0, 0.85)]),
+  ],
   { back: [rect(3, 2.4, 18, 8, 3)] },
 );
 export const ArrowsDiffIcon = /* @__PURE__ */ symbol("arrows-diff", [
-  stroke("M4 7h9.6", 3.2),
-  head(21.2, 7, 0, 0.85),
-  stroke("M20 17h-9.6", 3.2),
-  head(2.8, 17, 180, 0.85),
+  ...moving("top", [stroke("M4 7h9.6", 3.2), head(21.2, 7, 0, 0.85)]),
+  ...moving("bottom", [stroke("M20 17h-9.6", 3.2), head(2.8, 17, 180, 0.85)]),
 ]);
 export const ArrowsMaximizeIcon = /* @__PURE__ */ symbol("arrows-maximize", [
-  head(21.2, 2.8, -45, 1.2),
-  stroke("M17 7l-3.4 3.4", 3.4),
-  head(2.8, 21.2, 135, 1.2),
-  stroke("M7 17l3.4-3.4", 3.4),
+  ...moving("ne", [head(21.2, 2.8, -45, 1.2), stroke("M17 7l-3.4 3.4", 3.4)]),
+  ...moving("sw", [head(2.8, 21.2, 135, 1.2), stroke("M7 17l3.4-3.4", 3.4)]),
 ]);
 export const ArrowsMinimizeIcon = /* @__PURE__ */ symbol("arrows-minimize", [
-  head(13.4, 10.6, 135, 1.15),
-  stroke("M20.4 3.6l-3 3", 3.4),
-  head(10.6, 13.4, -45, 1.15),
-  stroke("M3.6 20.4l3-3", 3.4),
+  ...moving("ne", [head(13.4, 10.6, 135, 1.15), stroke("M20.4 3.6l-3 3", 3.4)]),
+  ...moving("sw", [head(10.6, 13.4, -45, 1.15), stroke("M3.6 20.4l3-3", 3.4)]),
 ]);
 export const ChevronUpIcon = /* @__PURE__ */ symbol("chevron-up", [
   stroke("M5.4 15.2L12 8.6l6.6 6.6", 4),
@@ -75,12 +73,13 @@ export const ChevronDownIcon = /* @__PURE__ */ symbol("chevron-down", [
 export const ChevronLeftIcon = /* @__PURE__ */ symbol("chevron-left", [
   stroke("M15.2 5.4L8.6 12l6.6 6.6", 4),
 ]);
-export const ChevronRightIcon = /* @__PURE__ */ symbol("chevron-right", [
-  stroke("M8.8 5.4l6.6 6.6-6.6 6.6", 4),
-]);
+export const ChevronRightIcon = /* @__PURE__ */ symbol(
+  "chevron-right",
+  moving("tip", [stroke("M8.8 5.4l6.6 6.6-6.6 6.6", 4)]),
+);
 export const SelectorIcon = /* @__PURE__ */ symbol("selector", [
-  head(12, 2.4, -90, 1.05),
-  head(12, 21.6, 90, 1.05),
+  ...moving("up", [head(12, 2.4, -90, 1.05)]),
+  ...moving("down", [head(12, 21.6, 90, 1.05)]),
 ]);
 export const CaretDownIcon = /* @__PURE__ */ symbol("caret-down", [
   path("M6.4 8.4H17.6Q20 8.6 18.6 10.6L13.4 16.4Q12 17.8 10.6 16.4L5.4 10.6Q4 8.6 6.4 8.4Z"),
@@ -93,8 +92,8 @@ export const PlayIcon = /* @__PURE__ */ symbol("play", [
 ]);
 
 export const PauseIcon = /* @__PURE__ */ symbol("pause", [
-  rect(4.6, 3.4, 5.4, 17.2, 2.2),
-  rect(14, 3.4, 5.4, 17.2, 2.2),
+  ...moving("left", [rect(4.6, 3.4, 5.4, 17.2, 2.2)]),
+  ...moving("right", [rect(14, 3.4, 5.4, 17.2, 2.2)]),
 ]);
 
 export const RefreshIcon = /* @__PURE__ */ symbol("refresh", [
@@ -121,9 +120,8 @@ export const RestoreIcon = /* @__PURE__ */ symbol(
 export const HistoryIcon = /* @__PURE__ */ symbol(
   "history",
   [
-    stroke("M6.2 7.4a7.8 7.8 0 1 1-1.4 7.2", 3),
-    head(3.4, 11.6, 112, 0.9),
-    stroke("M12.4 8v4.4l3 2", 2.8),
+    ...moving("arrow", [stroke("M6.2 7.4a7.8 7.8 0 1 1-1.4 7.2", 3), head(3.4, 11.6, 112, 0.9)]),
+    ...moving("hands", [stroke("M12.4 8v4.4l3 2", 2.8)]),
   ],
   { back: [circle(12.2, 12, 7)] },
 );
@@ -137,8 +135,8 @@ const TRAY = stroke("M3.8 15.8v1.4a3.4 3.4 0 0 0 3.4 3.4h9.6a3.4 3.4 0 0 0 3.4-3
 
 export const DownloadIcon = /* @__PURE__ */ symbol(
   "download",
-  [stroke("M12 3.6v6", 4), head(12, 16.4, 90, 1.15)],
-  { back: [TRAY] },
+  moving("arrow", [stroke("M12 3.6v6", 4), head(12, 16.4, 90, 1.15)]),
+  { back: moving("tray", [TRAY]) },
 );
 export const UploadIcon = /* @__PURE__ */ symbol(
   "upload",

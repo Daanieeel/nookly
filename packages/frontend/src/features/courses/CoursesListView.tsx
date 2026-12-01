@@ -5,7 +5,7 @@ import {
   IconCalendarWeek,
   IconCaretDownFilled,
   IconCaretRightFilled,
-  IconClipboardList,
+  IconFileTime,
   IconExternalLink,
   IconPlus,
   IconSchool,
@@ -343,7 +343,10 @@ function CourseSection({
     <Collapsible open={open} onOpenChange={setOpen} asChild>
       <section aria-label={title}>
         <div className="sticky top-0 z-10 bg-card">
-          <div className="group/header flex h-9 items-center gap-2 rounded-md bg-foreground/4 px-2">
+          <div
+            data-glass-group=""
+            className="group/header flex h-9 items-center gap-2 rounded-md bg-foreground/4 px-2"
+          >
             <CollapsibleTrigger asChild>
               <button
                 type="button"
@@ -573,7 +576,7 @@ function CourseStats({
         )}
       </span>
       <span className="flex items-center gap-1">
-        <IconClipboardList size={12} />
+        <IconFileTime size={12} />
         <ProgressCircle
           value={assignments.length > 0 ? (doneAssignments.length / assignments.length) * 100 : 0}
         />

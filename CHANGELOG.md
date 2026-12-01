@@ -4,6 +4,10 @@ All notable changes to Nookly are listed here.
 
 ## 1.3.0 (2026-12-01)
 
+### Added
+
+- Icons now come to life: point at one, or at its button or row, and it plays a small animation of its own. They stay still if you turn on Reduce Motion.
+
 ### Changed
 
 - Nookly has its own new icons across the whole desktop app, with a soft glass look.

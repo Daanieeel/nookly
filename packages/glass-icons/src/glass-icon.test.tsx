@@ -18,6 +18,13 @@ import {
   TopologyIcon,
   UserMinusIcon,
   type GlassIcon,
+  FeatherIcon,
+  BackpackIcon,
+  PaperPlaneIcon,
+  PencilRulerIcon,
+  AlarmClockIcon,
+  FileTimeIcon,
+  HourglassIcon,
 } from "./index.ts";
 
 afterEach(cleanup);
@@ -313,6 +320,35 @@ describe("the topology icon", () => {
   });
 });
 
+// Whole and smooth it read as a leaf: the quill, the split in its edge and two sides in two
+// tones make it a feather.
+describe("the feather icon", () => {
+  it("draws the far side of its vane faint behind the near one, and no veins", () => {
+    const svg = svgOf(<FeatherIcon size={32} />);
+    expect(svg.querySelectorAll("g[mask$='-outside)'] path")).toHaveLength(1);
+    // The vane and its quill.
+    expect(svg.querySelectorAll("mask[id$='-inside'] path")).toHaveLength(2);
+    expect(svg.querySelector("[data-part='mark']")).toBeNull();
+  });
+});
+
+// Drawn for assignments and kept in the set for whoever wants them.
+describe("the school drawings", () => {
+  it("has a backpack, a pencil with a ruler and a paper plane", () => {
+    const names = [BackpackIcon, PencilRulerIcon, PaperPlaneIcon].map((Icon) =>
+      svgOf(<Icon />).getAttribute("data-glass-icon"),
+    );
+    expect(names).toEqual(["backpack", "pencil-ruler", "paper-plane"]);
+  });
+
+  it("has an hourglass, an alarm clock and a sheet with a clock, the assignments icon", () => {
+    const names = [HourglassIcon, AlarmClockIcon, FileTimeIcon].map((Icon) =>
+      svgOf(<Icon />).getAttribute("data-glass-icon"),
+    );
+    expect(names).toEqual(["hourglass", "alarm-clock", "file-time"]);
+  });
+});
+
 // A saved view's icon.
 describe("the stack icon", () => {
   it("draws three layers of one soft cornered form, the lowest first", () => {
@@ -367,6 +403,7 @@ describe.each([
   ["clock edit", ClockEditIcon],
   ["clock plus", ClockPlusIcon],
   ["desktop alert", DesktopAlertIcon],
+  ["file time", FileTimeIcon],
   ["link plus", LinkPlusIcon],
   ["mail alert", MailAlertIcon],
   ["pencil plus", PencilPlusIcon],

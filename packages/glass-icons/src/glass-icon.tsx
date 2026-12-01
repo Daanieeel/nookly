@@ -8,7 +8,7 @@ import {
   ownProps,
 } from "./frame.tsx";
 import { type Hue, type Look, hueFrom, lookFor } from "./palette.ts";
-import { AREA, type Part, Parts } from "./parts.tsx";
+import { AREA, Movable, type Part, Parts, layered, together } from "./parts.tsx";
 
 /// The size from which the light effects show.
 const EFFECTS_FROM = 24;
@@ -29,6 +29,8 @@ export interface Drawing {
   /// A line on top of the mark.
   over?: string;
   overWidth?: number;
+  /// Names the line on top, if it can move on its own.
+  overMove?: string;
   /// A sign in a round badge on the lower right corner.
   badge?: Sign;
   /// Where the glass catches the light.
@@ -80,14 +82,16 @@ function Definitions({
         </>
       )}
       <mask id={`${id}-inside`} maskUnits="userSpaceOnUse" {...AREA}>
-        <Parts parts={drawing.front} paint="#fff" />
-        {drawing.hole && <Parts parts={drawing.hole} paint="#000" />}
-        {look.cut && drawing.mark && <Parts parts={drawing.mark} paint="#000" />}
+        <Parts icon={drawing.name} parts={drawing.front} paint="#fff" />
+        {drawing.hole && <Parts icon={drawing.name} parts={drawing.hole} paint="#000" />}
+        {look.cut && drawing.mark && (
+          <Parts icon={drawing.name} parts={drawing.mark} paint="#000" />
+        )}
       </mask>
       <mask id={`${id}-outside`} maskUnits="userSpaceOnUse" {...AREA}>
         <rect {...AREA} fill="#fff" />
-        <Parts parts={drawing.front} paint="#000" />
-        {drawing.hole && <Parts parts={drawing.hole} paint="#fff" />}
+        <Parts icon={drawing.name} parts={drawing.front} paint="#000" />
+        {drawing.hole && <Parts icon={drawing.name} parts={drawing.hole} paint="#fff" />}
       </mask>
     </defs>
   );
@@ -147,31 +151,37 @@ function RimFilter({ id, look }: { id: string; look: Look }) {
   );
 }
 
-function Glint({ parts, look }: { parts: Part[]; look: Look }) {
+function Glint({ icon, parts, look }: { icon: string; parts: Part[]; look: Look }) {
   return (
     <g data-part="glint">
-      {parts.map(
-        (part) =>
-          part.kind === "path" && (
-            <path
-              key={part.d}
-              d={part.d}
-              transform={part.transform}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity={look.glintOpacity}
-              strokeWidth={look.glintWidth}
-              strokeLinecap="round"
-            />
-          ),
-      )}
+      {together(parts).map((run, index) => (
+        // A drawing never changes, so a shine's place in it is its identity.
+        // oxlint-disable-next-line react/no-array-index-key
+        <Movable key={index} icon={icon} move={run[0].move}>
+          {run.map(
+            (part) =>
+              part.kind === "path" && (
+                <path
+                  key={part.d}
+                  d={part.d}
+                  transform={part.transform}
+                  fill="none"
+                  stroke="#fff"
+                  strokeOpacity={look.glintOpacity}
+                  strokeWidth={look.glintWidth}
+                  strokeLinecap="round"
+                />
+              ),
+          )}
+        </Movable>
+      ))}
     </g>
   );
 }
 
 /// The back shape, rounded off as one. See through sheets are each rounded off on their own,
 /// so their edges show where they cross.
-function Back({ id, parts, lit }: { id: string; parts: Part[]; lit: boolean }) {
+function Back({ icon, id, parts, lit }: { icon: string; id: string; parts: Part[]; lit: boolean }) {
   const sheets = parts.some((part) => part.opacity !== undefined)
     ? parts.map((part) => [part])
     : [parts];
@@ -179,7 +189,7 @@ function Back({ id, parts, lit }: { id: string; parts: Part[]; lit: boolean }) {
     // A drawing never changes, so a sheet's place in it is its identity.
     // oxlint-disable-next-line react/no-array-index-key
     <g key={index} filter={lit ? `url(#${id}-jelly)` : undefined}>
-      <Parts parts={sheet} paint={`url(#${id}-back)`} />
+      <Parts icon={icon} parts={sheet} paint={`url(#${id}-back)`} />
     </g>
   ));
 }
@@ -195,7 +205,7 @@ function GlassDrawing({
   look: Look;
   lit: boolean;
 }) {
-  const back = <Back id={id} parts={drawing.back} lit={lit} />;
+  const back = <Back icon={drawing.name} id={id} parts={drawing.back} lit={lit} />;
   return (
     <>
       <Definitions id={id} drawing={drawing} look={look} lit={lit} />
@@ -213,26 +223,28 @@ function GlassDrawing({
           </g>
         </g>
       )}
-      {drawing.shine && <Glint parts={drawing.shine} look={look} />}
+      {drawing.shine && <Glint icon={drawing.name} parts={drawing.shine} look={look} />}
       {!look.cut && drawing.mark && (
         <>
           <g transform="translate(0 .5)" opacity={look.markShadow}>
-            <Parts parts={drawing.mark} paint="#000" />
+            <Parts icon={drawing.name} parts={drawing.mark} paint="#000" />
           </g>
           <g data-part="mark">
-            <Parts parts={drawing.mark} paint={look.mark} />
+            <Parts icon={drawing.name} parts={drawing.mark} paint={look.mark} />
           </g>
         </>
       )}
       {drawing.over && (
-        <path
-          d={drawing.over}
-          fill="none"
-          stroke={look.over}
-          strokeWidth={drawing.overWidth ?? 1.9}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <Movable icon={drawing.name} move={drawing.overMove}>
+          <path
+            d={drawing.over}
+            fill="none"
+            stroke={look.over}
+            strokeWidth={drawing.overWidth ?? 1.9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Movable>
       )}
     </>
   );
@@ -257,7 +269,7 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   return (
     <IconFrame {...svg} size={size} name={drawing.name} data-glass-theme={surface}>
       {drawing.badge ? (
-        <Badged id={id} badge={drawing.badge} paint={look.badge}>
+        <Badged icon={drawing.name} id={id} badge={drawing.badge} paint={look.badge}>
           {picture}
         </Badged>
       ) : (
@@ -267,7 +279,22 @@ function Picture({ drawing, ...props }: GlassIconProps & { drawing: Drawing }) {
   );
 }
 
-export function createGlassIcon(drawing: Drawing): GlassIcon {
+/// The drawing with every part named. The shine and what is cut out lie on the glass, so
+/// they go where the front goes.
+function movable(drawing: Drawing): Drawing {
+  return {
+    ...drawing,
+    back: layered("back", drawing.back),
+    front: layered("front", drawing.front),
+    hole: drawing.hole && layered("front", drawing.hole),
+    mark: drawing.mark && layered("mark", drawing.mark),
+    shine: drawing.shine && layered("front", drawing.shine),
+    overMove: drawing.over && (drawing.overMove ?? "over"),
+  };
+}
+
+export function createGlassIcon(source: Drawing): GlassIcon {
+  const drawing = movable(source);
   function Icon(props: GlassIconProps) {
     return <Picture {...props} drawing={drawing} />;
   }

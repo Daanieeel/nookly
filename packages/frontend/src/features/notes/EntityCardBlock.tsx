@@ -89,7 +89,7 @@ function EntityCard({
     entity.spaceId !== spaceId ? spaces.find((s) => s.id === entity.spaceId) : undefined;
 
   return (
-    <div className="group/card entity-card flex items-center gap-3">
+    <div data-glass-group="" className="group/card entity-card flex items-center gap-3">
       <button
         type="button"
         onClick={() => openEntity(entity.id, entity.spaceId)}

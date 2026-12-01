@@ -42,6 +42,7 @@ describe("the website's icons", () => {
     const drawings = [
       "dashboard",
       "check-square",
+      "file-time",
       "graduation-cap",
       "trash",
       "sidebar-left-collapse",

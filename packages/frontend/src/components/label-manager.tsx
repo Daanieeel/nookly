@@ -308,7 +308,10 @@ function LabelRow({ label, labels }: { label: Label; labels: Label[] }) {
   };
 
   return (
-    <li className="group/row flex h-9 items-center gap-1 rounded-md px-2 hover:bg-accent/50">
+    <li
+      data-glass-group=""
+      className="group/row flex h-9 items-center gap-1 rounded-md px-2 hover:bg-accent/50"
+    >
       <Popover>
         <Tooltip>
           <TooltipTrigger asChild>

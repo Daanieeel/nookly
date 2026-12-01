@@ -1,7 +1,7 @@
 # @d_danieeel/glass-icons
 
 Soft glass gummy icons for React: a solid shape with a pane of frosted glass over it. Plain SVG,
-no stylesheet and no dependencies.
+no dependencies, and no stylesheet unless the icons should move.
 
 ```bash
 npm install @d_danieeel/glass-icons
@@ -41,13 +41,57 @@ rim) are left out below 24 pixels, where they cannot be seen and cost paint time
 stylesheet sets the size, say so with `effects={false}`. In `currentColor` the details are cut
 through the glass, so they read on any surface.
 
+## Motion
+
+Every icon has a small cartoon motion of its own for hover: the lid of the trash flies open, the
+bell swings, the bars of the chart spring up. Import the stylesheet once and turn it on around
+the icons, for a whole app on `<html>`:
+
+```tsx
+import "@d_danieeel/glass-icons/motion.css";
+
+<nav data-glass-motion="">
+  <button>
+    <TrashIcon />
+  </button>
+</nav>;
+```
+
+How exaggerated the bounce is comes from one number, `--glass-spring`: `0` moves stiffly, `1`
+is the full cartoon and the default is `0.75`. Set it on `:root`, or on any element for the icons
+inside it.
+
+```css
+:root {
+  --glass-spring: 1;
+}
+```
+
+An icon moves while it, or what it sits in, is hovered: a button, link, menu item, option, tab,
+tree item, summary or `data-slot="badge"`. Mark any other row or card with `data-glass-group`.
+A button of its own inside a hovered row waits for the pointer itself. Nothing moves without a
+pointer that can hover, or for someone who asked their system for less motion.
+
+### A motion for a new icon
+
+`src/motion.css` is written from the tables in `motion/`, never by hand.
+
+1. Name the parts that move on their own in the drawing: `moving("lid", [rect(…)])`. Every
+   other part answers to its layer: `back`, `front` (the shine and what is cut out too), `mark`
+   or `over`. A badge and the strike of a crossed out picture move by themselves.
+2. Add the drawing to the table of its family in `motion/sets/`. Most of what an icon needs is
+   in `motion/shared.ts` (`jelly`, `pop`, `hop`, `draw`, `lunge`, …); write its own keyframes
+   with `performer` where the picture calls for it.
+3. Run `bun run motion`, then `bun run test`. The tests fail for a drawing without a motion, a
+   part that does not exist and a stylesheet that is out of date.
+
 ## Icons
 
-`AppWindowIcon`, `AppleIcon`, `ArchiveIcon`, `ArrowAutofitWidthIcon`, `ArrowBackUpIcon`,
+`AlarmClockIcon`, `AppWindowIcon`, `AppleIcon`, `ArchiveIcon`, `ArrowAutofitWidthIcon`, `ArrowBackUpIcon`,
 `ArrowBarToLeftIcon`, `ArrowBarToRightIcon`, `ArrowForwardUpIcon`, `ArrowLeftIcon`,
 `ArrowLineDownIcon`, `ArrowLineLeftIcon`, `ArrowLineRightIcon`, `ArrowLineUpIcon`,
 `ArrowRightIcon`, `ArrowUpRightIcon`, `ArrowsDiffIcon`, `ArrowsMaximizeIcon`,
-`ArrowsMinimizeIcon`, `AtIcon`, `BanIcon`, `BeerIcon`, `BellIcon`, `BikeIcon`,
+`ArrowsMinimizeIcon`, `AtIcon`, `BackpackIcon`, `BanIcon`, `BeerIcon`, `BellIcon`, `BikeIcon`,
 `BinaryTreeIcon`, `BoldIcon`, `BoltIcon`, `BookIcon`, `BookmarkIcon`, `BookmarkPlusIcon`,
 `BoxIcon`, `BreadIcon`, `BriefcaseIcon`, `BulbIcon`, `CakeIcon`, `CalendarIcon`,
 `CalendarBlankIcon`, `CalendarCheckIcon`, `CalendarClockIcon`, `CalendarDotIcon`,
@@ -66,22 +110,22 @@ through the glass, so they read on any surface.
 `DownloadIcon`, `DrumstickIcon`, `EraserIcon`, `ExternalLinkIcon`, `EyeIcon`, `EyeOffIcon`,
 `FeatherIcon`, `FileIcon`, `FileCodeIcon`, `FileDocxIcon`, `FileDownloadIcon`,
 `FileExportIcon`, `FileImportIcon`, `FileOffIcon`, `FilePdfIcon`, `FilePlusIcon`,
-`FileSearchIcon`, `FileSpreadsheetIcon`, `FileTextIcon`, `FileUploadIcon`, `FileZipIcon`,
+`FileSearchIcon`, `FileSpreadsheetIcon`, `FileTextIcon`, `FileTimeIcon`, `FileUploadIcon`, `FileZipIcon`,
 `FilterIcon`, `FilterOffIcon`, `FingerprintIcon`, `FishIcon`, `FlagIcon`, `FlameIcon`,
 `FloppyIcon`, `FlowerIcon`, `FolderIcon`, `FolderOpenIcon`, `FolderPlusIcon`,
 `FolderSearchIcon`, `FolderShareIcon`, `FootballIcon`, `FriedEggIcon`, `FunctionIcon`,
 `GearIcon`, `GitCompareIcon`, `GraduationCapIcon`, `GridIcon`, `GridPlusIcon`,
 `GripHorizontalIcon`, `GripVerticalIcon`, `HeadingIcon`, `Heading1Icon`, `Heading2Icon`,
 `Heading3Icon`, `Heading4Icon`, `Heading5Icon`, `Heading6Icon`, `HeartIcon`, `HierarchyIcon`,
-`HighlighterIcon`, `HistoryIcon`, `HomeIcon`, `InboxIcon`, `ItalicIcon`, `KanbanIcon`,
+`HighlighterIcon`, `HistoryIcon`, `HomeIcon`, `HourglassIcon`, `InboxIcon`, `ItalicIcon`, `KanbanIcon`,
 `KeyIcon`, `KeyboardIcon`, `LaptopIcon`, `LaptopOffIcon`, `LeafIcon`, `LetterCaseIcon`,
 `LineChartIcon`, `LinkIcon`, `LinkPlusIcon`, `ListIcon`, `ListChecksIcon`, `ListDetailsIcon`,
 `ListNumbersIcon`, `LoaderIcon`, `LockIcon`, `LockOpenIcon`, `LogoutIcon`, `MailIcon`, `MailAlertIcon`,
 `MapPinIcon`, `MarkdownIcon`, `MathFractionIcon`, `MathSymbolsIcon`, `MaximizeIcon`,
 `MegaphoneIcon`, `MenuIcon`, `MessagesIcon`, `MinusIcon`, `MobileIcon`, `MoonIcon`,
 `MovieIcon`, `MusicIcon`, `NoteIcon`, `NotebookIcon`, `NumberIcon`, `OctagonAlertIcon`,
-`PaletteIcon`, `PaperclipIcon`, `PapersIcon`, `PauseIcon`, `PawIcon`, `PencilIcon`,
-`PencilPlusIcon`, `PepperIcon`, `PhotoIcon`, `PigIcon`, `PinIcon`, `PinOffIcon`,
+`PaletteIcon`, `PaperPlaneIcon`, `PaperclipIcon`, `PapersIcon`, `PauseIcon`, `PawIcon`, `PencilIcon`,
+`PencilPlusIcon`, `PencilRulerIcon`, `PepperIcon`, `PhotoIcon`, `PigIcon`, `PinIcon`, `PinOffIcon`,
 `PinOutlineIcon`, `PlaneIcon`, `PlantIcon`, `PlayIcon`, `PlugIcon`, `PlusIcon`, `PotIcon`,
 `PresentationIcon`, `ProgressIcon`, `PuzzleIcon`, `QuoteIcon`, `RectangleIcon`,
 `RectangleTallIcon`, `RefreshIcon`, `RegexIcon`, `RepeatIcon`, `RepeatOffIcon`, `ReplaceIcon`,

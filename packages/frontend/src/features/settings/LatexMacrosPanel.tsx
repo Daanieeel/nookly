@@ -253,7 +253,10 @@ function MacroRow({
   // One grid for every row, so the columns line up down the list. Under 640px, or when the
   // preview is too wide for its column, it drops below the expansion on a line of its own.
   return (
-    <li className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-md border-b border-border/60 px-2 py-3 transition-colors last:border-b-0 hover:bg-muted/30 sm:grid-cols-[9rem_minmax(0,1fr)_11rem_auto]">
+    <li
+      data-glass-group=""
+      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-md border-b border-border/60 px-2 py-3 transition-colors last:border-b-0 hover:bg-muted/30 sm:grid-cols-[9rem_minmax(0,1fr)_11rem_auto]"
+    >
       <span className="flex min-w-0 flex-col sm:col-start-1 sm:row-start-1">
         <span data-macro-name className="truncate font-mono text-sm font-medium">
           {entry.name}

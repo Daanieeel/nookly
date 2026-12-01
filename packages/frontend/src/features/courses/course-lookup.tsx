@@ -116,7 +116,7 @@ export function CoursePickerField({
 }) {
   const openEntity = useNavStore((s) => s.openEntity);
   return (
-    <div className="group/course flex items-center gap-0.5">
+    <div data-glass-group="" className="group/course flex items-center gap-0.5">
       <EntityPickerPopover
         spaceId={spaceId}
         typeFilter="course"

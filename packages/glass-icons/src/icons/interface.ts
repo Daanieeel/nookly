@@ -1,7 +1,7 @@
 /// Signs an app uses to say something: notices, states, tools and people.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { type Part, circle, line, path, rect, turned } from "../parts.tsx";
+import { type Part, circle, line, path, rect, turned, moving } from "../parts.tsx";
 import {
   BERRY,
   BLUE,
@@ -21,7 +21,10 @@ import {
 } from "./shapes.ts";
 
 export const CircleCheckIcon = /* @__PURE__ */ createGlassIcon(
-  drawn("circle-check", LIME, { front: DISC, mark: [line("M7.2 12.4l3.2 3.2 6.2-6.4", 2.9)] }),
+  drawn("circle-check", LIME, {
+    front: moving("disc", DISC),
+    mark: moving("tick", [line("M7.2 12.4l3.2 3.2 6.2-6.4", 2.9)]),
+  }),
 );
 
 export const CircleAlertIcon = /* @__PURE__ */ createGlassIcon(
@@ -92,12 +95,16 @@ export const TagOffIcon = /* @__PURE__ */ createGlassIcon(struck("tag-off", LABE
 export const CategoryIcon = /* @__PURE__ */ createGlassIcon(
   drawn("category", GRAPE, {
     front: [
-      circle(6.8, 6.8, 4.8),
-      rect(13.2, 2, 9, 9, 2.4),
-      path("M5.4 14.4Q6.8 12.2 8.2 14.4L11.4 19.8Q12.6 22 10.2 22H3.4Q1 22 2.2 19.8Z"),
-      path(
-        "M17.6 12.4Q18 12 18.4 12.4L22.6 16.8Q23 17.2 22.6 17.6L18.4 22Q18 22.4 17.6 22L13.4 17.6Q13 17.2 13.4 16.8Z",
-      ),
+      ...moving("shape-1", [circle(6.8, 6.8, 4.8)]),
+      ...moving("shape-2", [rect(13.2, 2, 9, 9, 2.4)]),
+      ...moving("shape-3", [
+        path("M5.4 14.4Q6.8 12.2 8.2 14.4L11.4 19.8Q12.6 22 10.2 22H3.4Q1 22 2.2 19.8Z"),
+      ]),
+      ...moving("shape-4", [
+        path(
+          "M17.6 12.4Q18 12 18.4 12.4L22.6 16.8Q23 17.2 22.6 17.6L18.4 22Q18 22.4 17.6 22L13.4 17.6Q13 17.2 13.4 16.8Z",
+        ),
+      ]),
     ],
   }),
 );
@@ -178,14 +185,20 @@ export const BulbIcon = /* @__PURE__ */ createGlassIcon(
 
 export const LockIcon = /* @__PURE__ */ createGlassIcon(
   drawn("lock", SLATE, {
-    front: [line("M7.4 11V7.4a4.6 4.6 0 0 1 9.2 0V11", 2.9), rect(3.4, 9.6, 17.2, 12.8, 4)],
+    front: [
+      ...moving("shackle", [line("M7.4 11V7.4a4.6 4.6 0 0 1 9.2 0V11", 2.9)]),
+      ...moving("body", [rect(3.4, 9.6, 17.2, 12.8, 4)]),
+    ],
     mark: [circle(12, 16, 2.2)],
   }),
 );
 
 export const LockOpenIcon = /* @__PURE__ */ createGlassIcon(
   drawn("lock-open", SLATE, {
-    front: [line("M7.4 12V7a4.6 4.6 0 0 1 9-1.3", 2.9), rect(3.4, 10.6, 17.2, 11.8, 4)],
+    front: [
+      ...moving("shackle", [line("M7.4 12V7a4.6 4.6 0 0 1 9-1.3", 2.9)]),
+      ...moving("body", [rect(3.4, 10.6, 17.2, 11.8, 4)]),
+    ],
     mark: [circle(12, 16.5, 2.2)],
   }),
 );
@@ -222,10 +235,10 @@ export const PaletteIcon = /* @__PURE__ */ createGlassIcon(
       ),
     ],
     mark: [
-      circle(7, 10, 1.75),
-      circle(11.6, 6.6, 1.75),
-      circle(16.8, 8.6, 1.75),
-      circle(7.4, 15.6, 1.75),
+      ...moving("dab-2", [circle(7, 10, 1.75)]),
+      ...moving("dab-3", [circle(11.6, 6.6, 1.75)]),
+      ...moving("dab-4", [circle(16.8, 8.6, 1.75)]),
+      ...moving("dab-1", [circle(7.4, 15.6, 1.75)]),
     ],
   }),
 );
@@ -241,12 +254,16 @@ export const SwatchIcon = /* @__PURE__ */ createGlassIcon(
 export const SparklesIcon = /* @__PURE__ */ createGlassIcon(
   drawn("sparkles", YELLOW, {
     front: [
-      path(
-        "M8.4 5.6Q9.4 3.2 10.4 5.6Q11.6 11 16.6 12.2Q19 13.2 16.6 14.2Q11.6 15.4 10.4 20.8Q9.4 23.2 8.4 20.8Q7.2 15.4 2.2 14.2Q-.2 13.2 2.2 12.2Q7.2 11 8.4 5.6Z",
-      ),
-      path(
-        "M17.4 1.8Q18 .4 18.6 1.8Q19.2 4.4 21.8 5Q23.2 5.6 21.8 6.2Q19.2 6.8 18.6 9.4Q18 10.8 17.4 9.4Q16.8 6.8 14.2 6.2Q12.8 5.6 14.2 5Q16.8 4.4 17.4 1.8Z",
-      ),
+      ...moving("big", [
+        path(
+          "M8.4 5.6Q9.4 3.2 10.4 5.6Q11.6 11 16.6 12.2Q19 13.2 16.6 14.2Q11.6 15.4 10.4 20.8Q9.4 23.2 8.4 20.8Q7.2 15.4 2.2 14.2Q-.2 13.2 2.2 12.2Q7.2 11 8.4 5.6Z",
+        ),
+      ]),
+      ...moving("small", [
+        path(
+          "M17.4 1.8Q18 .4 18.6 1.8Q19.2 4.4 21.8 5Q23.2 5.6 21.8 6.2Q19.2 6.8 18.6 9.4Q18 10.8 17.4 9.4Q16.8 6.8 14.2 6.2Q12.8 5.6 14.2 5Q16.8 4.4 17.4 1.8Z",
+        ),
+      ]),
     ],
   }),
 );
@@ -254,11 +271,13 @@ export const SparklesIcon = /* @__PURE__ */ createGlassIcon(
 export const ConfettiIcon = /* @__PURE__ */ createGlassIcon(
   drawn("confetti", ORANGE, {
     front: [
-      path("M3.4 22Q1.4 22.8 2.2 20.8L6.8 9Q7.6 7.4 8.8 8.6L15.4 15.2Q16.6 16.4 15 17.2Z"),
-      circle(19, 15.4, 1.9),
-      circle(9.8, 3.4, 1.9),
-      circle(20.2, 3.8, 2.3),
-      line("M13.2 10.8q.6-4 4.2-4.6", 2.4),
+      ...moving("cone", [
+        path("M3.4 22Q1.4 22.8 2.2 20.8L6.8 9Q7.6 7.4 8.8 8.6L15.4 15.2Q16.6 16.4 15 17.2Z"),
+      ]),
+      ...moving("bit-1", [circle(19, 15.4, 1.9)]),
+      ...moving("bit-2", [circle(9.8, 3.4, 1.9)]),
+      ...moving("bit-3", [circle(20.2, 3.8, 2.3)]),
+      ...moving("ribbon", [line("M13.2 10.8q.6-4 4.2-4.6", 2.4)]),
     ],
   }),
 );
@@ -306,10 +325,12 @@ export const MegaphoneIcon = /* @__PURE__ */ createGlassIcon(
   drawn("megaphone", ORANGE, {
     back: [rect(5.8, 12, 4.4, 10, 2.2)],
     front: [
-      path(
-        "M2.4 8.8Q2.4 7 4.2 7H7.8L16.2 2.8Q18.4 1.8 18.4 4.2V16.8Q18.4 19.2 16.2 18.2L7.8 14H4.2Q2.4 14 2.4 12.2Z",
-      ),
-      line("M21.8 8v5", 2.5),
+      ...moving("horn", [
+        path(
+          "M2.4 8.8Q2.4 7 4.2 7H7.8L16.2 2.8Q18.4 1.8 18.4 4.2V16.8Q18.4 19.2 16.2 18.2L7.8 14H4.2Q2.4 14 2.4 12.2Z",
+        ),
+      ]),
+      ...moving("sound", [line("M21.8 8v5", 2.5)]),
     ],
   }),
 );
@@ -326,8 +347,10 @@ export const MessagesIcon = /* @__PURE__ */ createGlassIcon(
 );
 
 const BUST: Part[] = [
-  circle(12, 7.2, 5.2),
-  path("M3.2 19.8Q4.2 14 12 14T20.8 19.8Q21.2 22.4 18.2 22.4H5.8Q2.8 22.4 3.2 19.8Z"),
+  ...moving("head", [circle(12, 7.2, 5.2)]),
+  ...moving("body", [
+    path("M3.2 19.8Q4.2 14 12 14T20.8 19.8Q21.2 22.4 18.2 22.4H5.8Q2.8 22.4 3.2 19.8Z"),
+  ]),
 ];
 const PERSON = drawn("user", GRAPE, { front: BUST });
 
@@ -345,26 +368,38 @@ export const UserCircleIcon = /* @__PURE__ */ createGlassIcon(
 
 export const UsersIcon = /* @__PURE__ */ createGlassIcon(
   drawn("users", GRAPE, {
-    back: [circle(17.2, 7.4, 4), path("M13.4 13.2Q22.8 11.4 23.2 18.4Q23.4 20.4 21.4 20.4H16.8Z")],
-    front: [
+    back: moving("friend", [
+      circle(17.2, 7.4, 4),
+      path("M13.4 13.2Q22.8 11.4 23.2 18.4Q23.4 20.4 21.4 20.4H16.8Z"),
+    ]),
+    front: moving("person", [
       circle(8.8, 8, 4.8),
       path("M1 19.6Q1.8 14 8.8 14T16.6 19.6Q17 22.2 14.2 22.2H3.4Q.6 22.2 1 19.6Z"),
-    ],
+    ]),
   }),
 );
 
 export const SmileIcon = /* @__PURE__ */ createGlassIcon(
   drawn("smile", YELLOW, {
     front: DISC,
-    mark: [circle(8.4, 9.4, 1.75), circle(15.6, 9.4, 1.75), line("M7.8 14.6q4.2 4.2 8.4 0", 2.4)],
+    mark: [
+      ...moving("eyes", [circle(8.4, 9.4, 1.75), circle(15.6, 9.4, 1.75)]),
+      ...moving("mouth", [line("M7.8 14.6q4.2 4.2 8.4 0", 2.4)]),
+    ],
   }),
 );
 
 export const RobotIcon = /* @__PURE__ */ createGlassIcon(
   drawn("robot", TEAL, {
-    back: [rect(10.7, 1, 2.6, 6.6, 1.3), rect(0.6, 10.6, 4, 7, 2), rect(19.4, 10.6, 4, 7, 2)],
+    back: [
+      ...moving("antenna", [rect(10.7, 1, 2.6, 6.6, 1.3)]),
+      ...moving("ears", [rect(0.6, 10.6, 4, 7, 2), rect(19.4, 10.6, 4, 7, 2)]),
+    ],
     front: [rect(3.2, 5.8, 17.6, 16, 5.2)],
-    mark: [circle(8.6, 12.2, 2), circle(15.4, 12.2, 2), line("M9 17.4h6", 2)],
+    mark: [
+      ...moving("eyes", [circle(8.6, 12.2, 2), circle(15.4, 12.2, 2)]),
+      ...moving("mouth", [line("M9 17.4h6", 2)]),
+    ],
   }),
 );
 
@@ -390,5 +425,16 @@ export const LineChartIcon = /* @__PURE__ */ createGlassIcon(
   drawn("line-chart", LIME, {
     front: [rect(2, 2.4, 20, 19.2, 4.8)],
     mark: [line("M5.8 15.8l4.2-4.6 3.4 3 5-5.8", 2.5)],
+  }),
+);
+
+export const PaperPlaneIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("paper-plane", BLUE, {
+    // The wing on the far side of the fold.
+    back: moving("plane", [path("M9.6 13.4V20.2Q9.8 22 11.2 20.8L15 17Z")]),
+    front: moving("plane", [
+      path("M20.2 2.2Q23 1.2 22 4L16.2 20Q15.2 22.4 13.4 20.6L9.4 14.6L3.4 10.6Q1.6 8.8 4 8Z"),
+    ]),
+    mark: moving("plane", [line("M10.4 13.6L17.2 6.8", 1.9)]),
   }),
 );

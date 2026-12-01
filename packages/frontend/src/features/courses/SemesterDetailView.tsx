@@ -1,7 +1,7 @@
 import {
   IconBook2,
   IconCalendarStats,
-  IconClipboardList,
+  IconFileTime,
   IconPlus,
   IconWriting,
 } from "#/components/icons.tsx";
@@ -205,7 +205,7 @@ function StatsStrip({
         <Separator orientation="vertical" className="h-6" />
         <StatItem icon={IconWriting} value={upcomingExams} label="upcoming exams" />
         <Separator orientation="vertical" className="h-6" />
-        <StatItem icon={IconClipboardList} value={openAssignments} label="open assignments" />
+        <StatItem icon={IconFileTime} value={openAssignments} label="open assignments" />
       </CardContent>
     </Card>
   );

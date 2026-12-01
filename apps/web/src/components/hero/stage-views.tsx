@@ -8,8 +8,7 @@ import {
   IconChalkboard,
   IconChecklist,
   IconChevronRight,
-  IconClipboardCheck,
-  IconClipboardList,
+  IconFileTime,
   IconFeather,
   IconTargetArrow,
 } from "@/components/icons";
@@ -109,7 +108,7 @@ function Dashboard({ t }: { t: Stage }) {
       </div>
       <div className="grid grid-cols-1 gap-x-10 xl:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Panel icon={IconClipboardCheck} title={p.assignments.title} tabs={p.assignments.tabs}>
+          <Panel icon={IconFileTime} title={p.assignments.title} tabs={p.assignments.tabs}>
             {rows(p.assignments.rows)}
           </Panel>
           <Panel icon={IconTargetArrow} title={p.tasks.title} tabs={p.tasks.tabs}>
@@ -143,7 +142,7 @@ function Briefing({ t, compact = false }: { t: Stage; compact?: boolean }) {
       <Token>📚 {b.sessions}</Token>
       <Filler>{b.afterSessions}</Filler> <Token>✅ {b.tasks}</Token> <Filler>{b.afterTasks}</Filler>{" "}
       <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 align-[0.1em] text-[0.85em]">
-        <IconClipboardCheck size={14} className="text-muted-foreground" />
+        <IconFileTime size={14} className="text-muted-foreground" />
         {b.assignment}
       </span>{" "}
       <Filler>{b.end}.</Filler>
@@ -334,7 +333,7 @@ function IconBadge({ icon: Icon, tint }: { icon: Icon; tint: string }) {
 
 const TILE_BADGES: [Icon, string][] = [
   [IconChecklist, "#3b82f6"],
-  [IconClipboardList, "#f59e0b"],
+  [IconFileTime, "#f59e0b"],
   [IconCards, "#a855f7"],
   [IconFeather, "#14b8a6"],
 ];
@@ -417,7 +416,7 @@ function PhoneHome({ t }: { t: Stage }) {
               className="flex min-h-12 items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0"
             >
               <IconBadge
-                icon={i === 0 ? IconClipboardList : IconCalendarStats}
+                icon={i === 0 ? IconFileTime : IconCalendarStats}
                 tint={i === 0 ? "#f59e0b" : "#ef4444"}
               />
               <span className="flex min-w-0 flex-1 flex-col">

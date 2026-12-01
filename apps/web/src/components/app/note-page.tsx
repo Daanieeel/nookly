@@ -1,4 +1,4 @@
-import { IconCheck, IconClipboardList } from "@/components/icons";
+import { IconCheck, IconFileTime } from "@/components/icons";
 import { EDITOR_BLOCK_CLASSES as EDITOR_BLOCK } from "@nookly/frontend/classes";
 import { cn } from "@nookly/ui/lib/utils";
 import { samples } from "@/content/samples";
@@ -18,7 +18,7 @@ export function NotePageMock({ locale, className }: { locale: Locale; className?
       <p className={cn(EDITOR_BLOCK.paragraph, "leading-relaxed")}>
         {s.paragraphBefore}
         <span className="inline-flex translate-y-0.5 items-center gap-1 rounded-sm bg-accent px-1 py-px align-baseline text-sm font-medium">
-          <IconClipboardList size={13} className="text-muted-foreground" />
+          <IconFileTime size={13} className="text-muted-foreground" />
           {s.mention}
         </span>
         {s.paragraphAfter}

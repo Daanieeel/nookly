@@ -1,5 +1,7 @@
 /* App styles on top of the @nookly/ui design system (tokens, theme, base layer, scrollbars). */
 @import "@nookly/ui/styles.css";
+/* Icons perform when hovered, inside whatever says `data-glass-motion`: the desktop's page. */
+@import "@d_danieeel/glass-icons/motion.css";
 
 @source "./";
 

@@ -1,9 +1,4 @@
-import {
-  IconCalendarStats,
-  IconChalkboard,
-  IconClipboardList,
-  IconNotes,
-} from "#/components/icons.tsx";
+import { IconCalendarStats, IconChalkboard, IconFileTime, IconNotes } from "#/components/icons.tsx";
 import {
   type EntityRecord,
   type MenuAction,
@@ -36,7 +31,7 @@ registerEntityType<EntityRecord>({
   actions: [
     courseView("sessions", "View Sessions", IconChalkboard),
     courseView("exams", "View Exams", IconCalendarStats),
-    courseView("assignments", "View Assignments", IconClipboardList),
+    courseView("assignments", "View Assignments", IconFileTime),
     courseView("notes", "View Notes", IconNotes),
   ],
 });

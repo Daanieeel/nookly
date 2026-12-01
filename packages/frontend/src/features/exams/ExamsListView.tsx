@@ -293,6 +293,7 @@ function NodeRow({
   const title = displayTitle(exam.entity);
   return (
     <li
+      data-glass-group=""
       className={cn(ROW_GRID, "group relative items-center", className)}
       {...entityTarget(exam.entity, exam)}
     >

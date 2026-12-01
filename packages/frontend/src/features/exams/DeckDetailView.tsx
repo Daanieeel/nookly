@@ -239,6 +239,7 @@ function MiniCard({ card, onOpen }: { card: IndexCard; onOpen: () => void }) {
 
   return (
     <motion.div
+      data-glass-group=""
       layout={!reduceMotion}
       initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -316,7 +317,7 @@ function DeckProperties({ entity, stats }: { entity: Entity; stats: DeckStats | 
   return (
     <section aria-label="Properties" className="flex flex-col gap-0.5">
       <PropertyRow label="Exam">
-        <div className="group/exam flex items-center gap-0.5">
+        <div data-glass-group="" className="group/exam flex items-center gap-0.5">
           <EntityPickerPopover
             spaceId={spaceId}
             typeFilter="exam"

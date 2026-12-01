@@ -118,6 +118,7 @@ import {
   FileSearchIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
+  FileTimeIcon,
   FileUploadIcon,
   FileZipIcon,
   FilterIcon,
@@ -459,6 +460,7 @@ export const IconFilePlus = /* @__PURE__ */ icon(FilePlusIcon);
 export const IconFileSearch = /* @__PURE__ */ icon(FileSearchIcon);
 export const IconFileSpreadsheet = /* @__PURE__ */ icon(FileSpreadsheetIcon);
 export const IconFileText = /* @__PURE__ */ icon(FileTextIcon);
+export const IconFileTime = /* @__PURE__ */ icon(FileTimeIcon);
 export const IconFileTypeDocx = /* @__PURE__ */ icon(FileDocxIcon);
 export const IconFileTypePdf = /* @__PURE__ */ icon(FilePdfIcon);
 export const IconFileUpload = /* @__PURE__ */ icon(FileUploadIcon);

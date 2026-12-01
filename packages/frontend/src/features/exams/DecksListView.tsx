@@ -186,7 +186,7 @@ function DeckTile({ deck, exam }: { deck: DeckSummary; exam: Exam | undefined })
   const toStudy = studyCount(stats);
   const open = () => openEntity(entity.id, entity.spaceId);
   return (
-    <div className="group relative" {...entityTarget(entity)}>
+    <div data-glass-group="" className="group relative" {...entityTarget(entity)}>
       <button
         type="button"
         onClick={open}

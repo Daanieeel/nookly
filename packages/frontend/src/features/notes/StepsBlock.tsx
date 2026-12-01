@@ -79,7 +79,7 @@ export function StepsBlock(props: ReactNodeViewProps) {
           const active = number === current;
           const action = active ? "Mark as Done" : "Mark as Current";
           return (
-            <div key={index} className="group/row relative flex gap-2.5 py-1">
+            <div data-glass-group="" key={index} className="group/row relative flex gap-2.5 py-1">
               {index < steps.length - 1 && (
                 <span
                   aria-hidden

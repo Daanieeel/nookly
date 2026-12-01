@@ -102,6 +102,7 @@ export function AgentFileTree({
         return (
           <li key={node.path}>
             <div
+              data-glass-group=""
               className={cn(
                 "group flex items-center rounded-md hover:bg-accent",
                 node.path === activeFolder && "bg-accent/60",

@@ -1,8 +1,8 @@
 /// Symbols for writing: text style, lists, formulas, tables and layouts.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { type Part, circle, rect } from "../parts.tsx";
-import { struck } from "./shapes.ts";
+import { type Part, circle, rect, moving, line, path, turned } from "../parts.tsx";
+import { struck, BLUE, drawn } from "./shapes.ts";
 import { drawing, head, stroke, symbol } from "./symbol.ts";
 
 export const BoldIcon = /* @__PURE__ */ symbol("bold", [
@@ -29,8 +29,8 @@ export const HeadingIcon = /* @__PURE__ */ symbol("heading", [
 
 const heading = (level: number, digit: string) =>
   /* @__PURE__ */ symbol(`heading-${level}`, [
-    stroke("M3.2 6v12M10.4 6v12M3.2 12h7.2", 3),
-    stroke(digit, 2.7),
+    ...moving("letter", [stroke("M3.2 6v12M10.4 6v12M3.2 12h7.2", 3)]),
+    ...moving("digit", [stroke(digit, 2.7)]),
   ]);
 
 export const Heading1Icon = /* @__PURE__ */ heading(1, "M15.8 12.6l2.8-1.8V18");
@@ -70,7 +70,7 @@ export const SpellcheckIcon = /* @__PURE__ */ symbol(
 
 export const ListIcon = /* @__PURE__ */ symbol(
   "list",
-  [6, 12, 18].map((y) => circle(4.4, y, 2.4)),
+  [6, 12, 18].flatMap((y, at) => moving(`bullet-${at + 1}`, [circle(4.4, y, 2.4)])),
   { back: [stroke("M11 6h9.4M11 12h9.4M11 18h9.4", 3.4)] },
 );
 export const ListChecksIcon = /* @__PURE__ */ symbol(
@@ -85,7 +85,10 @@ export const ListNumbersIcon = /* @__PURE__ */ symbol(
 );
 export const ListDetailsIcon = /* @__PURE__ */ symbol(
   "list-details",
-  [rect(2.4, 2.8, 8, 8, 2.6), rect(2.4, 13.2, 8, 8, 2.6)],
+  [
+    ...moving("box-1", [rect(2.4, 2.8, 8, 8, 2.6)]),
+    ...moving("box-2", [rect(2.4, 13.2, 8, 8, 2.6)]),
+  ],
   { back: [stroke("M14.2 5h6.4M14.2 9h3.6M14.2 15.4h6.4M14.2 19.4h3.6", 2.8)] },
 );
 
@@ -113,7 +116,12 @@ export const MathSymbolsIcon = /* @__PURE__ */ symbol(
 export const MathFractionIcon = /* @__PURE__ */ symbol(
   "math-fraction",
   [stroke("M3.6 12h16.8", 3.4)],
-  { back: [rect(7.4, 1.6, 9.2, 7.4, 2.6), rect(7.4, 15, 9.2, 7.4, 2.6)] },
+  {
+    back: [
+      ...moving("top", [rect(7.4, 1.6, 9.2, 7.4, 2.6)]),
+      ...moving("bottom", [rect(7.4, 15, 9.2, 7.4, 2.6)]),
+    ],
+  },
 );
 export const RegexIcon = /* @__PURE__ */ symbol(
   "regex",
@@ -122,7 +130,10 @@ export const RegexIcon = /* @__PURE__ */ symbol(
 );
 export const ReplaceIcon = /* @__PURE__ */ symbol(
   "replace",
-  [rect(12, 12, 10, 10, 3), stroke("M12.8 5h1.4a4 4 0 0 1 4 4", 2.8), head(18.2, 11, 90, 0.6)],
+  [
+    ...moving("target", [rect(12, 12, 10, 10, 3)]),
+    ...moving("arrow", [stroke("M12.8 5h1.4a4 4 0 0 1 4 4", 2.8), head(18.2, 11, 90, 0.6)]),
+  ],
   { back: [rect(2, 2, 8.4, 8.4, 2.8)] },
 );
 export const TransformIcon = /* @__PURE__ */ symbol(
@@ -159,9 +170,9 @@ export const MaximizeIcon = /* @__PURE__ */ symbol(
   { back: [rect(7.6, 7.6, 8.8, 8.8, 2.6)] },
 );
 export const SeparatorIcon = /* @__PURE__ */ symbol("separator", [
-  stroke("M3.6 12h16.8", 3.4),
-  head(12, 2.2, -90, 0.8),
-  head(12, 21.8, 90, 0.8),
+  ...moving("line", [stroke("M3.6 12h16.8", 3.4)]),
+  ...moving("up", [head(12, 2.2, -90, 0.8)]),
+  ...moving("down", [head(12, 21.8, 90, 0.8)]),
 ]);
 export const RectangleIcon = /* @__PURE__ */ symbol("rectangle", [rect(2, 5.4, 20, 13.2, 4)]);
 export const RectangleTallIcon = /* @__PURE__ */ symbol("rectangle-tall", [
@@ -172,7 +183,10 @@ export const RectangleTallIcon = /* @__PURE__ */ symbol("rectangle-tall", [
 const sidebar = (name: string, left: number, arrow?: string) =>
   /* @__PURE__ */ symbol(
     name,
-    [rect(left, 2.8, 7.8, 18.4, 3.6), ...(arrow ? [stroke(arrow, 3)] : [])],
+    [
+      ...moving("column", [rect(left, 2.8, 7.8, 18.4, 3.6)]),
+      ...(arrow ? moving("arrow", [stroke(arrow, 3)]) : []),
+    ],
     { back: [rect(2, 2.8, 20, 18.4, 4.6)] },
   );
 
@@ -211,23 +225,29 @@ export const TableRowIcon = /* @__PURE__ */ symbol("table-row", [rect(2, 8.9, 20
   back: [rect(2, 2, 20, 4.8, 2), rect(2, 17.2, 20, 4.8, 2)],
 });
 
-const TILE = (x: number, y: number) => rect(x, y, 9, 9, 3);
+const tile = (n: number, x: number, y: number): Part => ({
+  ...rect(x, y, 9, 9, 3),
+  move: `tile-${n}`,
+});
 
-export const GridIcon = /* @__PURE__ */ symbol("grid", [TILE(2.2, 2.2), TILE(12.8, 12.8)], {
-  back: [TILE(12.8, 2.2), TILE(2.2, 12.8)],
+export const GridIcon = /* @__PURE__ */ symbol("grid", [tile(1, 2.2, 2.2), tile(3, 12.8, 12.8)], {
+  back: [tile(2, 12.8, 2.2), tile(4, 2.2, 12.8)],
 });
 export const GridPlusIcon = /* @__PURE__ */ symbol(
   "grid-plus",
-  [TILE(2.2, 2.2), stroke("M17.3 13.6v7.4M13.6 17.3H21", 3.2)],
-  { back: [TILE(12.8, 2.2), TILE(2.2, 12.8)] },
+  [tile(1, 2.2, 2.2), ...moving("plus", [stroke("M17.3 13.6v7.4M13.6 17.3H21", 3.2)])],
+  { back: [tile(2, 12.8, 2.2), tile(4, 2.2, 12.8)] },
 );
 export const RowsIcon = /* @__PURE__ */ symbol("rows", [rect(2.4, 2.8, 19.2, 8.4, 3)], {
   back: [rect(2.4, 12.8, 19.2, 8.4, 3)],
 });
 export const KanbanIcon = /* @__PURE__ */ symbol(
   "kanban",
-  [rect(2, 2.6, 5.8, 18.8, 2.4), rect(16.2, 2.6, 5.8, 15.4, 2.4)],
-  { back: [rect(9.1, 2.6, 5.8, 11.4, 2.4)] },
+  [
+    ...moving("column-1", [rect(2, 2.6, 5.8, 18.8, 2.4)]),
+    ...moving("column-3", [rect(16.2, 2.6, 5.8, 15.4, 2.4)]),
+  ],
+  { back: [...moving("column-2", [rect(9.1, 2.6, 5.8, 11.4, 2.4)])] },
 );
 
 const COLUMN_LEFT = rect(2.4, 2.6, 8.4, 18.8, 3);
@@ -268,4 +288,20 @@ export const RowRemoveIcon = /* @__PURE__ */ beside(
   "row-remove",
   ROW_TOP,
   "M9.2 14.8l5.6 5.6M14.8 14.8l-5.6 5.6",
+);
+
+const ACROSS = "rotate(-45 12 12)";
+const ALONG = "rotate(45 12 12)";
+
+export const PencilRulerIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("pencil-ruler", BLUE, {
+    back: moving("ruler", turned(ACROSS, [rect(8.6, -0.6, 6.8, 25.2, 2.2)])),
+    front: moving(
+      "pencil",
+      turned(ALONG, [
+        path("M8.6 2.6Q8.6-.2 12-.2T15.4 2.6V17.4L13.2 22.2Q12 24.2 10.8 22.2L8.6 17.4Z"),
+      ]),
+    ),
+    mark: moving("pencil", turned(ALONG, [line("M9.8 5.4h4.4M9.8 16.4h4.4", 1.5)])),
+  }),
 );

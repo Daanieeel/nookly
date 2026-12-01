@@ -1,6 +1,6 @@
 import {
   IconBook2,
-  IconClipboardList,
+  IconFileTime,
   IconReportAnalytics,
   IconSpeakerphone,
   type Icon,
@@ -23,7 +23,7 @@ import { useMoodleCourse } from "./moodle-queries.ts";
 
 const TABS = {
   contents: { label: "Contents", icon: IconBook2 },
-  assignments: { label: "Assignments", icon: IconClipboardList },
+  assignments: { label: "Assignments", icon: IconFileTime },
   grades: { label: "Grades", icon: IconReportAnalytics },
   forums: { label: "Announcements and forums", icon: IconSpeakerphone },
 } satisfies Record<CourseTab, { label: string; icon: Icon }>;

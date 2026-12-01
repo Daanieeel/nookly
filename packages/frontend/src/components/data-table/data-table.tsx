@@ -138,6 +138,7 @@ export function DataTable<TData extends RowData>({
       aria-rowindex={index === undefined ? undefined : index + 2}
       ref={index === undefined ? undefined : list.measureElement}
       tabIndex={onRowClick ? 0 : undefined}
+      data-glass-group={onRowClick ? "" : undefined}
       onClick={onRowClick ? () => onRowClick(row.original) : undefined}
       onKeyDown={
         onRowClick

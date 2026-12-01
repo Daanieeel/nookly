@@ -228,7 +228,7 @@ export function RelationshipsPanel({ entity }: { entity: Entity }) {
           );
         }}
         renderRow={(r) => (
-          <div className="group flex items-center gap-1">
+          <div data-glass-group="" className="group flex items-center gap-1">
             <div className="min-w-0 flex-1">
               <EntityRow entityId={r.entityId} currentSpaceId={entity.spaceId} label={r.label} />
             </div>

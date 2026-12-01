@@ -2,7 +2,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckSquareIcon,
-  ClipboardCheckIcon,
+  FileTimeIcon,
   DashboardIcon,
   GearIcon,
   PinIcon,
@@ -217,7 +217,7 @@ function Breadcrumbs() {
       return view.viewId ? (
         <>
           <Crumb
-            icon={<ClipboardCheckIcon />}
+            icon={<FileTimeIcon />}
             label="Assignments"
             onClick={() => useNavStore.getState().setView({ kind: "assignments" })}
           />
@@ -225,7 +225,7 @@ function Breadcrumbs() {
           <SavedViewCrumb viewId={view.viewId} />
         </>
       ) : (
-        <Crumb icon={<ClipboardCheckIcon />} label="Assignments" />
+        <Crumb icon={<FileTimeIcon />} label="Assignments" />
       );
     case "trash":
       return <Crumb icon={<TrashIcon />} label="Trash" />;

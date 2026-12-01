@@ -21,7 +21,7 @@ import {
   CardsIcon,
   ChartIcon,
   CheckSquareIcon,
-  ClipboardCheckIcon,
+  FileTimeIcon,
   DashboardIcon,
   FeatherIcon,
   GearIcon,
@@ -787,7 +787,7 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
     { icon: DashboardIcon, label: t.items.dashboard, target: "dashboard" },
     { icon: CalendarIcon, label: t.items.calendar },
     { icon: CheckSquareIcon, label: t.items.tasks, target: "tasks" },
-    { icon: ClipboardCheckIcon, label: t.items.assignments },
+    { icon: FileTimeIcon, label: t.items.assignments },
     { icon: PinIcon, label: t.items.pinned },
     { icon: FeatherIcon, label: t.items.jot },
   ];
@@ -795,7 +795,7 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
   // saved Views, as the row expands in the app.
   const modules: RowSpec[] = [
     { icon: CheckSquareIcon, label: t.modules.tasks },
-    { icon: ClipboardCheckIcon, label: t.modules.assignments },
+    { icon: FileTimeIcon, label: t.modules.assignments },
     { icon: BookIcon, label: t.modules.courses, target: "courses" },
     { icon: CalendarClockIcon, label: t.modules.exams },
     { icon: NoteIcon, label: t.modules.notes },

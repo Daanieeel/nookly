@@ -160,3 +160,26 @@ describe("DataTable with a long list", () => {
     expect(focused).toHaveFocus();
   });
 });
+
+describe("the icons of a row in motion", () => {
+  function Rows({ opens }: { opens: boolean }) {
+    const table = useTable({
+      features: dataTableFeatures,
+      columns,
+      data: [{ id: "r1", title: "Essay", deadline: "Mon" }],
+      getRowId: (row) => row.id,
+    });
+    return <DataTable table={table} onRowClick={opens ? () => {} : undefined} />;
+  }
+  const row = () => screen.getAllByRole("row")[1];
+
+  it("move with a row that opens something", () => {
+    render(<Rows opens />);
+    expect(row()).toHaveAttribute("data-glass-group");
+  });
+
+  it("wait for the pointer in a row that opens nothing", () => {
+    render(<Rows opens={false} />);
+    expect(row()).not.toHaveAttribute("data-glass-group");
+  });
+});

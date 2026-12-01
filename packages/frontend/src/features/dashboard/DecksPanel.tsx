@@ -29,7 +29,11 @@ function DeckCard({
   const openEntity = useNavStore((s) => s.openEntity);
   const { entity } = deck;
   return (
-    <div className="@container group relative min-w-0" {...entityTarget(entity)}>
+    <div
+      data-glass-group=""
+      className="@container group relative min-w-0"
+      {...entityTarget(entity)}
+    >
       {/* Stacked while the card is narrow, so the name and counts keep their room; side by
           side once there is space for the Study button beside them. */}
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 pb-4 transition-colors hover:bg-accent/40 @sm:flex-row @sm:items-center">

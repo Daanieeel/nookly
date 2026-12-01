@@ -1,7 +1,7 @@
 /// Places, nature and food.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { circle, line, path, rect, turned } from "../parts.tsx";
+import { circle, line, path, rect, turned, moving } from "../parts.tsx";
 import {
   BERRY,
   BLUE,
@@ -67,9 +67,11 @@ export const PlaneIcon = /* @__PURE__ */ createGlassIcon(
 export const RocketIcon = /* @__PURE__ */ createGlassIcon(
   drawn("rocket", BERRY, {
     back: [
-      path("M7.4 11.6L2.8 16.4V21L7.4 18.4Z"),
-      path("M16.6 11.6l4.6 4.8V21l-4.6-2.6Z"),
-      path("M9 17h6l-3 6.4Z"),
+      ...moving("fins", [
+        path("M7.4 11.6L2.8 16.4V21L7.4 18.4Z"),
+        path("M16.6 11.6l4.6 4.8V21l-4.6-2.6Z"),
+      ]),
+      ...moving("flame", [path("M9 17h6l-3 6.4Z")]),
     ],
     front: [path("M12 1.2Q17.8 5.4 17.8 12V18H6.2V12Q6.2 5.4 12 1.2Z")],
     hole: [circle(12, 9.6, 2.6)],
@@ -79,9 +81,12 @@ export const RocketIcon = /* @__PURE__ */ createGlassIcon(
 export const SunIcon = /* @__PURE__ */ createGlassIcon(
   drawn("sun", YELLOW, {
     front: [
-      circle(12, 12, 5.6),
-      ...[0, 45, 90, 135, 180, 225, 270, 315].map((angle) =>
-        rect(10.7, 0.4, 2.6, 4.4, 1.3, `rotate(${angle} 12 12)`),
+      ...moving("disc", [circle(12, 12, 5.6)]),
+      ...moving(
+        "rays",
+        [0, 45, 90, 135, 180, 225, 270, 315].map((angle) =>
+          rect(10.7, 0.4, 2.6, 4.4, 1.3, `rotate(${angle} 12 12)`),
+        ),
       ),
     ],
   }),
@@ -122,8 +127,8 @@ export const PlantIcon = /* @__PURE__ */ createGlassIcon(
   drawn("plant", LIME, {
     back: [path("M6 14.4H18L16.8 20.4Q16.4 22.6 14.2 22.6H9.8Q7.6 22.6 7.2 20.4Z")],
     front: [
-      path("M11 12.2Q3.2 12.8 2.8 4.8Q10.4 4.4 11 12.2Z"),
-      path("M13 12.2Q13.2 2.2 21.2 1.8Q21.8 11.4 13 12.2Z"),
+      ...moving("leaf-left", [path("M11 12.2Q3.2 12.8 2.8 4.8Q10.4 4.4 11 12.2Z")]),
+      ...moving("leaf-right", [path("M13 12.2Q13.2 2.2 21.2 1.8Q21.8 11.4 13 12.2Z")]),
       rect(10.7, 10, 2.6, 6, 1.3),
     ],
   }),
@@ -169,7 +174,11 @@ export const AppleIcon = /* @__PURE__ */ createGlassIcon(
 
 export const CakeIcon = /* @__PURE__ */ createGlassIcon(
   drawn("cake", PINK, {
-    front: [rect(2.4, 10.4, 19.2, 12, 3.4), rect(10.7, 5, 2.6, 7, 1.3), circle(12, 3.4, 2.2)],
+    front: [
+      rect(2.4, 10.4, 19.2, 12, 3.4),
+      rect(10.7, 5, 2.6, 7, 1.3),
+      ...moving("flame", [circle(12, 3.4, 2.2)]),
+    ],
     mark: [line("M3 15.4q2.25 2.6 4.5 0t4.5 0 4.5 0 4.5 0", 1.9)],
   }),
 );
@@ -236,8 +245,10 @@ export const FriedEggIcon = /* @__PURE__ */ createGlassIcon(
 export const FishIcon = /* @__PURE__ */ createGlassIcon(
   drawn("fish", TEAL, {
     front: [
-      path("M5.6 12Q9.4 4.8 14.8 5Q20.2 5.4 23 12Q20.2 18.6 14.8 19Q9.4 19.2 5.6 12Z"),
-      path("M8 12L2.2 6.6Q1 5.8 1 7.4V16.6Q1 18.2 2.2 17.4Z"),
+      ...moving("body", [
+        path("M5.6 12Q9.4 4.8 14.8 5Q20.2 5.4 23 12Q20.2 18.6 14.8 19Q9.4 19.2 5.6 12Z"),
+      ]),
+      ...moving("tail", [path("M8 12L2.2 6.6Q1 5.8 1 7.4V16.6Q1 18.2 2.2 17.4Z")]),
     ],
     mark: [circle(17.4, 10.4, 1.7)],
   }),
@@ -247,7 +258,10 @@ export const PigIcon = /* @__PURE__ */ createGlassIcon(
   drawn("pig", PINK, {
     back: [path("M3.2 10L3 2.4L10.4 5Z"), path("M20.8 10L21 2.4L13.6 5Z")],
     front: [circle(12, 13, 9.4)],
-    mark: [circle(8.2, 9.8, 1.5), circle(15.8, 9.8, 1.5), rect(7.4, 13, 9.2, 5.8, 2.9)],
+    mark: [
+      ...moving("eyes", [circle(8.2, 9.8, 1.5), circle(15.8, 9.8, 1.5)]),
+      ...moving("snout", [rect(7.4, 13, 9.2, 5.8, 2.9)]),
+    ],
     over: "M10.4 15.9h.01M13.6 15.9h.01",
   }),
 );
@@ -285,13 +299,15 @@ export const FootballIcon = /* @__PURE__ */ createGlassIcon(
 export const PawIcon = /* @__PURE__ */ createGlassIcon(
   drawn("paw", ORANGE, {
     front: [
-      path(
-        "M12 11.8Q16.2 11.8 18.6 16.8Q20.4 22 15.8 22Q14 22 12 21Q10 22 8.2 22Q3.6 22 5.4 16.8Q7.8 11.8 12 11.8Z",
-      ),
-      circle(4.2, 10.4, 2.8),
-      circle(8.8, 5, 2.9),
-      circle(15.2, 5, 2.9),
-      circle(19.8, 10.4, 2.8),
+      ...moving("pad", [
+        path(
+          "M12 11.8Q16.2 11.8 18.6 16.8Q20.4 22 15.8 22Q14 22 12 21Q10 22 8.2 22Q3.6 22 5.4 16.8Q7.8 11.8 12 11.8Z",
+        ),
+      ]),
+      ...moving("toe-1", [circle(4.2, 10.4, 2.8)]),
+      ...moving("toe-2", [circle(8.8, 5, 2.9)]),
+      ...moving("toe-3", [circle(15.2, 5, 2.9)]),
+      ...moving("toe-4", [circle(19.8, 10.4, 2.8)]),
     ],
   }),
 );
@@ -317,5 +333,19 @@ export const SteakIcon = /* @__PURE__ */ createGlassIcon(
     front: [path(STEAK)],
     hole: [circle(9, 10.8, 2.8)],
     shine: [path("M13 5.2c2-.2 3.8.4 5 1.8")],
+  }),
+);
+
+export const BackpackIcon = /* @__PURE__ */ createGlassIcon(
+  drawn("backpack", BLUE, {
+    // The handle, and a pocket on each side.
+    back: [
+      ...moving("loop", [line("M8.8 7V5Q8.8 2 12 2T15.2 5V7", 2.6)]),
+      ...moving("bag", [rect(1.6, 11.4, 5.6, 9, 2.4), rect(16.8, 11.4, 5.6, 9, 2.4)]),
+    ],
+    front: moving("bag", [
+      path("M4.4 11.6Q4.4 4.8 12 4.8T19.6 11.6V18.6Q19.6 22.6 15.6 22.6H8.4Q4.4 22.6 4.4 18.6Z"),
+    ]),
+    mark: moving("bag", [rect(7.4, 13.6, 9.2, 5.8, 2.4), line("M9.4 9.4h5.2", 2)]),
   }),
 );

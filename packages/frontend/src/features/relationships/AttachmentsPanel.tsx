@@ -215,7 +215,7 @@ export function AttachmentsPanel({ entity }: { entity: Entity }) {
           };
         })}
         renderRow={(a) => (
-          <div className="group flex items-center gap-1">
+          <div data-glass-group="" className="group flex items-center gap-1">
             <div className="min-w-0 flex-1">
               <EntityRow entityId={a.entityId} currentSpaceId={entity.spaceId} label={a.label} />
             </div>

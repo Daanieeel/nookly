@@ -3,7 +3,7 @@ import {
   IconCalendarWeek,
   IconCheck,
   IconChecklist,
-  IconClipboardCheck,
+  IconFileTime,
   IconColumnInsertLeft,
   IconColumnInsertRight,
   IconDeviceDesktop,
@@ -575,7 +575,7 @@ export function QuickActions({
       },
       {
         id: "assignments",
-        icon: IconClipboardCheck,
+        icon: IconFileTime,
         label: "Assignments",
         keywords: "homework overview all spaces",
       },

@@ -1,5 +1,5 @@
 import {
-  IconClipboardCheck,
+  IconFileTime,
   IconCommand,
   IconFeather,
   IconFileSearch,
@@ -69,7 +69,7 @@ export function appActions<T>(): MenuAction<T>[] {
       id: "quick-assignment",
       group: "app",
       label: "Quick Assignment",
-      icon: IconClipboardCheck,
+      icon: IconFileTime,
       shortcutName: "quickAssignment",
       afterClose: true,
       run: () => useNavStore.getState().setNewAssignmentOpen(true),

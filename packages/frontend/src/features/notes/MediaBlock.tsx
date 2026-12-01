@@ -370,6 +370,7 @@ export function MediaBlock({ node, updateAttributes, extension, editor }: ReactN
         ) : (
           // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Cmd or Ctrl and click is a pointer shortcut; the toolbar's Open File is the keyboard way
           <div
+            data-glass-group=""
             className={cn(
               "media-card flex flex-col gap-2",
               kind === "file" && source.entity && "cursor-pointer",

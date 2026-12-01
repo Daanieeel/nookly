@@ -337,6 +337,7 @@ export function SemesterRow({
 
   return (
     <div
+      data-glass-group=""
       {...entityTarget(semester.entity, semester)}
       draggable
       onDragStart={(e) => {

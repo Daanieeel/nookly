@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as library from "@d_danieeel/glass-icons";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -67,6 +69,20 @@ describe("icons page", () => {
         expect(tile.map((icon) => icon.effects)).toEqual([true, false, false, false]);
         expect(new Set(tile.map((icon) => icon.picture)).size).toBe(1);
       }
+    },
+    SLOW,
+  );
+
+  it(
+    "sets a tile's icons in motion when the tile is hovered",
+    () => {
+      const { container } = render(<IconsPage />);
+      expect(tiles(container).every((tile) => tile.hasAttribute("data-glass-group"))).toBe(true);
+      const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+      expect(read("src/app/layout.tsx")).toMatch(/<html[^>]*\sdata-glass-motion/);
+      expect(read("src/app/globals.css")).toContain(
+        '@import "@d_danieeel/glass-icons/motion.css";',
+      );
     },
     SLOW,
   );

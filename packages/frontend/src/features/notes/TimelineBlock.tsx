@@ -63,7 +63,11 @@ export function TimelineBlock(props: ReactNodeViewProps) {
     >
       <div ref={containerRef}>
         {rows.map((row, index) => (
-          <div key={index} className="group/row relative flex h-7 items-center gap-2">
+          <div
+            data-glass-group=""
+            key={index}
+            className="group/row relative flex h-7 items-center gap-2"
+          >
             {index < rows.length - 1 && (
               <span
                 aria-hidden

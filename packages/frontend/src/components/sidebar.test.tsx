@@ -93,6 +93,16 @@ describe("one Space at a time", () => {
   });
 });
 
+describe("the sidebar's icons in motion", () => {
+  it("move in its rows, and beside the Space's name when that line is hovered", async () => {
+    setup();
+    const notes = await screen.findByRole("button", { name: "Notes" });
+    expect(notes.querySelector('[data-glass-icon="note"] [data-move]')).not.toBeNull();
+    const settings = await slot("Uni settings");
+    expect(settings.parentElement).toHaveAttribute("data-glass-group");
+  });
+});
+
 describe("the Trash and sidebar buttons", () => {
   // The panel is a wide solid block and the can narrow and tall. A pixel more for the panel
   // makes the two look equally big: equal heights made the panel look too heavy.

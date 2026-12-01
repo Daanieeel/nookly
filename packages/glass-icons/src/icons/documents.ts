@@ -1,7 +1,7 @@
 /// Files, folders and the other things that hold writing.
 
 import { createGlassIcon } from "../glass-icon.tsx";
-import { type Part, circle, line, path, rect, turned, sheer } from "../parts.tsx";
+import { type Part, circle, line, path, rect, turned, sheer, moving } from "../parts.tsx";
 import {
   BERRY,
   BLUE,
@@ -22,6 +22,7 @@ import {
   badged,
   drawn,
   struck,
+  CLOCK,
 } from "./shapes.ts";
 
 const sheet = (name: string, mark: Part[]) =>
@@ -52,7 +53,10 @@ export const FileSearchIcon = /* @__PURE__ */ file("file-search", [
 ]);
 export const FileSpreadsheetIcon = /* @__PURE__ */ file(
   "file-spreadsheet",
-  [6, 11.4].flatMap((x) => [rect(x, 11.2, 3.8, 3.2, 0.8), rect(x, 16.4, 3.8, 3.2, 0.8)]),
+  [6, 11.4].flatMap((x, column) => [
+    ...moving(`cell-${column * 2 + 1}`, [rect(x, 11.2, 3.8, 3.2, 0.8)]),
+    ...moving(`cell-${column * 2 + 2}`, [rect(x, 16.4, 3.8, 3.2, 0.8)]),
+  ]),
 );
 export const FileDocxIcon = /* @__PURE__ */ file("file-docx", [
   line("M6.2 12l1.8 7 2.6-5 2.6 5 1.8-7", 2),
@@ -61,10 +65,10 @@ export const FilePdfIcon = /* @__PURE__ */ file("file-pdf", [
   line("M8.2 19.4v-7.8h3a2.4 2.4 0 0 1 0 4.8h-3", 2.3),
 ]);
 export const FileZipIcon = /* @__PURE__ */ file("file-zip", [
-  rect(8, 6.8, 2.6, 2.2, 0.6),
-  rect(10.6, 9.2, 2.6, 2.2, 0.6),
-  rect(8, 11.6, 2.6, 2.2, 0.6),
-  rect(8.2, 15.2, 4.8, 4.6, 1.2),
+  ...moving("tooth-1", [rect(8, 6.8, 2.6, 2.2, 0.6)]),
+  ...moving("tooth-2", [rect(10.6, 9.2, 2.6, 2.2, 0.6)]),
+  ...moving("tooth-3", [rect(8, 11.6, 2.6, 2.2, 0.6)]),
+  ...moving("tooth-4", [rect(8.2, 15.2, 4.8, 4.6, 1.2)]),
 ]);
 export const FileOffIcon = /* @__PURE__ */ createGlassIcon(
   struck("file-off", { ...sheet("file-off", []), back: [] }),
@@ -106,7 +110,13 @@ export const StickyNoteIcon = /* @__PURE__ */ createGlassIcon(
 
 export const NotebookIcon = /* @__PURE__ */ createGlassIcon(
   drawn("notebook", ORANGE, {
-    front: [rect(5, 2, 16, 20, 4.4), ...[5.6, 11, 16.4].map((y) => rect(2, y, 5.4, 2.4, 1.2))],
+    front: [
+      rect(5, 2, 16, 20, 4.4),
+      ...moving(
+        "rings",
+        [5.6, 11, 16.4].map((y) => rect(2, y, 5.4, 2.4, 1.2)),
+      ),
+    ],
     mark: [line("M10.8 8h6M10.8 12h6", 2.2)],
   }),
 );
@@ -132,7 +142,11 @@ export const ClipboardListIcon = /* @__PURE__ */ createGlassIcon(
   drawn("clipboard-list", BLUE, {
     back: CLIP,
     front: BOARD,
-    mark: [circle(7.8, 12, 1.5), circle(7.8, 17.2, 1.5), line("M12 12h4.6M12 17.2h4.6", 2.4)],
+    mark: [
+      ...moving("dot-1", [circle(7.8, 12, 1.5)]),
+      ...moving("dot-2", [circle(7.8, 17.2, 1.5)]),
+      ...moving("lines", [line("M12 12h4.6M12 17.2h4.6", 2.4)]),
+    ],
   }),
 );
 
@@ -150,7 +164,10 @@ export const CopyPlusIcon = /* @__PURE__ */ createGlassIcon(
 
 export const SheetStackIcon = /* @__PURE__ */ createGlassIcon(
   drawn("sheet-stack", GRAPE, {
-    back: [sheer(0.55, rect(6.2, 1.4, 11.6, 13, 3.6)), sheer(0.85, rect(4, 5.4, 16, 13, 4))],
+    back: [
+      ...moving("sheet-1", [sheer(0.55, rect(6.2, 1.4, 11.6, 13, 3.6))]),
+      ...moving("sheet-2", [sheer(0.85, rect(4, 5.4, 16, 13, 4))]),
+    ],
     front: [rect(2, 10.4, 20, 12.2, 4)],
     mark: [line("M7.2 15.2h9.6M7.2 18.8h5.8", 2.2)],
     shine: [path("M4 14.6C4.1 13.3 4.9 12.5 6.3 12.3")],
@@ -159,8 +176,8 @@ export const SheetStackIcon = /* @__PURE__ */ createGlassIcon(
 export const PapersIcon = /* @__PURE__ */ createGlassIcon(
   drawn("papers", GRAPE, {
     back: [
-      sheer(0.55, rect(2.8, 3.2, 13, 15.4, 3.4, "rotate(-15 9.5 11)")),
-      sheer(0.85, rect(8.4, 2.2, 13, 15.4, 3.4, "rotate(13 15 10)")),
+      ...moving("sheet-left", [sheer(0.55, rect(2.8, 3.2, 13, 15.4, 3.4, "rotate(-15 9.5 11)"))]),
+      ...moving("sheet-right", [sheer(0.85, rect(8.4, 2.2, 13, 15.4, 3.4, "rotate(13 15 10)"))]),
     ],
     front: [rect(4, 7.4, 16, 15.2, 4)],
     mark: [line("M8.4 13.2h7.2M8.4 17.4h4.4", 2.2)],
@@ -233,15 +250,28 @@ export const WritingIcon = /* @__PURE__ */ createGlassIcon(
   }),
 );
 
+// Drawn upright, the tip at the top, then leaned to the right.
+const PLUME = "rotate(45 12 12)";
+
 export const FeatherIcon = /* @__PURE__ */ createGlassIcon(
   drawn("feather", TEAL, {
-    front: [
-      path(
-        "M20.8 3.2Q23.6 10.4 17.8 16.2Q13.8 20.2 7.6 19.4L4.6 16.4Q3.8 10.2 7.8 6.2Q13.6.4 20.8 3.2Z",
-      ),
-      line("M2.8 21.2l4-4", 2.8),
-    ],
-    mark: [line("M6.6 17.4L15.6 8.4M10.4 13.6h5M10.4 13.6v-5", 1.8)],
+    // The far side of the vane, with the split in its edge.
+    back: moving(
+      "quill",
+      turned(PLUME, [
+        path("M13-2.4C9 .2 6.2 4 6 8.4L9.8 10.8L6.2 11.2C6.8 14.4 9 16.8 12 18L13.5 8Z"),
+      ]),
+    ),
+    // The near side, and the quill it all grows from.
+    front: moving(
+      "quill",
+      turned(PLUME, [
+        path(
+          "M13-2.4C17.2.4 18.8 4.2 18.2 8.2L14.4 11.4L17.4 11.2C16.2 14.6 14.4 16.8 12 18C11 11 11 4.4 13-2.4Z",
+        ),
+        line("M12 16V25.2", 2.5),
+      ]),
+    ),
   }),
 );
 
@@ -264,5 +294,18 @@ export const PencilPlusIcon = /* @__PURE__ */ createGlassIcon(
       mark: turned(SLANTED, [line("M9.4 7.4h5.2", 1.6)]),
     }),
     PLUS,
+  ),
+);
+
+// Something to hand in: a sheet of writing with a clock on it.
+export const FileTimeIcon = /* @__PURE__ */ createGlassIcon(
+  badged(
+    "file-time",
+    drawn("file-time", BLUE, {
+      back: moving("under", [rect(7, 1.2, 14, 17, 4.2)]),
+      front: moving("sheet", [rect(2.4, 3.2, 15.6, 19.4, 4.4)]),
+      mark: moving("sheet", [line("M6.4 8.4h7.6M6.4 12.6h4.2", 2.3)]),
+    }),
+    CLOCK,
   ),
 );

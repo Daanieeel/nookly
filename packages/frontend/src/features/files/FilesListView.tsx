@@ -852,6 +852,7 @@ export function FileTile({
   const title = displayTitle(file.entity);
   return (
     <li
+      data-glass-group=""
       className={cn(
         "group relative flex flex-col gap-2 rounded-lg p-1.5 transition-colors focus-within:bg-accent/50 hover:bg-accent/40",
         fresh && "bg-primary/5 ring-1 ring-primary/40",

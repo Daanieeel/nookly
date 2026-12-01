@@ -416,6 +416,7 @@ export function BookmarkCard({
   const added = formatShortDate(bookmark.entity.createdAt);
   return (
     <li
+      data-glass-group=""
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors focus-within:border-foreground/30 hover:border-foreground/20",
         fresh && "border-primary/50 ring-1 ring-primary/30",
@@ -475,6 +476,7 @@ export function BookmarkRow({
   const title = bookmarkTitle(bookmark);
   return (
     <div
+      data-glass-group=""
       className={cn(
         "group relative flex h-11 items-center gap-3 border-b border-border/60 px-4 transition-colors focus-within:bg-accent/50 hover:bg-accent/40",
         fresh && "bg-primary/5",

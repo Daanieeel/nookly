@@ -4,7 +4,7 @@ import {
   IconCalendarStats,
   IconChartBar,
   IconCards,
-  IconClipboardList,
+  IconFileTime,
   IconNotes,
   IconWriting,
   type Icon as AppIcon,
@@ -262,7 +262,7 @@ function CourseBody({ course }: { course: Entity }) {
         </BentoCard>
 
         <BentoCard
-          icon={IconClipboardList}
+          icon={IconFileTime}
           label="Open Assignments"
           onClick={() => viewAll("assignments")}
         >
@@ -310,7 +310,7 @@ function CourseBody({ course }: { course: Entity }) {
         title="Assignments"
         onViewAll={() => viewAll("assignments")}
         empty={courseAssignments.length === 0}
-        emptyIcon={IconClipboardList}
+        emptyIcon={IconFileTime}
         emptyLabel="No assignments yet"
       >
         <div className="flex flex-col overflow-hidden rounded-lg border border-border [&>*:last-child]:border-b-0">

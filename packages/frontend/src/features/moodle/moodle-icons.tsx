@@ -1,11 +1,5 @@
 import { LINK_KIND, fileKindOfName } from "#/features/files/file-kind.ts";
-import {
-  IconBook2,
-  IconClipboardList,
-  IconFile,
-  IconMessages,
-  type Icon,
-} from "#/components/icons.tsx";
+import { IconBook2, IconFileTime, IconFile, IconMessages, type Icon } from "#/components/icons.tsx";
 
 /// An icon with the colors of its tile, from the theme's accents.
 export interface Look {
@@ -31,7 +25,7 @@ export function fileLook(kind: string, fileName: string): Look {
 const PLAIN_FILE: Look = { icon: IconFile, tone: "bg-muted text-muted-foreground" };
 
 const MODULE_LOOKS = new Map<string, Look>([
-  ["assign", { icon: IconClipboardList, tone: "bg-accent-purple/10 text-accent-purple" }],
+  ["assign", { icon: IconFileTime, tone: "bg-accent-purple/10 text-accent-purple" }],
   ["forum", { icon: IconMessages, tone: "bg-accent-green/10 text-accent-green" }],
   ["page", { icon: IconBook2, tone: "bg-accent-blue/10 text-accent-blue" }],
   ["url", { icon: LINK_KIND.icon, tone: "bg-primary/10 text-primary" }],

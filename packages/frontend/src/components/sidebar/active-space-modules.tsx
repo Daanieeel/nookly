@@ -136,6 +136,8 @@ export function SpaceHeader({
   return (
     <div
       className="group/space-header flex h-7 items-center gap-2 px-2 text-xs font-medium text-sidebar-foreground/70"
+      // No button, but the Space's icon belongs to the whole line.
+      data-glass-group=""
       {...contextTarget("space", {
         space,
         openSettings: () => onOpenDialog({ kind: "settings", space }),

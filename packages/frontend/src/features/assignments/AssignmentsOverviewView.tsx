@@ -1,4 +1,4 @@
-import { IconClipboardCheck } from "#/components/icons.tsx";
+import { IconFileTime } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "#/components/empty-state.tsx";
@@ -103,7 +103,7 @@ export function AssignmentsOverviewView({ viewId }: { viewId?: string }) {
   return (
     <div className="relative flex h-full min-h-0 flex-col">
       <ModuleViewHeader
-        icon={IconClipboardCheck}
+        icon={IconFileTime}
         title="Assignments"
         view={view}
 
@@ -145,7 +145,7 @@ export function AssignmentsOverviewView({ viewId }: { viewId?: string }) {
       {!isPending && assignments.length === 0 ? (
         <div className="p-6">
           <EmptyState
-            icon={IconClipboardCheck}
+            icon={IconFileTime}
             title="No assignments yet"
             description="Assignments from every Space show up here. Create them inside a Space."
           />

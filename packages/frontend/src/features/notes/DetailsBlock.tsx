@@ -65,6 +65,7 @@ export function DetailsBlock(props: ReactNodeViewProps) {
       <div ref={containerRef} className="divide-y divide-border">
         {rows.map(([label, value], index) => (
           <div
+            data-glass-group=""
             key={index}
             className="group/row grid min-h-8 grid-cols-[minmax(6rem,12rem)_1fr_auto] items-start gap-3 py-1.5"
           >

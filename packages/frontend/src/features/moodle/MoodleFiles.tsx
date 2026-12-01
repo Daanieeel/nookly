@@ -42,6 +42,7 @@ export function ItemRow({
   const Glyph = look.icon;
   return (
     <div
+      data-glass-group=""
       className={cn(
         "group flex items-center gap-1 rounded-xl pr-1.5 transition-colors hover:bg-accent/60",
         className,

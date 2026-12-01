@@ -34,6 +34,7 @@ export function QuickFilterBar({
     <div role="group" aria-label="Quick filters" className="flex flex-wrap items-center gap-1.5">
       {shown.map((field) => (
         <div
+          data-glass-group=""
           key={field.id}
           className="group/quick flex h-7 items-center rounded-md border-2 border-dashed border-muted-foreground/60 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
         >

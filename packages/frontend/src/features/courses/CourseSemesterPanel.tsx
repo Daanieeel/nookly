@@ -99,7 +99,7 @@ export function CourseSemesterPanel({ course }: { course: Entity }) {
           onSelect={(semester) => !assign.isPending && assign.mutate(semester.id)}
         />
       ) : (
-        <div className="group flex items-center gap-1">
+        <div data-glass-group="" className="group flex items-center gap-1">
           <div className="min-w-0 flex-1">
             <EntityRow entityId={link.toEntityId} currentSpaceId={course.spaceId} />
           </div>

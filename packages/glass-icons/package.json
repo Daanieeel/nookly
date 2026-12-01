@@ -13,10 +13,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./icons/*": "./src/icons/*.ts"
+    "./icons/*": "./src/icons/*.ts",
+    "./motion.css": "./src/motion.css"
   },
   "scripts": {
     "build": "bun scripts/build.ts",
+    "motion": "bun scripts/motion.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

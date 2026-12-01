@@ -23,7 +23,10 @@ function matches({ name, Icon }: IconEntry, query: string): boolean {
 
 const Tile = memo(function Tile({ name, Icon }: IconEntry) {
   return (
-    <figure className="flex flex-col items-center gap-3 rounded-xl border bg-card p-4 shadow-card">
+    <figure
+      data-glass-group=""
+      className="flex flex-col items-center gap-3 rounded-xl border bg-card p-4 shadow-card"
+    >
       <div className="flex h-12 items-center gap-3">
         {SIZES.map((size) => (
           <Icon key={size} size={size} className="shrink-0" />

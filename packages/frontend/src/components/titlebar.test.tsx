@@ -155,7 +155,7 @@ describe("Titlebar glass icons", () => {
     ["dashboard", "Dashboard", "dashboard"],
     ["pinned", "Pinned", "pin"],
     ["tasks", "Tasks", "check-square"],
-    ["assignments", "Assignments", "clipboard-check"],
+    ["assignments", "Assignments", "file-time"],
     ["trash", "Trash", "trash"],
   ] as const)("draws the %s crumb with the sidebar's icon", async (kind, label, icon) => {
     useNavStore.getState().setView({ kind });

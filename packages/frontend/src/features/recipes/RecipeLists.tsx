@@ -171,6 +171,7 @@ function BulletRow({
   });
   return (
     <div
+      data-glass-group=""
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
@@ -242,7 +243,10 @@ function NewBulletRow({
   };
 
   return (
-    <div className="group/row flex items-center gap-1.5 rounded-md px-1 py-0.5 focus-within:bg-accent/40">
+    <div
+      data-glass-group=""
+      className="group/row flex items-center gap-1.5 rounded-md px-1 py-0.5 focus-within:bg-accent/40"
+    >
       <span className="size-5 shrink-0" />
       <span className="text-muted-foreground">•</span>
       <input
@@ -533,6 +537,7 @@ function StepRow({
 
   return (
     <div
+      data-glass-group=""
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
@@ -593,7 +598,10 @@ function NewStepRow({
   };
 
   return (
-    <div className="group/row flex items-start gap-2 rounded-md p-2 focus-within:bg-accent/40">
+    <div
+      data-glass-group=""
+      className="group/row flex items-start gap-2 rounded-md p-2 focus-within:bg-accent/40"
+    >
       <span className="size-6 shrink-0" />
       <StepNumber index={index} muted />
       <AutoTextarea
