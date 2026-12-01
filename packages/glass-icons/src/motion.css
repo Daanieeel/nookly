@@ -1,0 +1,6164 @@
+/* Small cartoon motions, one per icon: parts squash, stretch, hop or swing while the pointer
+   is on the icon or on the button around it. Turn them on with `data-glass-motion` on any
+   element around the icons, and mark a group that is no button with `data-glass-group`.
+
+   Written by `bun run motion` from the tables in `motion/`. Don't edit it by hand.
+
+   A rule names the part that moves. `--glass-play` is what it performs on the way in.
+   `--glass-on` is 1 while hovered: a part that stays in its new pose reads it, and eases back
+   once the pointer leaves. */
+
+/* How much every bounce is exaggerated: the wind up, the squash and stretch and the overshoot.
+   0 moves stiffly, 1 is the full cartoon, more is wilder. Set it here for every icon, or on
+   any element for the icons inside it. */
+:where(:root) {
+  --glass-spring: 0.75;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-glass-motion] {
+    [data-move] {
+      --glass-on: 0;
+      transform-origin: 12px 12px;
+      transition: transform 0.28s cubic-bezier(0.3, calc(1 + var(--glass-spring) * 0.6), 0.5, 1);
+    }
+
+    /* A button of its own inside what is hovered waits for the pointer itself. */
+    :is(
+        button,
+        a[href],
+        summary,
+        [role="button"],
+        [role="menuitem"],
+        [role="menuitemcheckbox"],
+        [role="menuitemradio"],
+        [role="option"],
+        [role="tab"],
+        [role="treeitem"],
+        [data-slot="badge"],
+        [data-glass-group],
+        [data-glass-icon]
+      ):hover
+      [data-move]:not(
+        :is(
+            button,
+            a[href],
+            summary,
+            [role="button"],
+            [role="menuitem"],
+            [role="menuitemcheckbox"],
+            [role="menuitemradio"],
+            [role="option"],
+            [role="tab"],
+            [role="treeitem"],
+            [data-slot="badge"],
+            [data-glass-group]
+          ):hover
+          :is(
+            button,
+            a[href],
+            summary,
+            [role="button"],
+            [role="menuitem"],
+            [role="menuitemcheckbox"],
+            [role="menuitemradio"],
+            [role="option"],
+            [role="tab"],
+            [role="treeitem"]
+          ):not(:hover)
+          *
+      ) {
+      --glass-on: 1;
+      transition: none;
+      animation: var(--glass-play, none);
+
+      /* A shape that changes its own size, not just how it is placed. */
+      > rect {
+        transition: none;
+        animation: var(--glass-shape, none);
+      }
+    }
+
+    [data-glass-icon] [data-move="badge"] {
+      transform-origin: 17.6px 17.6px;
+      --glass-play: glass-badge 0.55s ease-in-out 0.12s;
+    }
+
+    [data-glass-icon] [data-move="strike"] {
+      --glass-play: glass-draw 0.32s ease-in-out 0.08s both;
+    }
+
+    .glass-dashboard__tile-a > rect {
+      y: calc(2px + var(--glass-on) * 0px);
+      height: calc(12px + var(--glass-on) * -5.2px);
+      transition:
+        y 0.3s ease-out,
+        height 0.3s ease-out;
+      --glass-shape: glass-tile-a 0.6s ease-in-out;
+    }
+
+    .glass-dashboard__tile-b > rect {
+      y: calc(15.4px + var(--glass-on) * -5.2px);
+      height: calc(6.6px + var(--glass-on) * 5.2px);
+      transition:
+        y 0.3s ease-out,
+        height 0.3s ease-out;
+      --glass-shape: glass-tile-b 0.6s ease-in-out;
+    }
+
+    .glass-dashboard__tile-c > rect {
+      y: calc(2px + var(--glass-on) * 0px);
+      height: calc(6.8px + var(--glass-on) * 5.2px);
+      transition:
+        y 0.3s ease-out,
+        height 0.3s ease-out;
+      --glass-shape: glass-tile-c 0.6s ease-in-out;
+    }
+
+    .glass-dashboard__tile-d > rect {
+      y: calc(10.2px + var(--glass-on) * 5.2px);
+      height: calc(11.8px + var(--glass-on) * -5.2px);
+      transition:
+        y 0.3s ease-out,
+        height 0.3s ease-out;
+      --glass-shape: glass-tile-d 0.6s ease-in-out;
+    }
+
+    .glass-dashboard__tile-d-shine {
+      transform: translateY(calc(var(--glass-on) * 5.2px));
+      --glass-play: glass-tile-d-shine 0.6s ease-in-out;
+    }
+
+    .glass-calendar__rings,
+    .glass-calendar-grid__rings,
+    .glass-calendar-clock__rings,
+    .glass-calendar-blank__rings,
+    .glass-calendar-check__rings,
+    .glass-calendar-dot__rings,
+    .glass-calendar-month__rings,
+    .glass-calendar-week__rings,
+    .glass-calendar-stats__rings,
+    .glass-calendar-plus__rings,
+    .glass-calendar-x__rings,
+    .glass-calendar-user__rings,
+    .glass-calendar-due__rings {
+      transform-origin: 12px 7.2px;
+      --glass-play: glass-rings 0.55s ease-in-out 0.05s;
+    }
+
+    .glass-calendar__page,
+    .glass-calendar-grid__page,
+    .glass-calendar-clock__page,
+    .glass-calendar-blank__page,
+    .glass-calendar-check__page,
+    .glass-calendar-dot__page,
+    .glass-calendar-month__page,
+    .glass-calendar-week__page,
+    .glass-calendar-stats__page,
+    .glass-calendar-plus__page,
+    .glass-calendar-x__page,
+    .glass-calendar-user__page,
+    .glass-calendar-due__page,
+    .glass-database__front,
+    .glass-lock__body,
+    .glass-lock__mark,
+    .glass-lock-open__body,
+    .glass-lock-open__mark,
+    .glass-user__body,
+    .glass-user-minus__body,
+    .glass-cake__front,
+    .glass-cake__mark,
+    .glass-soup__front,
+    .glass-pig__front {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-calendar__today {
+      transform-origin: 8.2px 18.2px;
+      transform: translateX(calc(var(--glass-on) * 7.6px));
+      --glass-play: glass-today 0.6s ease-in-out;
+    }
+
+    .glass-calendar-grid__day-1 {
+      transform-origin: 7.4px 13.2px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-calendar-grid__day-2 {
+      transform-origin: 12px 13.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.07s;
+    }
+
+    .glass-calendar-grid__day-3 {
+      transform-origin: 16.6px 13.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-calendar-grid__day-4 {
+      transform-origin: 7.4px 17.9px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.07s;
+    }
+
+    .glass-calendar-grid__day-5 {
+      transform-origin: 12px 17.9px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-calendar-grid__day-6 {
+      transform-origin: 16.6px 17.9px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.21s;
+    }
+
+    .glass-calendar-clock__face {
+      transform-origin: 12px 15.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.06s;
+    }
+
+    .glass-calendar-clock__hands {
+      transform-origin: 12px 15.2px;
+      --glass-play: glass-whirl 0.75s ease-in-out;
+    }
+
+    .glass-check-square__shadow {
+      transform-origin: 14px 17.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-check-square__box {
+      transform-origin: 10.4px 22.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-check-square__tick {
+      transform-origin: 10.4px 22.2px;
+      --glass-play: glass-draw 0.3s ease-in-out 0.05s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-clipboard-check__clip {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-clip 0.55s ease-in-out;
+    }
+
+    .glass-clipboard-check__board {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-jelly 0.5s ease-in-out 0.2s;
+    }
+
+    .glass-clipboard-check__tick {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-draw 0.3s ease-in-out 0.12s both, glass-jelly 0.5s ease-in-out 0.2s;
+    }
+
+    .glass-pin__head,
+    .glass-pin-outline__head,
+    .glass-pin-outline__front {
+      transform-origin: 12px 12px;
+      transform: translate(calc(var(--glass-on) * -1.3px), calc(var(--glass-on) * 1.3px));
+      --glass-play: glass-stab 0.6s ease-in-out;
+    }
+
+    .glass-pin__needle,
+    .glass-pin-outline__needle {
+      transform-origin: 5.6px 18.4px;
+      --glass-play: glass-twang 0.65s ease-in-out;
+    }
+
+    .glass-pin__spot {
+      transform-origin: 15.2px 14.6px;
+      --glass-play: glass-pin-thud 0.65s ease-in-out;
+    }
+
+    .glass-book__cover {
+      transform-origin: 2.6px 13.7px;
+      transform: skewY(calc(var(--glass-on) * -9deg)) scaleX(calc(1 + var(--glass-on) * -0.18));
+      --glass-play: glass-cover 0.55s ease-in-out;
+    }
+
+    .glass-book__pages {
+      transform: translate(calc(var(--glass-on) * 0.8px), calc(var(--glass-on) * -0.8px));
+      --glass-play: glass-pages 0.55s ease-in-out;
+    }
+
+    .glass-screen__board {
+      transform-origin: 11.3px 18.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-screen__stand {
+      transform-origin: 11px 22.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-screen__bubble {
+      transform-origin: 17.2px 6.6px;
+      --glass-play: glass-speak 0.6s ease-in-out;
+    }
+
+    .glass-screen__line-1 {
+      transform-origin: 11.3px 18.6px;
+      --glass-play: glass-draw 0.26s ease-in-out both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-screen__line-2 {
+      transform-origin: 11.3px 18.6px;
+      --glass-play: glass-draw 0.26s ease-in-out 0.09s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-chart__bar-1 {
+      transform-origin: 5.6px 19.8px;
+      --glass-play: glass-grow 0.55s ease-in-out;
+    }
+
+    .glass-chart__bar-2 {
+      transform-origin: 12px 19.8px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.09s;
+    }
+
+    .glass-chart__bar-3 {
+      transform-origin: 18.4px 19.8px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.18s;
+    }
+
+    .glass-cards__card-back {
+      transform-origin: 12px 21px;
+      transform: rotate(calc(var(--glass-on) * 14deg));
+      --glass-play: glass-card-back 0.55s ease-in-out;
+    }
+
+    .glass-cards__card-front {
+      transform-origin: 12px 21px;
+      transform: rotate(calc(var(--glass-on) * -11deg));
+      --glass-play: glass-card-front 0.55s ease-in-out;
+    }
+
+    .glass-note__page {
+      transform-origin: 10.3px 22.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-note__line-1 {
+      transform-origin: 10.3px 22.4px;
+      --glass-play: glass-draw 0.24s ease-in-out both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-note__line-2 {
+      transform-origin: 10.3px 22.4px;
+      --glass-play: glass-draw 0.24s ease-in-out 0.08s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-note__line-3 {
+      transform-origin: 10.3px 22.4px;
+      --glass-play: glass-draw 0.24s ease-in-out 0.16s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-file__sheet {
+      transform-origin: 14px 10px;
+      transform: translate(calc(var(--glass-on) * 1.8px), calc(var(--glass-on) * -1.8px));
+      --glass-play: glass-sheet 0.55s ease-in-out;
+    }
+
+    .glass-file__front,
+    .glass-file__fold,
+    .glass-file-text__front,
+    .glass-file-code__front,
+    .glass-file-download__front,
+    .glass-file-upload__front,
+    .glass-file-export__front,
+    .glass-file-plus__front,
+    .glass-file-search__front,
+    .glass-file-spreadsheet__front,
+    .glass-file-docx__front,
+    .glass-file-pdf__front,
+    .glass-file-zip__front {
+      transform-origin: 10.6px 22.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-bookmark__ribbon {
+      transform-origin: 10px 21px;
+      --glass-play: glass-drop 0.6s ease-in-out;
+    }
+
+    .glass-bookmark__behind {
+      transform-origin: 15.5px 16px;
+      --glass-play: glass-drop 0.6s ease-in-out 0.09s;
+    }
+
+    .glass-pot__pan {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-rattle 0.65s ease-in-out;
+    }
+
+    .glass-pot__steam-1 {
+      transform-origin: 9px 6.4px;
+      --glass-play: glass-steam 1.1s ease-out infinite;
+    }
+
+    .glass-pot__steam-2 {
+      transform-origin: 15px 6.4px;
+      --glass-play: glass-steam 1.1s ease-out 0.35s infinite;
+    }
+
+    .glass-graduation-cap__cap {
+      transform-origin: 12px 19px;
+      --glass-play: glass-toss 0.7s ease-in-out;
+    }
+
+    .glass-graduation-cap__tassel {
+      transform-origin: 20.8px 9px;
+      --glass-play: glass-tassel 0.85s ease-in-out;
+    }
+
+    .glass-stack__top {
+      transform-origin: 12px 7.2px;
+      transform: translateY(calc(var(--glass-on) * -2.4px));
+      --glass-play: glass-layer-top 0.55s ease-in-out;
+    }
+
+    .glass-stack__low {
+      transform-origin: 12px 16.4px;
+      transform: translateY(calc(var(--glass-on) * 1.6px));
+      --glass-play: glass-layer-low 0.55s ease-in-out;
+    }
+
+    .glass-stack__middle {
+      transform-origin: 12px 11.8px;
+      --glass-play: glass-jelly 0.55s ease-in-out;
+    }
+
+    .glass-folder__flap {
+      transform-origin: 12px 22px;
+      transform: skewX(calc(var(--glass-on) * -10deg)) scaleY(calc(1 + var(--glass-on) * -0.18));
+      --glass-play: glass-flap 0.55s ease-in-out;
+    }
+
+    .glass-folder__pocket,
+    .glass-folder-plus__pocket,
+    .glass-folder-search__pocket,
+    .glass-folder-share__pocket,
+    .glass-folder-open__pocket {
+      transform-origin: 11px 18.4px;
+      --glass-play: glass-pocket 0.55s ease-in-out;
+    }
+
+    .glass-trash__lid,
+    .glass-trash-x__back {
+      transform-origin: 4.4px 8.8px;
+      transform: translate(calc(var(--glass-on) * -0.6px), calc(var(--glass-on) * -2.2px))
+        rotate(calc(var(--glass-on) * -17deg));
+      --glass-play: glass-lid 0.6s ease-in-out;
+    }
+
+    .glass-trash__bin,
+    .glass-sheet-stack__front,
+    .glass-sheet-stack__mark,
+    .glass-papers__front,
+    .glass-papers__mark,
+    .glass-trash-x__front,
+    .glass-trash-x__mark,
+    .glass-plant__back {
+      transform-origin: 12px 22.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-warning__sign {
+      transform-origin: 12px 22.2px;
+      --glass-play: glass-rock 0.7s ease-in-out;
+    }
+
+    .glass-warning__bang {
+      transform-origin: 12px 22.2px;
+      --glass-play: glass-rock-bang 0.7s ease-in-out;
+    }
+
+    .glass-pencil__front,
+    .glass-pencil__mark {
+      transform-origin: 5.4px 19.2px;
+      --glass-play: glass-scribble 0.75s ease-in-out;
+    }
+
+    .glass-pencil__back {
+      transform-origin: 9.4px 21.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.15s;
+    }
+
+    .glass-gear__front {
+      transform-origin: 12px 12px;
+      transform: rotate(calc(var(--glass-on) * 90deg));
+      --glass-play: glass-cog 0.65s ease-in-out;
+    }
+
+    .glass-gear__back {
+      --glass-play: glass-swell 0.55s ease-in-out 0.05s;
+    }
+
+    .glass-search__back,
+    .glass-search__front {
+      transform-origin: 10px 10px;
+      --glass-play: glass-scan 0.85s ease-in-out;
+    }
+
+    .glass-arrow-left__front,
+    .glass-arrow-line-left__front,
+    .glass-arrow-bar-to-left__front,
+    .glass-arrow-autofit-width__left,
+    .glass-chevron-left__front {
+      --glass-play: glass-lunge-left 0.55s ease-in-out;
+    }
+
+    .glass-arrow-right__front,
+    .glass-arrow-line-right__front,
+    .glass-arrow-bar-to-right__front,
+    .glass-arrow-autofit-width__right,
+    .glass-arrows-diff__top,
+    .glass-caret-right__front,
+    .glass-play__front,
+    .glass-logout__front {
+      --glass-play: glass-lunge-right 0.55s ease-in-out;
+    }
+
+    .glass-columns__divider {
+      --glass-play: glass-slide 0.6s ease-in-out;
+    }
+
+    .glass-columns__front,
+    .glass-app-window__front {
+      transform-origin: 12px 20.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-file-import__mark {
+      transform-origin: 10.3px 14px;
+      --glass-play: glass-fall 0.6s ease-in-out;
+    }
+
+    .glass-file-import__front {
+      transform-origin: 10.3px 22.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.22s;
+    }
+
+    .glass-file-import__back {
+      transform-origin: 14.2px 18.6px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.28s;
+    }
+
+    .glass-cloud__back,
+    .glass-cloud-check__back,
+    .glass-cloud-up__back,
+    .glass-cloud-x__back,
+    .glass-cloud-off__back,
+    .glass-cloud-download__back {
+      transform-origin: 16.6px 8.4px;
+      --glass-play: glass-cloud-bob 0.9s ease-in-out 0.1s;
+    }
+
+    .glass-cloud__front,
+    .glass-cloud-check__front,
+    .glass-cloud-up__front,
+    .glass-cloud-x__front,
+    .glass-cloud-off__front,
+    .glass-floppy__front,
+    .glass-cloud-download__front,
+    .glass-sticky-note__front {
+      transform-origin: 12px 21.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-cloud-check__mark {
+      --glass-play: glass-draw 0.32s ease-in-out 0.12s both;
+    }
+
+    .glass-cloud-up__mark {
+      transform-origin: 12px 14.7px;
+      --glass-play: glass-rise 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-cloud-x__mark {
+      transform-origin: 12px 14.6px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-cloud-storm__front,
+    .glass-filter-off__front {
+      transform-origin: 12px 13px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-cloud-storm__back {
+      transform-origin: 16.6px 8.4px;
+      --glass-play: glass-cloud-bob 0.9s ease-in-out;
+    }
+
+    .glass-cloud-storm__mark {
+      transform-origin: 12px 14.5px;
+      --glass-play: glass-flash 0.6s ease-in-out;
+    }
+
+    .glass-arrow-line-up__front,
+    .glass-chevron-up__front,
+    .glass-selector__up,
+    .glass-math-fraction__top,
+    .glass-separator__up,
+    .glass-grip-horizontal__front {
+      --glass-play: glass-lunge-up 0.55s ease-in-out;
+    }
+
+    .glass-arrow-line-down__front,
+    .glass-chevron-down__front,
+    .glass-selector__down,
+    .glass-caret-down__front,
+    .glass-math-fraction__bottom,
+    .glass-separator__down,
+    .glass-grip-horizontal__back {
+      --glass-play: glass-lunge-down 0.55s ease-in-out;
+    }
+
+    .glass-arrow-up-right__front,
+    .glass-arrows-maximize__ne,
+    .glass-arrows-minimize__sw,
+    .glass-external-link__front,
+    .glass-copy-plus__back,
+    .glass-paper-plane__plane,
+    .glass-link__front,
+    .glass-link-plus__front,
+    .glass-unlink__front {
+      --glass-play: glass-lunge-ne 0.55s ease-in-out;
+    }
+
+    .glass-arrow-back-up__front {
+      transform-origin: 14px 14px;
+      --glass-play: glass-hook-back 0.6s ease-in-out;
+    }
+
+    .glass-arrow-forward-up__front {
+      transform-origin: 10px 14px;
+      --glass-play: glass-hook-forward 0.6s ease-in-out;
+    }
+
+    .glass-arrow-bar-to-left__back {
+      transform-origin: 4px 12px;
+      --glass-play: glass-bar 0.55s ease-in-out;
+    }
+
+    .glass-arrow-bar-to-right__back {
+      transform-origin: 20px 12px;
+      --glass-play: glass-bar 0.55s ease-in-out;
+    }
+
+    .glass-arrow-autofit-width__shaft {
+      transform-origin: 12px 17px;
+      --glass-play: glass-stretch-x 0.55s ease-in-out;
+    }
+
+    .glass-arrow-autofit-width__back {
+      transform-origin: 12px 6.4px;
+      --glass-play: glass-stretch-x 0.55s ease-in-out 0.1s;
+    }
+
+    .glass-arrows-diff__bottom {
+      --glass-play: glass-lunge-left 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-arrows-maximize__sw,
+    .glass-arrows-minimize__ne,
+    .glass-copy__front,
+    .glass-link__back,
+    .glass-link-plus__back,
+    .glass-unlink__back {
+      --glass-play: glass-lunge-sw 0.55s ease-in-out;
+    }
+
+    .glass-chevron-right__tip {
+      transform-origin: 12px 12px;
+      transform: translateX(calc(var(--glass-on) * 1.6px));
+      --glass-play: glass-dash-right 0.5s ease-in-out;
+    }
+
+    .glass-pause__left {
+      transform-origin: 7.3px 20.6px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-pause__right {
+      transform-origin: 16.7px 20.6px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.12s;
+    }
+
+    .glass-refresh__front,
+    .glass-progress__front,
+    .glass-sun__rays {
+      --glass-play: glass-whirl 0.75s ease-in-out;
+    }
+
+    .glass-repeat__front {
+      --glass-play: glass-turn-180 0.65s ease-in-out;
+    }
+
+    .glass-repeat-off__front {
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-restore__front {
+      transform-origin: 12.2px 12px;
+      --glass-play: glass-unwhirl 0.75s ease-in-out;
+    }
+
+    .glass-restore__back,
+    .glass-history__back {
+      transform-origin: 12.2px 12px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-history__arrow {
+      transform-origin: 12.2px 12px;
+      --glass-play: glass-rewind 0.7s ease-in-out;
+    }
+
+    .glass-history__hands {
+      transform-origin: 12.4px 12.4px;
+      --glass-play: glass-unwhirl 0.75s ease-in-out;
+    }
+
+    .glass-loader__front {
+      --glass-play: glass-round 0.8s linear infinite;
+    }
+
+    .glass-download__arrow {
+      transform-origin: 12px 16.4px;
+      --glass-play: glass-fall 0.6s ease-in-out;
+    }
+
+    .glass-download__tray {
+      transform-origin: 12px 20.6px;
+      --glass-play: glass-jelly 0.5s ease-in-out 0.25s;
+    }
+
+    .glass-upload__front {
+      transform-origin: 12px 15px;
+      --glass-play: glass-rise 0.6s ease-in-out;
+    }
+
+    .glass-upload__back {
+      transform-origin: 12px 20.6px;
+      --glass-play: glass-jelly 0.5s ease-in-out 0.1s;
+    }
+
+    .glass-logout__back {
+      transform-origin: 7.7px 12px;
+      --glass-play: glass-bar 0.55s ease-in-out;
+    }
+
+    .glass-external-link__back {
+      transform-origin: 10.3px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.12s;
+    }
+
+    .glass-calendar-blank__mark {
+      transform-origin: 12px 13.6px;
+      --glass-play: glass-boing 0.5s ease-in-out;
+    }
+
+    .glass-calendar-check__mark {
+      --glass-play: glass-draw 0.32s ease-in-out 0.08s both;
+    }
+
+    .glass-calendar-dot__mark {
+      transform-origin: 12px 15.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-calendar-month__month-1 {
+      transform-origin: 8.7px 13px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-calendar-month__month-2 {
+      transform-origin: 8.7px 18.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.07s;
+    }
+
+    .glass-calendar-month__month-3 {
+      transform-origin: 15.3px 13px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-calendar-month__month-4 {
+      transform-origin: 15.3px 18.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.21s;
+    }
+
+    .glass-calendar-week__week-1 {
+      transform-origin: 7.3px 20px;
+      --glass-play: glass-grow 0.55s ease-in-out;
+    }
+
+    .glass-calendar-week__week-2,
+    .glass-calendar-stats__bar-2 {
+      transform-origin: 12px 20px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-calendar-week__week-3 {
+      transform-origin: 16.7px 20px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.16s;
+    }
+
+    .glass-calendar-stats__bar-1 {
+      transform-origin: 7.5px 20px;
+      --glass-play: glass-grow 0.55s ease-in-out;
+    }
+
+    .glass-calendar-stats__bar-3 {
+      transform-origin: 16.5px 20px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.16s;
+    }
+
+    .glass-calendar-plus__mark,
+    .glass-calendar-x__mark {
+      transform-origin: 12px 15.2px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-calendar-user__mark {
+      transform-origin: 12px 20.4px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-calendar-due__mark {
+      transform-origin: 12px 20.6px;
+      --glass-play: glass-due 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-calendar-off__page,
+    .glass-calendar-off__rings {
+      transform-origin: 12px 15px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-clock__front,
+    .glass-clock-plus__front,
+    .glass-clock-edit__front,
+    .glass-circle-check__disc,
+    .glass-circle-alert__front,
+    .glass-circle-info__front,
+    .glass-circle-x__front,
+    .glass-palette__front,
+    .glass-user-circle__front,
+    .glass-smile__front,
+    .glass-world__front,
+    .glass-salad__front,
+    .glass-football__front {
+      transform-origin: 12px 22.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-clock__mark,
+    .glass-clock-plus__mark,
+    .glass-clock-edit__mark {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-whirl 0.75s ease-in-out;
+    }
+
+    .glass-hourglass__glass {
+      transform-origin: 12px 12px;
+      transform: rotate(calc(var(--glass-on) * 180deg));
+      --glass-play: glass-tip-over 0.7s ease-in-out;
+    }
+
+    .glass-alarm-clock__bells {
+      transform-origin: 12px 12.8px;
+      --glass-play: glass-buzz 0.55s ease-in-out;
+    }
+
+    .glass-alarm-clock__face,
+    .glass-alarm-clock__hands {
+      transform-origin: 12px 21.8px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-desktop__front,
+    .glass-desktop-alert__front {
+      transform-origin: 12px 17px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-desktop__back,
+    .glass-desktop-alert__back {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.1s;
+    }
+
+    .glass-laptop__front {
+      transform-origin: 12px 16.2px;
+      --glass-play: glass-lid-up 0.65s ease-in-out;
+    }
+
+    .glass-laptop__back {
+      transform-origin: 12px 20.4px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.15s;
+    }
+
+    .glass-laptop-off__front {
+      transform-origin: 12px 16.2px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-laptop-off__back {
+      transform-origin: 12px 20.4px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-mobile__front,
+    .glass-mobile__mark {
+      transform-origin: 12px 12px;
+      --glass-play: glass-buzz 0.55s ease-in-out;
+    }
+
+    .glass-tablet__front,
+    .glass-tablet__mark {
+      transform-origin: 12px 12px;
+      --glass-play: glass-tilt 0.75s ease-in-out;
+    }
+
+    .glass-devices__front,
+    .glass-devices__mark {
+      transform-origin: 17.5px 22.4px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-devices__back {
+      transform-origin: 9.9px 16.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-app-window__dot-1,
+    .glass-replace__back {
+      transform-origin: 6.2px 6.2px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-app-window__dot-2 {
+      transform-origin: 9.8px 6.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-app-window__bar {
+      transform-origin: 12px 9.5px;
+      --glass-play: glass-boing 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-terminal__window {
+      transform-origin: 12px 20.8px;
+      --glass-play: glass-boing 0.5s ease-in-out;
+    }
+
+    .glass-terminal__prompt {
+      transform-origin: 8px 12px;
+      --glass-play: glass-prompt 0.55s ease-in-out;
+    }
+
+    .glass-terminal__cursor {
+      --glass-play: glass-blink 0.8s steps(1) 0.1s 2;
+    }
+
+    .glass-server__front {
+      transform-origin: 12px 21.6px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-server__light-1 {
+      --glass-play: glass-blink 0.8s steps(1) 2;
+    }
+
+    .glass-server__light-2 {
+      --glass-play: glass-blink 0.8s steps(1) 0.2s 2;
+    }
+
+    .glass-database__mark {
+      transform-origin: 12px 13px;
+      --glass-play: glass-ripple 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-chip__back,
+    .glass-circle-dot__ring,
+    .glass-target__back {
+      --glass-play: glass-swell 0.55s ease-in-out;
+    }
+
+    .glass-chip__front {
+      transform-origin: 12px 19px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-chip__mark {
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-plug__front {
+      transform-origin: 12px 22.8px;
+      --glass-play: glass-plug-in 0.65s ease-in-out;
+    }
+
+    .glass-keyboard__key-1 {
+      transform-origin: 5.4px 9.4px;
+      --glass-play: glass-press 0.45s ease-in-out;
+    }
+
+    .glass-keyboard__key-2 {
+      transform-origin: 9.8px 9.4px;
+      --glass-play: glass-press 0.45s ease-in-out 0.07s;
+    }
+
+    .glass-keyboard__key-3 {
+      transform-origin: 14.2px 9.4px;
+      --glass-play: glass-press 0.45s ease-in-out 0.14s;
+    }
+
+    .glass-keyboard__key-4 {
+      transform-origin: 18.6px 9.4px;
+      --glass-play: glass-press 0.45s ease-in-out 0.21s;
+    }
+
+    .glass-keyboard__space {
+      transform-origin: 12px 15.2px;
+      --glass-play: glass-press 0.45s ease-in-out 0.3s;
+    }
+
+    .glass-keyboard__front {
+      transform-origin: 12px 19.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-floppy__label {
+      transform-origin: 11px 8.4px;
+      --glass-play: glass-insert 0.6s ease-in-out;
+    }
+
+    .glass-floppy__disk {
+      transform-origin: 12px 15px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.18s;
+    }
+
+    .glass-camera__front,
+    .glass-square-check__front,
+    .glass-line-chart__front {
+      transform-origin: 12px 21.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-camera__back {
+      transform-origin: 12px 9.4px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-camera__lens {
+      transform-origin: 12px 13.6px;
+      --glass-play: glass-wink 0.6s ease-in-out 0.15s;
+    }
+
+    .glass-photo__front {
+      transform-origin: 12px 21.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-photo__sun {
+      transform-origin: 8.2px 8.6px;
+      --glass-play: glass-fall 0.6s ease-in-out;
+    }
+
+    .glass-photo__hills {
+      transform-origin: 12px 18.4px;
+      --glass-play: glass-grow 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-movie__back {
+      transform-origin: 3px 10px;
+      --glass-play: glass-clap 0.65s ease-in-out;
+    }
+
+    .glass-movie__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.28s;
+    }
+
+    .glass-movie__mark {
+      transform-origin: 12.8px 15.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.3s;
+    }
+
+    .glass-music__front {
+      transform-origin: 12px 20px;
+      --glass-play: glass-groove 0.8s ease-in-out;
+    }
+
+    .glass-cloud-download__mark {
+      transform-origin: 12px 14.2px;
+      --glass-play: glass-fall 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-file-text__sheet,
+    .glass-file-code__sheet,
+    .glass-file-download__sheet,
+    .glass-file-upload__sheet,
+    .glass-file-export__sheet,
+    .glass-file-plus__sheet,
+    .glass-file-search__sheet,
+    .glass-file-spreadsheet__sheet,
+    .glass-file-docx__sheet,
+    .glass-file-pdf__sheet,
+    .glass-file-zip__sheet {
+      transform-origin: 14px 10px;
+      --glass-play: glass-flick 0.55s ease-in-out;
+    }
+
+    .glass-file-text__mark,
+    .glass-list-details__back {
+      --glass-play: glass-draw 0.55s ease-in-out 0.1s both;
+    }
+
+    .glass-file-code__mark {
+      transform-origin: 10.6px 15.4px;
+      --glass-play: glass-spread 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-file-download__mark {
+      transform-origin: 10.6px 15px;
+      --glass-play: glass-fall 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-file-upload__mark {
+      transform-origin: 10.6px 15px;
+      --glass-play: glass-rise 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-file-export__mark,
+    .glass-folder-share__mark {
+      --glass-play: glass-lunge-right 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-file-plus__mark {
+      transform-origin: 10.6px 15.4px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-file-search__mark {
+      transform-origin: 10px 15px;
+      --glass-play: glass-peer 0.8s ease-in-out;
+    }
+
+    .glass-file-spreadsheet__cell-1 {
+      transform-origin: 7.9px 12.8px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-file-spreadsheet__cell-3 {
+      transform-origin: 13.3px 12.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.07s;
+    }
+
+    .glass-file-spreadsheet__cell-2 {
+      transform-origin: 7.9px 18px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-file-spreadsheet__cell-4 {
+      transform-origin: 13.3px 18px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.21s;
+    }
+
+    .glass-file-docx__mark,
+    .glass-file-pdf__mark {
+      --glass-play: glass-draw 0.5s ease-in-out 0.1s both;
+    }
+
+    .glass-file-zip__tooth-1 {
+      transform-origin: 9.3px 7.9px;
+      --glass-play: glass-zip 0.5s ease-in-out;
+    }
+
+    .glass-file-zip__tooth-2 {
+      transform-origin: 11.9px 10.3px;
+      --glass-play: glass-zip 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-file-zip__tooth-3 {
+      transform-origin: 9.3px 12.7px;
+      --glass-play: glass-zip 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-file-zip__tooth-4 {
+      transform-origin: 10.6px 17.5px;
+      --glass-play: glass-zip 0.5s ease-in-out 0.24s;
+    }
+
+    .glass-file-off__front {
+      transform-origin: 10.6px 22.4px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-folder-plus__flap,
+    .glass-folder-search__flap,
+    .glass-folder-share__flap,
+    .glass-home__front,
+    .glass-fried-egg__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-folder-plus__mark {
+      transform-origin: 12px 15.3px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-folder-search__mark {
+      transform-origin: 11.5px 15px;
+      --glass-play: glass-peer 0.8s ease-in-out;
+    }
+
+    .glass-folder-open__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-gape 0.6s ease-in-out;
+    }
+
+    .glass-sticky-note__back {
+      transform-origin: 14.8px 14.8px;
+      --glass-play: glass-peel 0.65s ease-in-out;
+    }
+
+    .glass-notebook__rings {
+      --glass-play: glass-jiggle 0.55s ease-in-out;
+    }
+
+    .glass-notebook__front {
+      transform-origin: 13px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.06s;
+    }
+
+    .glass-notebook__mark {
+      --glass-play: glass-draw 0.4s ease-in-out 0.12s both;
+    }
+
+    .glass-markdown__front {
+      transform-origin: 12px 19.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-markdown__mark,
+    .glass-binary-tree__branches {
+      --glass-play: glass-draw 0.55s ease-in-out 0.05s both;
+    }
+
+    .glass-clipboard__back,
+    .glass-clipboard-list__back {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-clipboard__front,
+    .glass-clipboard-list__front {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.12s;
+    }
+
+    .glass-clipboard__mark {
+      transform-origin: 12px 11px;
+      --glass-play: glass-boing 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-clipboard-list__dot-1 {
+      transform-origin: 7.8px 12px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.1s;
+    }
+
+    .glass-clipboard-list__dot-2 {
+      transform-origin: 7.8px 17.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.22s;
+    }
+
+    .glass-clipboard-list__lines {
+      --glass-play: glass-draw 0.45s ease-in-out 0.16s both;
+    }
+
+    .glass-copy__back {
+      --glass-play: glass-lunge-ne 0.55s ease-in-out 0.05s;
+    }
+
+    .glass-copy-plus__front {
+      transform-origin: 8.8px 15.2px;
+      --glass-play: glass-swell 0.55s ease-in-out;
+    }
+
+    .glass-copy-plus__mark {
+      transform-origin: 8.8px 15.2px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-sheet-stack__sheet-1 {
+      transform-origin: 12px 8px;
+      --glass-play: glass-fan-high 0.6s ease-in-out 0.07s;
+    }
+
+    .glass-sheet-stack__sheet-2 {
+      transform-origin: 12px 12px;
+      --glass-play: glass-fan-mid 0.6s ease-in-out;
+    }
+
+    .glass-papers__sheet-left {
+      transform-origin: 12px 18px;
+      --glass-play: glass-swing-left 0.6s ease-in-out;
+    }
+
+    .glass-papers__sheet-right {
+      transform-origin: 12px 18px;
+      --glass-play: glass-swing-right 0.6s ease-in-out;
+    }
+
+    .glass-archive__back {
+      transform-origin: 4px 10px;
+      --glass-play: glass-lid-off 0.65s ease-in-out;
+    }
+
+    .glass-archive__front,
+    .glass-archive__mark {
+      transform-origin: 12px 21.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.12s;
+    }
+
+    .glass-box__front,
+    .glass-box__mark,
+    .glass-trophy__front,
+    .glass-backpack__bag {
+      transform-origin: 12px 22.4px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-inbox__back {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-fall 0.6s ease-in-out;
+    }
+
+    .glass-inbox__front {
+      transform-origin: 12px 21.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.2s;
+    }
+
+    .glass-mail__front,
+    .glass-mail-alert__front {
+      transform-origin: 12px 19.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-mail__mark,
+    .glass-mail-alert__mark {
+      transform-origin: 12px 9px;
+      --glass-play: glass-envelope 0.65s ease-in-out 0.08s;
+    }
+
+    .glass-bookmark-plus__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-drop 0.6s ease-in-out;
+    }
+
+    .glass-bookmark-plus__mark {
+      transform-origin: 12px 10px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-writing__front,
+    .glass-writing__mark {
+      transform-origin: 10px 21.2px;
+      --glass-play: glass-scribble 0.75s ease-in-out;
+    }
+
+    .glass-writing__back {
+      transform-origin: 8.8px 20.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.2s;
+    }
+
+    .glass-feather__quill {
+      transform-origin: 12px 12px;
+      --glass-play: glass-drift 1.1s ease-in-out;
+    }
+
+    .glass-square-check__mark {
+      transform-origin: 12px 21.6px;
+      --glass-play: glass-draw 0.3s ease-in-out 0.05s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-pencil-plus__front,
+    .glass-pencil-plus__mark {
+      transform-origin: 2.8px 18.4px;
+      --glass-play: glass-scribble 0.75s ease-in-out;
+    }
+
+    .glass-file-time__sheet {
+      transform-origin: 10.2px 22.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-file-time__under {
+      transform-origin: 14px 18.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-bold__front {
+      transform-origin: 12px 19px;
+      --glass-play: glass-stretch-x 0.55s ease-in-out;
+    }
+
+    .glass-italic__front {
+      transform-origin: 8px 19.2px;
+      --glass-play: glass-lean 0.65s ease-in-out;
+    }
+
+    .glass-strikethrough__front {
+      --glass-play: glass-draw 0.35s ease-in-out 0.15s both;
+    }
+
+    .glass-strikethrough__back,
+    .glass-table-row__front {
+      --glass-play: glass-wiggle 0.65s ease-in-out;
+    }
+
+    .glass-heading__front {
+      transform-origin: 12px 19.2px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-heading-1__letter,
+    .glass-heading-2__letter,
+    .glass-heading-3__letter,
+    .glass-heading-4__letter,
+    .glass-heading-5__letter,
+    .glass-heading-6__letter {
+      transform-origin: 6.8px 18px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-heading-1__digit,
+    .glass-heading-2__digit,
+    .glass-heading-3__digit,
+    .glass-heading-4__digit,
+    .glass-heading-5__digit,
+    .glass-heading-6__digit {
+      transform-origin: 18px 18px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-letter-case__front {
+      transform-origin: 8px 18.6px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-letter-case__back {
+      transform-origin: 18px 18.6px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.12s;
+    }
+
+    .glass-text-size__front {
+      transform-origin: 8.5px 19px;
+      --glass-play: glass-louder 0.6s ease-in-out;
+    }
+
+    .glass-text-size__back {
+      transform-origin: 17.6px 19px;
+      --glass-play: glass-gather 0.55s ease-in-out 0.05s;
+    }
+
+    .glass-spellcheck__front,
+    .glass-confetti__ribbon,
+    .glass-hierarchy__back {
+      --glass-play: glass-draw 0.32s ease-in-out 0.1s both;
+    }
+
+    .glass-spellcheck__back {
+      transform-origin: 8.4px 14px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-list__bullet-1 {
+      transform-origin: 4.4px 6px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-list__bullet-2 {
+      transform-origin: 4.4px 12px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-list__bullet-3 {
+      transform-origin: 4.4px 18px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-list__back {
+      --glass-play: glass-draw 0.5s ease-in-out 0.08s both;
+    }
+
+    .glass-list-checks__front,
+    .glass-list-numbers__front {
+      --glass-play: glass-draw 0.5s ease-in-out both;
+    }
+
+    .glass-list-checks__back,
+    .glass-list-numbers__back {
+      --glass-play: glass-draw 0.5s ease-in-out 0.12s both;
+    }
+
+    .glass-list-details__box-1 {
+      transform-origin: 6.4px 6.8px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-list-details__box-2 {
+      transform-origin: 6.4px 17.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-code__front,
+    .glass-transform__front,
+    .glass-maximize__front {
+      --glass-play: glass-widen 0.55s ease-in-out;
+    }
+
+    .glass-code__back {
+      --glass-play: glass-tumble 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-number__front {
+      transform-origin: 12px 20px;
+      --glass-play: glass-lean 0.65s ease-in-out;
+    }
+
+    .glass-sum__front {
+      transform-origin: 12px 19.2px;
+      --glass-play: glass-stretch-y 0.55s ease-in-out;
+    }
+
+    .glass-function__front {
+      transform-origin: 9px 12px;
+      --glass-play: glass-tumble 0.55s ease-in-out;
+    }
+
+    .glass-function__back {
+      transform-origin: 17.8px 17.1px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-math-symbols__front {
+      transform-origin: 6.6px 12px;
+      --glass-play: glass-boing 0.5s ease-in-out;
+    }
+
+    .glass-math-symbols__back {
+      --glass-play: glass-draw 0.45s ease-in-out 0.1s both;
+    }
+
+    .glass-math-fraction__front,
+    .glass-separator__line {
+      transform-origin: 12px 12px;
+      --glass-play: glass-stretch-x 0.55s ease-in-out;
+    }
+
+    .glass-regex__front {
+      transform-origin: 16.4px 8.6px;
+      --glass-play: glass-turn-180 0.65s ease-in-out;
+    }
+
+    .glass-regex__back {
+      transform-origin: 6.8px 21.4px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-replace__arrow {
+      --glass-play: glass-lunge-down 0.55s ease-in-out 0.1s;
+    }
+
+    .glass-replace__target {
+      transform-origin: 17px 17px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.22s;
+    }
+
+    .glass-transform__back {
+      --glass-play: glass-turn-90 0.65s ease-in-out;
+    }
+
+    .glass-select-all__back,
+    .glass-maximize__back {
+      --glass-play: glass-gather 0.55s ease-in-out;
+    }
+
+    .glass-select-all__front {
+      --glass-play: glass-pop 0.5s ease-in-out 0.12s;
+    }
+
+    .glass-zoom-in__back,
+    .glass-zoom-in__front,
+    .glass-zoom-in__mark {
+      transform-origin: 10px 10px;
+      --glass-play: glass-zoom-in 0.65s ease-in-out;
+    }
+
+    .glass-zoom-out__back,
+    .glass-zoom-out__front,
+    .glass-zoom-out__mark {
+      transform-origin: 10px 10px;
+      --glass-play: glass-zoom-out 0.65s ease-in-out;
+    }
+
+    .glass-rectangle__front,
+    .glass-minus__front {
+      --glass-play: glass-stretch-x 0.55s ease-in-out;
+    }
+
+    .glass-rectangle-tall__front {
+      --glass-play: glass-stretch-y 0.55s ease-in-out;
+    }
+
+    .glass-sidebar-left__column,
+    .glass-sidebar-left-collapse__column,
+    .glass-sidebar-left-expand__column {
+      transform-origin: 2px 12px;
+      --glass-play: glass-squeeze 0.5s ease-in-out;
+    }
+
+    .glass-sidebar-right__column,
+    .glass-sidebar-right-collapse__column,
+    .glass-sidebar-right-expand__column {
+      transform-origin: 22px 12px;
+      --glass-play: glass-squeeze 0.5s ease-in-out;
+    }
+
+    .glass-sidebar-left-collapse__arrow {
+      transform-origin: 16px 12px;
+      transform: translateX(calc(var(--glass-on) * -1.4px));
+      --glass-play: glass-dash-left 0.5s ease-in-out;
+    }
+
+    .glass-sidebar-left-expand__arrow {
+      transform-origin: 16.2px 12px;
+      transform: translateX(calc(var(--glass-on) * 1.6px));
+      --glass-play: glass-dash-right 0.5s ease-in-out;
+    }
+
+    .glass-sidebar-right-collapse__arrow {
+      transform-origin: 8px 12px;
+      transform: translateX(calc(var(--glass-on) * 1.6px));
+      --glass-play: glass-dash-right 0.5s ease-in-out;
+    }
+
+    .glass-sidebar-right-expand__arrow {
+      transform-origin: 7.8px 12px;
+      transform: translateX(calc(var(--glass-on) * -1.4px));
+      --glass-play: glass-dash-left 0.5s ease-in-out;
+    }
+
+    .glass-table__front {
+      transform-origin: 12px 8.8px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-table__back {
+      transform-origin: 12px 21.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-table-off__front,
+    .glass-table-off__back,
+    .glass-ban__front,
+    .glass-circle-off__front,
+    .glass-wifi-off__signal,
+    .glass-wifi-off__arc-1,
+    .glass-wifi-off__arc-2 {
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-table-row__back {
+      transform-origin: 12px 12px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-grid__tile-1,
+    .glass-grid-plus__tile-1 {
+      transform-origin: 6.7px 6.7px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-grid__tile-2,
+    .glass-grid-plus__tile-2 {
+      transform-origin: 17.3px 6.7px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-grid__tile-3 {
+      transform-origin: 17.3px 17.3px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-grid__tile-4 {
+      transform-origin: 6.7px 17.3px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.24s;
+    }
+
+    .glass-grid-plus__plus {
+      transform-origin: 17.3px 17.3px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-grid-plus__tile-4 {
+      transform-origin: 6.7px 17.3px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-rows__front {
+      transform-origin: 12px 11.2px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-rows__back {
+      --glass-play: glass-lunge-down 0.55s ease-in-out 0.12s;
+    }
+
+    .glass-kanban__column-1 {
+      transform-origin: 4.9px 2.6px;
+      --glass-play: glass-drop-column 0.6s ease-in-out;
+    }
+
+    .glass-kanban__column-2 {
+      transform-origin: 12px 2.6px;
+      --glass-play: glass-drop-column 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-kanban__column-3 {
+      transform-origin: 19.1px 2.6px;
+      --glass-play: glass-drop-column 0.6s ease-in-out 0.16s;
+    }
+
+    .glass-column-insert-left__front {
+      transform-origin: 6px 12px;
+      --glass-play: glass-arrive-left 0.55s ease-in-out;
+    }
+
+    .glass-column-insert-left__back,
+    .glass-column-insert-right__back,
+    .glass-row-insert-top__back,
+    .glass-row-insert-bottom__back {
+      --glass-play: glass-jelly 0.6s ease-in-out 0.18s;
+    }
+
+    .glass-column-insert-right__front {
+      transform-origin: 18px 12px;
+      --glass-play: glass-arrive-right 0.55s ease-in-out;
+    }
+
+    .glass-column-remove__front {
+      transform-origin: 17.6px 12px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-column-remove__back {
+      transform-origin: 6.6px 21.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-row-insert-top__front {
+      transform-origin: 12px 6px;
+      --glass-play: glass-arrive-up 0.55s ease-in-out;
+    }
+
+    .glass-row-insert-bottom__front {
+      transform-origin: 12px 18px;
+      --glass-play: glass-arrive-down 0.55s ease-in-out;
+    }
+
+    .glass-row-remove__front {
+      transform-origin: 12px 17.6px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-row-remove__back {
+      transform-origin: 12px 10.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-pencil-ruler__pencil {
+      transform-origin: 4px 20px;
+      --glass-play: glass-scribble 0.75s ease-in-out;
+    }
+
+    .glass-pencil-ruler__ruler,
+    .glass-eye-off__front {
+      transform-origin: 12px 12px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-circle-check__tick {
+      transform-origin: 12px 22.2px;
+      --glass-play: glass-draw 0.3s ease-in-out 0.05s both, glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-circle-alert__mark,
+    .glass-octagon-alert__mark {
+      transform-origin: 12px 18.6px;
+      --glass-play: glass-alarm 0.65s ease-in-out;
+    }
+
+    .glass-circle-info__mark {
+      transform-origin: 12px 17.2px;
+      --glass-play: glass-nod 0.55s ease-in-out;
+    }
+
+    .glass-circle-x__mark,
+    .glass-football__mark {
+      transform-origin: 12px 12px;
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-octagon-alert__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-eye__front,
+    .glass-eye__over {
+      transform-origin: 12px 12px;
+      --glass-play: glass-wink 0.6s ease-in-out;
+    }
+
+    .glass-filter__front {
+      transform-origin: 12px 13px;
+      --glass-play: glass-funnel 0.65s ease-in-out;
+    }
+
+    .glass-tag__front,
+    .glass-tag-off__front {
+      transform-origin: 7.8px 7.8px;
+      --glass-play: glass-dangle 0.8s ease-in-out;
+    }
+
+    .glass-category__shape-1 {
+      transform-origin: 6.8px 6.8px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-category__shape-2 {
+      transform-origin: 17.7px 6.5px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.08s;
+    }
+
+    .glass-category__shape-4 {
+      transform-origin: 18px 17.2px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-category__shape-3 {
+      transform-origin: 6.8px 18px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.24s;
+    }
+
+    .glass-star__front,
+    .glass-star-outline__front {
+      transform-origin: 12px 12.6px;
+      --glass-play: glass-turn-72 0.65s ease-in-out;
+    }
+
+    .glass-star-off__front {
+      transform-origin: 12px 12.6px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-pin-off__front {
+      transform-origin: 12px 17px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-heart__front {
+      transform-origin: 12px 13px;
+      --glass-play: glass-beat 0.75s ease-in-out;
+    }
+
+    .glass-flag__front {
+      transform-origin: 4.4px 12px;
+      --glass-play: glass-flag 0.75s ease-in-out;
+    }
+
+    .glass-bell__front {
+      transform-origin: 12px 2.4px;
+      --glass-play: glass-ring 0.85s ease-in-out;
+    }
+
+    .glass-bell__back {
+      --glass-play: glass-clapper 0.85s ease-in-out;
+    }
+
+    .glass-bolt__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-zap 0.55s ease-in-out;
+    }
+
+    .glass-bulb__front {
+      transform-origin: 12px 16.4px;
+      --glass-play: glass-swell 0.55s ease-in-out;
+    }
+
+    .glass-bulb__back,
+    .glass-seedling__back {
+      transform-origin: 12px 22.6px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-lock__shackle {
+      transform-origin: 12px 11px;
+      --glass-play: glass-shackle 0.6s ease-in-out;
+    }
+
+    .glass-lock-open__shackle {
+      transform-origin: 7.4px 11.4px;
+      --glass-play: glass-unshackle 0.7s ease-in-out;
+    }
+
+    .glass-key__front {
+      transform-origin: 7.6px 12px;
+      --glass-play: glass-key 0.75s ease-in-out;
+    }
+
+    .glass-shield-check__front,
+    .glass-shield-lock__front {
+      transform-origin: 12px 22.5px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-shield-check__mark {
+      --glass-play: glass-draw 0.32s ease-in-out 0.18s both;
+    }
+
+    .glass-shield-lock__mark {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.15s;
+    }
+
+    .glass-palette__dab-1 {
+      transform-origin: 7.4px 15.6px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-palette__dab-2 {
+      transform-origin: 7px 10px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.09s;
+    }
+
+    .glass-palette__dab-3 {
+      transform-origin: 11.6px 6.6px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.18s;
+    }
+
+    .glass-palette__dab-4 {
+      transform-origin: 16.8px 8.6px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.27s;
+    }
+
+    .glass-swatch__back {
+      transform-origin: 7px 18px;
+      --glass-play: glass-swatch 0.65s ease-in-out;
+    }
+
+    .glass-swatch__front,
+    .glass-swatch__mark {
+      transform-origin: 7.2px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-sparkles__big {
+      transform-origin: 9.4px 13.2px;
+      --glass-play: glass-twinkle 0.65s ease-in-out;
+    }
+
+    .glass-sparkles__small {
+      transform-origin: 18px 5.6px;
+      --glass-play: glass-twinkle 0.65s ease-in-out 0.18s;
+    }
+
+    .glass-confetti__cone {
+      transform-origin: 2.4px 21.6px;
+      --glass-play: glass-recoil 0.6s ease-in-out;
+    }
+
+    .glass-confetti__bit-1 {
+      transform-origin: 19px 15.4px;
+      --glass-play: glass-burst-a 0.7s ease-in-out 0.1s;
+    }
+
+    .glass-confetti__bit-2 {
+      transform-origin: 9.8px 3.4px;
+      --glass-play: glass-burst-b 0.7s ease-in-out 0.14s;
+    }
+
+    .glass-confetti__bit-3 {
+      transform-origin: 20.2px 3.8px;
+      --glass-play: glass-burst-c 0.7s ease-in-out 0.18s;
+    }
+
+    .glass-trophy__back {
+      transform-origin: 12px 7.6px;
+      --glass-play: glass-handles 0.6s ease-in-out;
+    }
+
+    .glass-eraser__front,
+    .glass-eraser__mark {
+      transform-origin: 12px 18px;
+      --glass-play: glass-rub 0.75s ease-in-out;
+    }
+
+    .glass-eraser__back {
+      transform-origin: 22.4px 21px;
+      --glass-play: glass-trail 0.65s ease-in-out;
+    }
+
+    .glass-highlighter__front {
+      transform-origin: 12px 18px;
+      --glass-play: glass-sweep 0.65s ease-in-out;
+    }
+
+    .glass-highlighter__back {
+      transform-origin: 2px 21px;
+      --glass-play: glass-trail 0.65s ease-in-out;
+    }
+
+    .glass-megaphone__horn {
+      transform-origin: 4px 11px;
+      --glass-play: glass-recoil 0.6s ease-in-out;
+    }
+
+    .glass-megaphone__sound {
+      transform-origin: 21.8px 10.5px;
+      --glass-play: glass-blare 0.65s ease-in-out 0.1s;
+    }
+
+    .glass-megaphone__back {
+      transform-origin: 8px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-messages__back {
+      transform-origin: 15.4px 8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-messages__front {
+      transform-origin: 4px 21px;
+      --glass-play: glass-swell 0.55s ease-in-out;
+    }
+
+    .glass-user__head,
+    .glass-user-minus__head {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.06s;
+    }
+
+    .glass-user-circle__mark {
+      transform-origin: 12px 18px;
+      --glass-play: glass-nod 0.55s ease-in-out;
+    }
+
+    .glass-users__person {
+      transform-origin: 8.8px 22.2px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-users__friend {
+      transform-origin: 18px 20.4px;
+      transform: translateX(calc(var(--glass-on) * 1.6px));
+      --glass-play: glass-peek 0.6s ease-in-out 0.06s;
+    }
+
+    .glass-smile__eyes {
+      transform-origin: 12px 9.4px;
+      --glass-play: glass-wink 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-smile__mouth {
+      transform-origin: 12px 16px;
+      --glass-play: glass-boing 0.5s ease-in-out 0.15s;
+    }
+
+    .glass-robot__front {
+      transform-origin: 12px 21.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-robot__antenna {
+      transform-origin: 12px 6.8px;
+      --glass-play: glass-dangle 0.8s ease-in-out;
+    }
+
+    .glass-robot__ears {
+      transform-origin: 12px 14.1px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.1s;
+    }
+
+    .glass-robot__eyes {
+      transform-origin: 12px 12.2px;
+      --glass-play: glass-wink 0.6s ease-in-out 0.18s;
+    }
+
+    .glass-robot__mouth {
+      transform-origin: 12px 17.4px;
+      --glass-play: glass-boing 0.5s ease-in-out 0.2s;
+    }
+
+    .glass-puzzle__front {
+      transform-origin: 12px 14px;
+      --glass-play: glass-click 0.6s ease-in-out;
+    }
+
+    .glass-presentation__front {
+      transform-origin: 12px 16.6px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-presentation__mark,
+    .glass-line-chart__mark {
+      --glass-play: glass-draw 0.4s ease-in-out 0.08s both;
+    }
+
+    .glass-presentation__back {
+      transform-origin: 12px 15px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-check__tick {
+      transform-origin: 12px 14px;
+      --glass-play: glass-draw 0.32s ease-in-out both, glass-boing 0.3s ease-in-out 0.28s;
+    }
+
+    .glass-plus__cross,
+    .glass-close__cross {
+      transform-origin: 12px 12px;
+      transform: rotate(calc(var(--glass-on) * 90deg));
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-dots__dot-1 {
+      transform-origin: 4.4px 12px;
+      --glass-play: glass-wave-up 0.55s ease-in-out;
+    }
+
+    .glass-dots__dot-2 {
+      transform-origin: 12px 12px;
+      --glass-play: glass-wave-up 0.55s ease-in-out 0.09s;
+    }
+
+    .glass-dots__dot-3 {
+      transform-origin: 19.6px 12px;
+      --glass-play: glass-wave-up 0.55s ease-in-out 0.18s;
+    }
+
+    .glass-dots-vertical__dot-1 {
+      transform-origin: 12px 4.4px;
+      --glass-play: glass-wave-side 0.55s ease-in-out;
+    }
+
+    .glass-dots-vertical__dot-2 {
+      transform-origin: 12px 12px;
+      --glass-play: glass-wave-side 0.55s ease-in-out 0.09s;
+    }
+
+    .glass-dots-vertical__dot-3 {
+      transform-origin: 12px 19.6px;
+      --glass-play: glass-wave-side 0.55s ease-in-out 0.18s;
+    }
+
+    .glass-grip-vertical__left {
+      transform-origin: 8px 12px;
+      transform: translateX(calc(var(--glass-on) * -1.4px));
+      --glass-play: glass-grip-left 0.45s ease-in-out;
+    }
+
+    .glass-grip-vertical__right {
+      transform-origin: 16px 12px;
+      transform: translateX(calc(var(--glass-on) * 1.4px));
+      --glass-play: glass-grip-right 0.45s ease-in-out;
+    }
+
+    .glass-dot__front {
+      --glass-play: glass-boing 0.5s ease-in-out;
+    }
+
+    .glass-circle-dot__core {
+      --glass-play: glass-pop 0.5s ease-in-out 0.1s;
+    }
+
+    .glass-circle-dashed__front {
+      --glass-play: glass-round 2.4s linear infinite;
+    }
+
+    .glass-target__ring {
+      --glass-play: glass-swell 0.55s ease-in-out 0.07s;
+    }
+
+    .glass-target__core {
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-target-arrow__front {
+      transform-origin: 11px 13px;
+      --glass-play: glass-shoot 0.65s ease-in-out;
+    }
+
+    .glass-target-arrow__back {
+      transform-origin: 11px 21.2px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.3s;
+    }
+
+    .glass-progress__back,
+    .glass-scale__stand {
+      transform-origin: 12px 20.4px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-unlink__spark {
+      --glass-play: glass-twinkle 0.65s ease-in-out 0.16s;
+    }
+
+    .glass-at__front {
+      transform-origin: 12px 22.8px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-at__mark {
+      --glass-play: glass-draw 0.6s ease-in-out 0.05s both;
+    }
+
+    .glass-command__front {
+      --glass-play: glass-spin 0.55s ease-in-out;
+    }
+
+    .glass-share__back {
+      --glass-play: glass-draw 0.32s ease-in-out 0.06s both;
+    }
+
+    .glass-share__node-1 {
+      transform-origin: 5.2px 12px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-share__node-2 {
+      transform-origin: 18.6px 4.6px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-share__node-3 {
+      transform-origin: 18.6px 19.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.28s;
+    }
+
+    .glass-git-compare__back {
+      --glass-play: glass-draw 0.55s ease-in-out 0.06s both;
+    }
+
+    .glass-git-compare__from {
+      transform-origin: 5.6px 5.4px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-git-compare__to {
+      transform-origin: 18.4px 18.6px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.3s;
+    }
+
+    .glass-hierarchy__node-1 {
+      transform-origin: 12px 5.2px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-hierarchy__node-2 {
+      transform-origin: 5.8px 18.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.26s;
+    }
+
+    .glass-hierarchy__node-3 {
+      transform-origin: 18.2px 18.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.34s;
+    }
+
+    .glass-binary-tree__node-1 {
+      transform-origin: 12px 4.6px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-binary-tree__node-2 {
+      transform-origin: 6.8px 12.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.12s;
+    }
+
+    .glass-binary-tree__node-3 {
+      transform-origin: 17.4px 12.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.16s;
+    }
+
+    .glass-binary-tree__node-4 {
+      transform-origin: 3.8px 19.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.26s;
+    }
+
+    .glass-binary-tree__node-5 {
+      transform-origin: 10.2px 19.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.3s;
+    }
+
+    .glass-schema__back {
+      --glass-play: glass-draw 0.5s ease-in-out 0.06s both;
+    }
+
+    .glass-schema__node-1 {
+      transform-origin: 6.7px 5.7px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-schema__node-2 {
+      transform-origin: 6.7px 18.3px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-schema__node-3 {
+      transform-origin: 17.9px 18.3px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.28s;
+    }
+
+    .glass-topology__front {
+      transform-origin: 12px 13px;
+      --glass-play: glass-boing 0.5s ease-in-out;
+    }
+
+    .glass-topology__back {
+      transform-origin: 12px 13px;
+      --glass-play: glass-swell 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-timeline__line {
+      --glass-play: glass-draw 0.5s ease-in-out 0.05s both;
+    }
+
+    .glass-timeline__point-1 {
+      transform-origin: 3.8px 20.4px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-timeline__point-2 {
+      transform-origin: 9.2px 13.2px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-timeline__point-3 {
+      transform-origin: 14.8px 17.6px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.2s;
+    }
+
+    .glass-timeline__point-4 {
+      transform-origin: 20.2px 9.4px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.3s;
+    }
+
+    .glass-subtask__parent {
+      transform-origin: 7.7px 9px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-subtask__back {
+      --glass-play: glass-draw 0.32s ease-in-out 0.05s both;
+    }
+
+    .glass-subtask__child {
+      transform-origin: 16.3px 17.3px;
+      --glass-play: glass-arrive-left 0.55s ease-in-out 0.16s;
+    }
+
+    .glass-route__start {
+      transform-origin: 5.2px 18.4px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-route__back {
+      --glass-play: glass-draw 0.55s ease-in-out 0.08s both;
+    }
+
+    .glass-route__end {
+      transform-origin: 18.8px 5.6px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.5s;
+    }
+
+    .glass-sliders__knob-a {
+      transform-origin: 15.2px 6.8px;
+      transform: translateX(calc(var(--glass-on) * -6.4px));
+      --glass-play: glass-knob-a 0.55s ease-in-out;
+    }
+
+    .glass-sliders__knob-b {
+      transform-origin: 8.8px 17.2px;
+      transform: translateX(calc(var(--glass-on) * 6.4px));
+      --glass-play: glass-knob-b 0.55s ease-in-out;
+    }
+
+    .glass-fingerprint__front {
+      --glass-play: glass-draw 0.6s ease-in-out both;
+    }
+
+    .glass-fingerprint__back {
+      --glass-play: glass-draw 0.55s ease-in-out 0.12s both;
+    }
+
+    .glass-wifi__signal {
+      transform-origin: 12px 18.8px;
+      --glass-play: glass-pop 0.5s ease-in-out;
+    }
+
+    .glass-wifi__arc-1 {
+      transform-origin: 12px 18.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.12s;
+    }
+
+    .glass-wifi__arc-2 {
+      transform-origin: 12px 18.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.24s;
+    }
+
+    .glass-menu__line-1 {
+      --glass-play: glass-slide-line 0.5s ease-in-out;
+    }
+
+    .glass-menu__line-2 {
+      --glass-play: glass-slide-line 0.5s ease-in-out 0.07s;
+    }
+
+    .glass-menu__line-3 {
+      --glass-play: glass-slide-line 0.5s ease-in-out 0.14s;
+    }
+
+    .glass-scale__beam,
+    .glass-scale__back {
+      transform-origin: 12px 6.2px;
+      --glass-play: glass-tip 0.85s ease-in-out;
+    }
+
+    .glass-snowflake__front {
+      --glass-play: glass-turn-60 0.65s ease-in-out;
+    }
+
+    .glass-bike__front,
+    .glass-bike__back {
+      transform-origin: 5.6px 21px;
+      --glass-play: glass-ride 0.8s ease-in-out;
+    }
+
+    .glass-scissors__front {
+      transform-origin: 12.3px 12.2px;
+      --glass-play: glass-snip-one 0.7s ease-in-out;
+    }
+
+    .glass-scissors__back {
+      transform-origin: 12.3px 11.8px;
+      --glass-play: glass-snip-two 0.7s ease-in-out;
+    }
+
+    .glass-wand__tip,
+    .glass-wand__back {
+      transform-origin: 4px 20px;
+      --glass-play: glass-swish 0.7s ease-in-out;
+    }
+
+    .glass-wand__spark-1 {
+      transform-origin: 7px 5.2px;
+      --glass-play: glass-twinkle 0.65s ease-in-out 0.14s;
+    }
+
+    .glass-wand__spark-2 {
+      transform-origin: 19.4px 3.8px;
+      --glass-play: glass-twinkle 0.65s ease-in-out 0.24s;
+    }
+
+    .glass-wand__spark-3 {
+      transform-origin: 19.4px 16.2px;
+      --glass-play: glass-twinkle 0.65s ease-in-out 0.34s;
+    }
+
+    .glass-paperclip__front {
+      transform-origin: 14.8px 18px;
+      --glass-play: glass-clip-on 0.65s ease-in-out;
+    }
+
+    .glass-paperclip__back {
+      transform-origin: 9.3px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.2s;
+    }
+
+    .glass-quote__quote-1 {
+      transform-origin: 7px 18.8px;
+      --glass-play: glass-hop 0.6s ease-in-out;
+    }
+
+    .glass-quote__quote-2 {
+      transform-origin: 17.2px 18.8px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.12s;
+    }
+
+    .glass-world__mark {
+      transform-origin: 12px 12px;
+      --glass-play: glass-globe 0.8s ease-in-out;
+    }
+
+    .glass-map-pin__front {
+      transform-origin: 12px 23px;
+      --glass-play: glass-pin-drop 0.7s ease-in-out;
+    }
+
+    .glass-home__mark {
+      transform-origin: 9.2px 18px;
+      --glass-play: glass-door 0.75s ease-in-out;
+    }
+
+    .glass-briefcase__front,
+    .glass-briefcase__mark {
+      transform-origin: 12px 3.4px;
+      --glass-play: glass-carry 0.75s ease-in-out;
+    }
+
+    .glass-plane__front {
+      transform-origin: 12px 12px;
+      --glass-play: glass-take-off 0.8s ease-in-out;
+    }
+
+    .glass-rocket__front,
+    .glass-rocket__fins {
+      transform-origin: 12px 18px;
+      --glass-play: glass-lift-off 0.8s ease-in-out;
+    }
+
+    .glass-rocket__flame {
+      transform-origin: 12px 17px;
+      --glass-play: glass-thrust 0.6s ease-in-out infinite;
+    }
+
+    .glass-sun__disc {
+      --glass-play: glass-swell 0.55s ease-in-out 0.08s;
+    }
+
+    .glass-moon__front {
+      transform-origin: 12px 12px;
+      --glass-play: glass-sway 0.85s ease-in-out;
+    }
+
+    .glass-flame__front {
+      transform-origin: 12px 22.6px;
+      --glass-play: glass-flicker 0.6s ease-in-out infinite;
+    }
+
+    .glass-flame__mark {
+      transform-origin: 12px 20.2px;
+      --glass-play: glass-flicker 0.6s ease-in-out 0.2s infinite;
+    }
+
+    .glass-leaf__front,
+    .glass-leaf__mark {
+      transform-origin: 3.2px 21px;
+      --glass-play: glass-sway 0.85s ease-in-out;
+    }
+
+    .glass-plant__leaf-left {
+      transform-origin: 11px 12.2px;
+      --glass-play: glass-unfurl 0.6s ease-in-out;
+    }
+
+    .glass-plant__leaf-right {
+      transform-origin: 13px 12.2px;
+      --glass-play: glass-unfurl 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-seedling__front {
+      transform-origin: 12px 20px;
+      --glass-play: glass-unfurl 0.6s ease-in-out;
+    }
+
+    .glass-flower__front {
+      transform-origin: 12px 9.6px;
+      --glass-play: glass-turn-72 0.65s ease-in-out;
+    }
+
+    .glass-flower__back,
+    .glass-apple__front {
+      transform-origin: 12px 22px;
+      --glass-play: glass-sway 0.85s ease-in-out;
+    }
+
+    .glass-apple__back {
+      transform-origin: 12px 6.4px;
+      --glass-play: glass-buzz 0.55s ease-in-out;
+    }
+
+    .glass-cake__flame {
+      transform-origin: 12px 5.4px;
+      --glass-play: glass-candle 0.6s ease-in-out infinite;
+    }
+
+    .glass-bread__front,
+    .glass-bread__mark {
+      transform-origin: 12px 21px;
+      --glass-play: glass-puff 0.65s ease-in-out;
+    }
+
+    .glass-beer__front,
+    .glass-beer__mark {
+      transform-origin: 10px 22.4px;
+      --glass-play: glass-pour 0.75s ease-in-out;
+    }
+
+    .glass-beer__back {
+      transform-origin: 10.4px 8px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.1s;
+    }
+
+    .glass-coffee__front {
+      transform-origin: 10px 22px;
+      --glass-play: glass-jelly 0.6s ease-in-out;
+    }
+
+    .glass-coffee__back {
+      transform-origin: 10px 5.8px;
+      --glass-play: glass-steam 1.1s ease-out infinite;
+    }
+
+    .glass-soup__back {
+      transform-origin: 11.5px 6.6px;
+      --glass-play: glass-steam 1.1s ease-out infinite;
+    }
+
+    .glass-salad__back {
+      transform-origin: 12px 13px;
+      --glass-play: glass-hop 0.6s ease-in-out 0.08s;
+    }
+
+    .glass-fried-egg__over {
+      transform-origin: 12px 12.4px;
+      --glass-play: glass-yolk 0.65s ease-in-out;
+    }
+
+    .glass-fish__tail {
+      transform-origin: 8px 12px;
+      --glass-play: glass-wag 0.65s ease-in-out;
+    }
+
+    .glass-fish__body,
+    .glass-fish__mark {
+      transform-origin: 14px 12px;
+      --glass-play: glass-swim 0.65s ease-in-out;
+    }
+
+    .glass-pig__back {
+      transform-origin: 12px 8px;
+      --glass-play: glass-ears 0.6s ease-in-out;
+    }
+
+    .glass-pig__snout,
+    .glass-pig__over {
+      transform-origin: 12px 15.9px;
+      --glass-play: glass-boing 0.5s ease-in-out 0.12s;
+    }
+
+    .glass-pig__eyes {
+      transform-origin: 12px 9.8px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.2s;
+    }
+
+    .glass-pepper__front {
+      transform-origin: 8px 18px;
+      --glass-play: glass-sway 0.85s ease-in-out;
+    }
+
+    .glass-pepper__back {
+      transform-origin: 13.6px 7.6px;
+      --glass-play: glass-buzz 0.55s ease-in-out;
+    }
+
+    .glass-chef-hat__front,
+    .glass-chef-hat__mark {
+      transform-origin: 12px 22px;
+      --glass-play: glass-puff 0.65s ease-in-out;
+    }
+
+    .glass-paw__pad {
+      transform-origin: 12px 22px;
+      --glass-play: glass-thud 0.55s ease-in-out;
+    }
+
+    .glass-paw__toe-1 {
+      transform-origin: 4.2px 10.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.12s;
+    }
+
+    .glass-paw__toe-2 {
+      transform-origin: 8.8px 5px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.2s;
+    }
+
+    .glass-paw__toe-3 {
+      transform-origin: 15.2px 5px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.28s;
+    }
+
+    .glass-paw__toe-4 {
+      transform-origin: 19.8px 10.4px;
+      --glass-play: glass-pop 0.5s ease-in-out 0.36s;
+    }
+
+    .glass-drumstick__front,
+    .glass-drumstick__back {
+      transform-origin: 3.8px 20.2px;
+      --glass-play: glass-shake 0.6s ease-in-out;
+    }
+
+    .glass-steak__front {
+      transform-origin: 12px 10.4px;
+      --glass-play: glass-flip 0.75s ease-in-out;
+    }
+
+    .glass-steak__back {
+      transform-origin: 12px 21.4px;
+      --glass-play: glass-thud 0.55s ease-in-out 0.4s;
+    }
+
+    .glass-backpack__loop {
+      transform-origin: 12px 6px;
+      --glass-play: glass-jelly 0.6s ease-in-out 0.1s;
+    }
+  }
+}
+
+@keyframes glass-lunge-up {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  25% {
+    transform: translateY(calc(var(--glass-spring) * 2px))
+      scaleY(calc(1 + var(--glass-spring) * -0.2));
+  }
+  58% {
+    transform: translateY(calc(var(--glass-spring) * -3.2px))
+      scaleY(calc(1 + var(--glass-spring) * 0.24));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px)) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-lunge-down {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  25% {
+    transform: translateY(calc(var(--glass-spring) * -2px))
+      scaleY(calc(1 + var(--glass-spring) * -0.2));
+  }
+  58% {
+    transform: translateY(calc(var(--glass-spring) * 3.2px))
+      scaleY(calc(1 + var(--glass-spring) * 0.24));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * -0.8px)) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-lunge-left {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * 2px))
+      scaleX(calc(1 + var(--glass-spring) * -0.2));
+  }
+  58% {
+    transform: translateX(calc(var(--glass-spring) * -3.2px))
+      scaleX(calc(1 + var(--glass-spring) * 0.24));
+  }
+  80% {
+    transform: translateX(calc(var(--glass-spring) * 0.8px)) scaleX(1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes glass-lunge-right {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -2px))
+      scaleX(calc(1 + var(--glass-spring) * -0.2));
+  }
+  58% {
+    transform: translateX(calc(var(--glass-spring) * 3.2px))
+      scaleX(calc(1 + var(--glass-spring) * 0.24));
+  }
+  80% {
+    transform: translateX(calc(var(--glass-spring) * -0.8px)) scaleX(1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes glass-lunge-ne {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(calc(var(--glass-spring) * -1.5px), calc(var(--glass-spring) * 1.5px));
+  }
+  58% {
+    transform: translate(calc(var(--glass-spring) * 2.4px), calc(var(--glass-spring) * -2.4px));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * -0.6px), calc(var(--glass-spring) * 0.6px));
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes glass-hook-back {
+  0% {
+    transform: translateX(0) rotate(0) scale(1, 1);
+  }
+  24% {
+    transform: translateX(calc(var(--glass-spring) * 1.4px))
+      rotate(calc(var(--glass-spring) * 16deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * -2.4px))
+      rotate(calc(var(--glass-spring) * -14deg))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * 0.12));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * 0.5px))
+      rotate(calc(var(--glass-spring) * 4deg)) scale(1, 1);
+  }
+  100% {
+    transform: translateX(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-hook-forward {
+  0% {
+    transform: translateX(0) rotate(0) scale(1, 1);
+  }
+  24% {
+    transform: translateX(calc(var(--glass-spring) * -1.4px))
+      rotate(calc(var(--glass-spring) * -16deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * 2.4px))
+      rotate(calc(var(--glass-spring) * 14deg))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * 0.12));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * -0.5px))
+      rotate(calc(var(--glass-spring) * -4deg)) scale(1, 1);
+  }
+  100% {
+    transform: translateX(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-bar {
+  0%,
+  35% {
+    transform: scale(1, 1);
+  }
+  55% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.35), calc(1 + var(--glass-spring) * -0.12));
+  }
+  75% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.15), calc(1 + var(--glass-spring) * 0.06));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-stretch-x {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(
+      max(0.1, 1 + var(--glass-spring) * -0.3),
+      calc(1 + var(--glass-spring) * 0.12)
+    );
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.22), calc(1 + var(--glass-spring) * -0.14));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-lunge-sw {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(calc(var(--glass-spring) * 1.5px), calc(var(--glass-spring) * -1.5px));
+  }
+  58% {
+    transform: translate(calc(var(--glass-spring) * -2.4px), calc(var(--glass-spring) * 2.4px));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * 0.6px), calc(var(--glass-spring) * -0.6px));
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes glass-dash-right {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -2.2px))
+      scale(calc(1 + var(--glass-spring) * -0.26), calc(1 + var(--glass-spring) * 0.16));
+  }
+  60% {
+    transform: translateX(calc(1.6px + var(--glass-spring) * 2px))
+      scale(calc(1 + var(--glass-spring) * 0.38), calc(1 + var(--glass-spring) * -0.22));
+  }
+  82% {
+    transform: translateX(calc(1.6px + var(--glass-spring) * -0.8px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.05));
+  }
+  100% {
+    transform: translateX(1.6px) scale(1, 1);
+  }
+}
+
+@keyframes glass-thud {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * 1.2px))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * -0.2));
+  }
+  62% {
+    transform: translateY(calc(var(--glass-spring) * -0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.08));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-whirl {
+  0% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(calc(var(--glass-spring) * -45deg));
+  }
+  70% {
+    transform: rotate(calc(360deg + var(--glass-spring) * 35deg));
+  }
+  86% {
+    transform: rotate(calc(360deg + var(--glass-spring) * -12deg));
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glass-turn-180 {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -45deg))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  62% {
+    transform: rotate(calc(180deg + var(--glass-spring) * 39.6deg))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: rotate(calc(180deg + var(--glass-spring) * -10.8deg))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(180deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-jelly {
+  0% {
+    transform: scale(1, 1);
+  }
+  22% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * -0.16));
+  }
+  48% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.13));
+  }
+  70% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.05), calc(1 + var(--glass-spring) * -0.04));
+  }
+  86% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.02), calc(1 + var(--glass-spring) * 0.02));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-unwhirl {
+  0% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(calc(var(--glass-spring) * 45deg));
+  }
+  70% {
+    transform: rotate(calc(-360deg + var(--glass-spring) * -35deg));
+  }
+  86% {
+    transform: rotate(calc(-360deg + var(--glass-spring) * 12deg));
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes glass-rewind {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * 28deg)) scale(1, 1);
+  }
+  66% {
+    transform: rotate(calc(var(--glass-spring) * -42deg))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * 0.08));
+  }
+  84% {
+    transform: rotate(calc(var(--glass-spring) * 10deg)) scale(1, 1);
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-round {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glass-fall {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * -3.4px))
+      scale(calc(1 + var(--glass-spring) * -0.16), calc(1 + var(--glass-spring) * 0.18));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * 3.2px))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * -0.26));
+  }
+  78% {
+    transform: translateY(calc(var(--glass-spring) * -1.2px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * 0.05));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-rise {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * 2.4px))
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.22));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * -4px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.2));
+  }
+  78% {
+    transform: translateY(calc(var(--glass-spring) * 1.2px))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-tile-a {
+  0% {
+    y: 2px;
+    height: 12px;
+  }
+  20% {
+    y: 2px;
+    height: calc(12px + var(--glass-spring) * 1.8px);
+  }
+  58% {
+    y: 2px;
+    height: calc(6.8px + var(--glass-spring) * -1.2px);
+  }
+  80% {
+    y: 2px;
+    height: calc(6.8px + var(--glass-spring) * 0.8px);
+  }
+  100% {
+    y: 2px;
+    height: 6.8px;
+  }
+}
+
+@keyframes glass-tile-b {
+  0% {
+    y: 15.4px;
+    height: 6.6px;
+  }
+  20% {
+    y: calc(15.4px + var(--glass-spring) * 1.4px);
+    height: calc(6.6px + var(--glass-spring) * -1.4px);
+  }
+  58% {
+    y: calc(10.2px + var(--glass-spring) * -1.4px);
+    height: calc(11.8px + var(--glass-spring) * 1.4px);
+  }
+  80% {
+    y: calc(10.2px + var(--glass-spring) * 0.8px);
+    height: calc(11.8px + var(--glass-spring) * -0.8px);
+  }
+  100% {
+    y: 10.2px;
+    height: 11.8px;
+  }
+}
+
+@keyframes glass-tile-c {
+  0% {
+    y: 2px;
+    height: 6.8px;
+  }
+  20% {
+    y: 2px;
+    height: calc(6.8px + var(--glass-spring) * -1.6px);
+  }
+  58% {
+    y: 2px;
+    height: calc(12px + var(--glass-spring) * 1.4px);
+  }
+  80% {
+    y: 2px;
+    height: calc(12px + var(--glass-spring) * -0.8px);
+  }
+  100% {
+    y: 2px;
+    height: 12px;
+  }
+}
+
+@keyframes glass-tile-d {
+  0% {
+    y: 10.2px;
+    height: 11.8px;
+  }
+  20% {
+    y: calc(10.2px + var(--glass-spring) * -1.6px);
+    height: calc(11.8px + var(--glass-spring) * 1.6px);
+  }
+  58% {
+    y: calc(15.399999999999999px + var(--glass-spring) * 1.2px);
+    height: calc(6.6000000000000005px + var(--glass-spring) * -1.2px);
+  }
+  80% {
+    y: calc(15.399999999999999px + var(--glass-spring) * -0.6px);
+    height: calc(6.6000000000000005px + var(--glass-spring) * 0.6px);
+  }
+  100% {
+    y: calc(15.399999999999999px);
+    height: calc(6.6000000000000005px);
+  }
+}
+
+@keyframes glass-tile-d-shine {
+  0% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * -1.6px));
+  }
+  58% {
+    transform: translateY(calc(5.2px + var(--glass-spring) * 1.2px));
+  }
+  80% {
+    transform: translateY(calc(5.2px + var(--glass-spring) * -0.6px));
+  }
+  100% {
+    transform: translateY(5.2px);
+  }
+}
+
+@keyframes glass-rings {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.9px))
+      scaleY(calc(1 + var(--glass-spring) * -0.12));
+  }
+  50% {
+    transform: translateY(calc(var(--glass-spring) * -1.3px))
+      scaleY(calc(1 + var(--glass-spring) * 0.08));
+  }
+  76% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px))
+      scaleY(calc(1 + var(--glass-spring) * -0.05));
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-today {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  15% {
+    transform: translate(calc(var(--glass-spring) * -0.6px), calc(var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * 0.35), max(0.1, 1 + var(--glass-spring) * -0.32));
+  }
+  45% {
+    transform: translate(
+        calc(7.6px + var(--glass-spring) * -3.8px),
+        calc(var(--glass-spring) * -4.4px)
+      )
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.24));
+  }
+  70% {
+    transform: translate(7.6px, calc(var(--glass-spring) * 0.5px))
+      scale(calc(1 + var(--glass-spring) * 0.5), max(0.1, 1 + var(--glass-spring) * -0.4));
+  }
+  85% {
+    transform: translate(7.6px, calc(var(--glass-spring) * -1px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.12));
+  }
+  100% {
+    transform: translate(7.6px, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-pop {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(
+      max(0.1, 1 + var(--glass-spring) * -0.75),
+      max(0.1, 1 + var(--glass-spring) * -0.75)
+    );
+  }
+  60% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.42), calc(1 + var(--glass-spring) * 0.42));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-draw {
+  from {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.05;
+  }
+  to {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes glass-clip {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * -2.8px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.12));
+  }
+  45% {
+    transform: translateY(calc(var(--glass-spring) * 2.6px))
+      scale(calc(1 + var(--glass-spring) * 0.22), calc(1 + var(--glass-spring) * -0.26));
+  }
+  70% {
+    transform: translateY(calc(var(--glass-spring) * -1px))
+      scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.06));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-stab {
+  0% {
+    transform: translate(0, 0) rotate(45deg) scale(1, 1) rotate(-45deg);
+  }
+  32% {
+    transform: translate(calc(var(--glass-spring) * 2.4px), calc(var(--glass-spring) * -2.4px))
+      rotate(45deg)
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.14))
+      rotate(-45deg);
+  }
+  55% {
+    transform: translate(
+        calc(-1.3px + var(--glass-spring) * -1.1px),
+        calc(1.3px + var(--glass-spring) * 1.1px)
+      )
+      rotate(45deg)
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * -0.28))
+      rotate(-45deg);
+  }
+  78% {
+    transform: translate(
+        calc(-1.3px + var(--glass-spring) * 0.7px),
+        calc(1.3px + var(--glass-spring) * -0.7px)
+      )
+      rotate(45deg)
+      scale(calc(1 + var(--glass-spring) * -0.07), calc(1 + var(--glass-spring) * 0.1))
+      rotate(-45deg);
+  }
+  100% {
+    transform: translate(-1.3px, 1.3px) rotate(45deg) scale(1, 1) rotate(-45deg);
+  }
+}
+
+@keyframes glass-twang {
+  0%,
+  50% {
+    transform: rotate(0);
+  }
+  62% {
+    transform: rotate(calc(var(--glass-spring) * 8deg));
+  }
+  74% {
+    transform: rotate(calc(var(--glass-spring) * -6deg));
+  }
+  86% {
+    transform: rotate(calc(var(--glass-spring) * 3deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-pin-thud {
+  0%,
+  48% {
+    transform: scale(1, 1);
+  }
+  66% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.3), calc(1 + var(--glass-spring) * 0.3));
+  }
+  84% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-cover {
+  0% {
+    transform: skewY(0) scaleX(1);
+  }
+  20% {
+    transform: skewY(calc(var(--glass-spring) * 2deg)) scaleX(calc(1 + var(--glass-spring) * 0.1));
+  }
+  55% {
+    transform: skewY(calc(-9deg + var(--glass-spring) * -5deg))
+      scaleX(calc(0.82 + var(--glass-spring) * -0.14));
+  }
+  78% {
+    transform: skewY(calc(-9deg + var(--glass-spring) * 3deg))
+      scaleX(calc(0.82 + var(--glass-spring) * 0.08));
+  }
+  100% {
+    transform: skewY(-9deg) scaleX(0.82);
+  }
+}
+
+@keyframes glass-pages {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -0.6px), calc(var(--glass-spring) * 0.5px));
+  }
+  55% {
+    transform: translate(
+      calc(0.8px + var(--glass-spring) * 1px),
+      calc(-0.8px + var(--glass-spring) * -0.8px)
+    );
+  }
+  100% {
+    transform: translate(0.8px, -0.8px);
+  }
+}
+
+@keyframes glass-speak {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  22% {
+    transform: translate(calc(var(--glass-spring) * -0.8px), calc(var(--glass-spring) * 0.8px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.45), max(0.1, 1 + var(--glass-spring) * -0.45));
+  }
+  56% {
+    transform: translate(calc(var(--glass-spring) * 1.8px), calc(var(--glass-spring) * -1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.38), calc(1 + var(--glass-spring) * 0.38));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * -0.3px), calc(var(--glass-spring) * 0.3px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-grow {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(
+      calc(1 + var(--glass-spring) * 0.32),
+      max(0.1, 1 + var(--glass-spring) * -0.72)
+    );
+  }
+  60% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.2), calc(1 + var(--glass-spring) * 0.24));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-card-back {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * -5deg))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  55% {
+    transform: rotate(calc(14deg + var(--glass-spring) * 7deg))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * 0.06));
+  }
+  78% {
+    transform: rotate(calc(14deg + var(--glass-spring) * -4deg))
+      scale(calc(1 + var(--glass-spring) * -0.02), calc(1 + var(--glass-spring) * -0.02));
+  }
+  100% {
+    transform: rotate(14deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-card-front {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 4deg))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  55% {
+    transform: rotate(calc(-11deg + var(--glass-spring) * -6deg))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * 0.06));
+  }
+  78% {
+    transform: rotate(calc(-11deg + var(--glass-spring) * 3deg))
+      scale(calc(1 + var(--glass-spring) * -0.02), calc(1 + var(--glass-spring) * -0.02));
+  }
+  100% {
+    transform: rotate(-11deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-sheet {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -1px), calc(var(--glass-spring) * 1px))
+      rotate(calc(var(--glass-spring) * -3deg));
+  }
+  55% {
+    transform: translate(
+        calc(1.8px + var(--glass-spring) * 1.6px),
+        calc(-1.8px + var(--glass-spring) * -1.8px)
+      )
+      rotate(calc(var(--glass-spring) * 10deg));
+  }
+  78% {
+    transform: translate(
+        calc(1.8px + var(--glass-spring) * -0.6px),
+        calc(-1.8px + var(--glass-spring) * 0.6px)
+      )
+      rotate(calc(var(--glass-spring) * -3deg));
+  }
+  100% {
+    transform: translate(1.8px, -1.8px) rotate(0);
+  }
+}
+
+@keyframes glass-drop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(calc(var(--glass-spring) * 1px))
+      scale(calc(1 + var(--glass-spring) * 0.15), calc(1 + var(--glass-spring) * -0.16));
+  }
+  45% {
+    transform: translateY(calc(var(--glass-spring) * -4px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.2));
+  }
+  70% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * -0.14));
+  }
+  86% {
+    transform: translateY(calc(var(--glass-spring) * -0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.03), calc(1 + var(--glass-spring) * 0.04));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-rattle {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  15% {
+    transform: rotate(calc(var(--glass-spring) * -8deg))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.12));
+  }
+  35% {
+    transform: rotate(calc(var(--glass-spring) * 7deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.08));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * -5deg))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.03));
+  }
+  75% {
+    transform: rotate(calc(var(--glass-spring) * 2.5deg)) scale(1, 1);
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(2px)
+      scale(calc(1 + var(--glass-spring) * -0.2), calc(1 + var(--glass-spring) * -0.45));
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3.6px)
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * 0.3));
+  }
+}
+
+@keyframes glass-toss {
+  0% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(calc(var(--glass-spring) * 1.6px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.16));
+  }
+  46% {
+    transform: translateY(calc(var(--glass-spring) * -5.4px))
+      rotate(calc(var(--glass-spring) * -14deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.1));
+  }
+  72% {
+    transform: translateY(calc(var(--glass-spring) * 1px)) rotate(calc(var(--glass-spring) * 4deg))
+      scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * -0.15));
+  }
+  88% {
+    transform: translateY(calc(var(--glass-spring) * -0.8px))
+      rotate(calc(var(--glass-spring) * -1deg))
+      scale(calc(1 + var(--glass-spring) * -0.02), calc(1 + var(--glass-spring) * 0.02));
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-tassel {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  18% {
+    transform: translateY(calc(var(--glass-spring) * 1.6px))
+      rotate(calc(var(--glass-spring) * -8deg));
+  }
+  46% {
+    transform: translateY(calc(var(--glass-spring) * -6px))
+      rotate(calc(var(--glass-spring) * 30deg));
+  }
+  66% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px))
+      rotate(calc(var(--glass-spring) * -22deg));
+  }
+  82% {
+    transform: translateY(calc(var(--glass-spring) * -0.5px))
+      rotate(calc(var(--glass-spring) * 12deg));
+  }
+  92% {
+    transform: translateY(0) rotate(calc(var(--glass-spring) * -5deg));
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes glass-layer-top {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.18));
+  }
+  55% {
+    transform: translateY(calc(-2.4px + var(--glass-spring) * -2px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.12));
+  }
+  80% {
+    transform: translateY(calc(-2.4px + var(--glass-spring) * 0.8px))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateY(-2.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-layer-low {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * -1px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.18));
+  }
+  55% {
+    transform: translateY(calc(1.6px + var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.12));
+  }
+  80% {
+    transform: translateY(calc(1.6px + var(--glass-spring) * -0.7px))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateY(1.6px) scale(1, 1);
+  }
+}
+
+@keyframes glass-flap {
+  0% {
+    transform: skewX(0) scaleY(1);
+  }
+  20% {
+    transform: skewX(calc(var(--glass-spring) * 4deg)) scaleY(calc(1 + var(--glass-spring) * 0.1));
+  }
+  55% {
+    transform: skewX(calc(-10deg + var(--glass-spring) * -6deg))
+      scaleY(calc(0.82 + var(--glass-spring) * -0.1));
+  }
+  78% {
+    transform: skewX(calc(-10deg + var(--glass-spring) * 4deg))
+      scaleY(calc(0.82 + var(--glass-spring) * 0.08));
+  }
+  100% {
+    transform: skewX(-10deg) scaleY(0.82);
+  }
+}
+
+@keyframes glass-pocket {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  25% {
+    transform: translateY(calc(var(--glass-spring) * 0.5px))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * -0.08));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * -2px))
+      scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.08));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * 0.3px))
+      scale(calc(1 + var(--glass-spring) * 0.01), calc(1 + var(--glass-spring) * -0.01));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-lid {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: translate(0, calc(var(--glass-spring) * 1.4px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * -0.2));
+  }
+  52% {
+    transform: translate(
+        calc(-0.6px + var(--glass-spring) * -0.6px),
+        calc(-2.2px + var(--glass-spring) * -3.2px)
+      )
+      rotate(calc(-17deg + var(--glass-spring) * -15deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.12));
+  }
+  76% {
+    transform: translate(
+        calc(-0.6px + var(--glass-spring) * 0.2px),
+        calc(-2.2px + var(--glass-spring) * 1.2px)
+      )
+      rotate(calc(-17deg + var(--glass-spring) * 9deg))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translate(-0.6px, -2.2px) rotate(-17deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-rock {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(calc(var(--glass-spring) * -12deg));
+  }
+  35% {
+    transform: rotate(calc(var(--glass-spring) * 10deg));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * -7deg));
+  }
+  75% {
+    transform: rotate(calc(var(--glass-spring) * 3.5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-rock-bang {
+  0% {
+    transform: rotate(0) translateY(0);
+  }
+  15% {
+    transform: rotate(calc(var(--glass-spring) * -12deg)) translateY(0);
+  }
+  35% {
+    transform: rotate(calc(var(--glass-spring) * 10deg))
+      translateY(calc(var(--glass-spring) * -2.6px));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * -7deg))
+      translateY(calc(var(--glass-spring) * 0.52px));
+  }
+  75% {
+    transform: rotate(calc(var(--glass-spring) * 3.5deg)) translateY(0);
+  }
+  100% {
+    transform: rotate(0) translateY(0);
+  }
+}
+
+@keyframes glass-scribble {
+  0% {
+    transform: translateX(0) rotate(0) skewX(0);
+  }
+  16% {
+    transform: translateX(0) rotate(calc(var(--glass-spring) * -17deg))
+      skewX(calc(var(--glass-spring) * 11deg));
+  }
+  36% {
+    transform: translateX(calc(var(--glass-spring) * 1.6px))
+      rotate(calc(var(--glass-spring) * 10deg)) skewX(calc(var(--glass-spring) * -10deg));
+  }
+  56% {
+    transform: translateX(calc(var(--glass-spring) * 0.4px))
+      rotate(calc(var(--glass-spring) * -12deg)) skewX(calc(var(--glass-spring) * 7deg));
+  }
+  76% {
+    transform: translateX(calc(var(--glass-spring) * 1px)) rotate(calc(var(--glass-spring) * 6deg))
+      skewX(calc(var(--glass-spring) * -4deg));
+  }
+  100% {
+    transform: translateX(0) rotate(0) skewX(0);
+  }
+}
+
+@keyframes glass-cog {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -14deg))
+      scale(calc(1 + var(--glass-spring) * -0.07), calc(1 + var(--glass-spring) * -0.07));
+  }
+  62% {
+    transform: rotate(calc(90deg + var(--glass-spring) * 16deg))
+      scale(calc(1 + var(--glass-spring) * 0.07), calc(1 + var(--glass-spring) * 0.07));
+  }
+  82% {
+    transform: rotate(calc(90deg + var(--glass-spring) * -5deg))
+      scale(calc(1 + var(--glass-spring) * -0.02), calc(1 + var(--glass-spring) * -0.02));
+  }
+  100% {
+    transform: rotate(90deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-swell {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.16), calc(1 + var(--glass-spring) * -0.16));
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * 0.14));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-scan {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -2.4px), calc(var(--glass-spring) * -0.8px))
+      rotate(calc(var(--glass-spring) * -8deg)) scale(1, 1);
+  }
+  46% {
+    transform: translate(calc(var(--glass-spring) * 0.8px), calc(var(--glass-spring) * -2.4px))
+      rotate(0) scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * 0.12));
+  }
+  72% {
+    transform: translate(calc(var(--glass-spring) * 1.8px), calc(var(--glass-spring) * 1px))
+      rotate(calc(var(--glass-spring) * 8deg)) scale(1, 1);
+  }
+  88% {
+    transform: translate(calc(var(--glass-spring) * -0.6px), calc(var(--glass-spring) * 0.5px))
+      rotate(0) scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-slide {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -3px));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * 3.4px));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * -1px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes glass-cloud-bob {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * -2.2px))
+      scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.07));
+  }
+  62% {
+    transform: translateY(calc(var(--glass-spring) * 1px))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  82% {
+    transform: translateY(calc(var(--glass-spring) * -0.5px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-spin {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -24deg))
+      scale(calc(1 + var(--glass-spring) * -0.24), calc(1 + var(--glass-spring) * -0.24));
+  }
+  62% {
+    transform: rotate(calc(90deg + var(--glass-spring) * 22deg))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * 0.24));
+  }
+  82% {
+    transform: rotate(calc(90deg + var(--glass-spring) * -7deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: rotate(90deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-shake {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(calc(var(--glass-spring) * -13deg));
+  }
+  35% {
+    transform: rotate(calc(var(--glass-spring) * 11deg));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * -8deg));
+  }
+  75% {
+    transform: rotate(calc(var(--glass-spring) * 4deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-flash {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  18% {
+    opacity: 0.15;
+    transform: translateY(calc(var(--glass-spring) * -2px)) scale(1);
+  }
+  36% {
+    opacity: 1;
+    transform: translateY(calc(var(--glass-spring) * 2px))
+      scale(calc(1 + var(--glass-spring) * 0.3));
+  }
+  54% {
+    opacity: 0.2;
+    transform: translateY(0) scale(1);
+  }
+  72%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glass-boing {
+  0% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.28), calc(1 + var(--glass-spring) * -0.1));
+  }
+  65% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.07), calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.5px))
+      scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * -0.15));
+  }
+  50% {
+    transform: translateY(calc(var(--glass-spring) * -3px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.13));
+  }
+  74% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-due {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px))
+      scale(calc(1 + var(--glass-spring) * 0.25), calc(1 + var(--glass-spring) * -0.25));
+  }
+  52% {
+    transform: translateY(calc(var(--glass-spring) * -2.6px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.2));
+  }
+  76% {
+    transform: translateY(calc(var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-tip-over {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -45deg))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  62% {
+    transform: rotate(calc(180deg + var(--glass-spring) * 39.6deg))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: rotate(calc(180deg + var(--glass-spring) * -10.8deg))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(180deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-buzz {
+  0% {
+    transform: translateX(0) rotate(0);
+  }
+  14% {
+    transform: translateX(calc(var(--glass-spring) * -1.4px))
+      rotate(calc(var(--glass-spring) * -9deg));
+  }
+  28% {
+    transform: translateX(calc(var(--glass-spring) * 1.4px))
+      rotate(calc(var(--glass-spring) * 9deg));
+  }
+  42% {
+    transform: translateX(calc(var(--glass-spring) * -1.2px))
+      rotate(calc(var(--glass-spring) * -8deg));
+  }
+  56% {
+    transform: translateX(calc(var(--glass-spring) * 1px)) rotate(calc(var(--glass-spring) * 7deg));
+  }
+  74% {
+    transform: translateX(calc(var(--glass-spring) * -0.5px))
+      rotate(calc(var(--glass-spring) * -3deg));
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+
+@keyframes glass-lid-up {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(
+      calc(1 + var(--glass-spring) * 0.06),
+      max(0.1, 1 + var(--glass-spring) * -0.45)
+    );
+  }
+  60% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * 0.14));
+  }
+  80% {
+    transform: scale(1, calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-tilt {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 12deg)) scale(1, 1);
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * -96deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * 6deg)) scale(1, 1);
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-prompt {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  30% {
+    transform: translateX(calc(var(--glass-spring) * -1.4px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.12));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * 2.2px))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * -0.16));
+  }
+  100% {
+    transform: translateX(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-blink {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  75% {
+    opacity: 0;
+  }
+}
+
+@keyframes glass-ripple {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      scaleY(max(0.1, 1 + var(--glass-spring) * -0.3));
+  }
+  62% {
+    transform: translateY(calc(var(--glass-spring) * -1.4px))
+      scaleY(calc(1 + var(--glass-spring) * 0.2));
+  }
+  82% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px)) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-plug-in {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * -3.4px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.06));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * 2.2px))
+      scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * -0.16));
+  }
+  76% {
+    transform: translateY(calc(var(--glass-spring) * -0.6px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-press {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  35% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.28));
+  }
+  68% {
+    transform: translateY(calc(var(--glass-spring) * -0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-insert {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * -3.2px)) scale(1, 1);
+  }
+  58% {
+    transform: translateY(calc(var(--glass-spring) * 1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.14));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * -0.4px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-wink {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(
+      calc(1 + var(--glass-spring) * 0.2),
+      max(0.1, 1 + var(--glass-spring) * -0.88)
+    );
+  }
+  50% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.3));
+  }
+  75% {
+    transform: scale(1, calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-clap {
+  0% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(calc(var(--glass-spring) * -18deg));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * 10deg));
+  }
+  72% {
+    transform: rotate(calc(var(--glass-spring) * -5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-groove {
+  0% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(calc(var(--glass-spring) * 0.6px))
+      rotate(calc(var(--glass-spring) * -11deg))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * -0.1));
+  }
+  42% {
+    transform: translateY(calc(var(--glass-spring) * -2px))
+      rotate(calc(var(--glass-spring) * 10deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.08));
+  }
+  66% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px))
+      rotate(calc(var(--glass-spring) * -7deg))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  84% {
+    transform: translateY(calc(var(--glass-spring) * -0.8px))
+      rotate(calc(var(--glass-spring) * 3deg)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-flick {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -1px), calc(var(--glass-spring) * 1px))
+      rotate(calc(var(--glass-spring) * -3deg));
+  }
+  55% {
+    transform: translate(calc(var(--glass-spring) * 2.4px), calc(var(--glass-spring) * -2.6px))
+      rotate(calc(var(--glass-spring) * 8deg));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * -0.4px), calc(var(--glass-spring) * 0.4px))
+      rotate(calc(var(--glass-spring) * -2deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+}
+
+@keyframes glass-spread {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(
+      max(0.1, 1 + var(--glass-spring) * -0.3),
+      calc(1 + var(--glass-spring) * 0.08)
+    );
+  }
+  60% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.34), calc(1 + var(--glass-spring) * -0.1));
+  }
+  82% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.05), 1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-peer {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: translate(calc(var(--glass-spring) * -1.4px), calc(var(--glass-spring) * -0.6px))
+      rotate(calc(var(--glass-spring) * -10deg)) scale(1, 1);
+  }
+  50% {
+    transform: translate(calc(var(--glass-spring) * 0.8px), calc(var(--glass-spring) * -1.6px))
+      rotate(0) scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * 0.2));
+  }
+  76% {
+    transform: translate(calc(var(--glass-spring) * 1.2px), calc(var(--glass-spring) * 0.8px))
+      rotate(calc(var(--glass-spring) * 9deg)) scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-zip {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * -2.2px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.3), max(0.1, 1 + var(--glass-spring) * -0.3));
+  }
+  64% {
+    transform: translateY(calc(var(--glass-spring) * 1.2px))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * 0.24));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-gape {
+  0% {
+    transform: skewX(0) scaleY(1);
+  }
+  20% {
+    transform: skewX(calc(var(--glass-spring) * 4deg)) scaleY(calc(1 + var(--glass-spring) * 0.1));
+  }
+  55% {
+    transform: skewX(calc(var(--glass-spring) * -14deg))
+      scaleY(calc(1 + var(--glass-spring) * -0.26));
+  }
+  80% {
+    transform: skewX(calc(var(--glass-spring) * 4deg)) scaleY(calc(1 + var(--glass-spring) * 0.04));
+  }
+  100% {
+    transform: skewX(0) scaleY(1);
+  }
+}
+
+@keyframes glass-peel {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  24% {
+    transform: rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.18), calc(1 + var(--glass-spring) * 0.18));
+  }
+  56% {
+    transform: rotate(calc(var(--glass-spring) * -12deg))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.3), max(0.1, 1 + var(--glass-spring) * -0.3));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * 4deg))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * 0.08));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-jiggle {
+  0% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(calc(var(--glass-spring) * -1.6px));
+  }
+  44% {
+    transform: translateX(calc(var(--glass-spring) * 1.4px));
+  }
+  66% {
+    transform: translateX(calc(var(--glass-spring) * -0.9px));
+  }
+  84% {
+    transform: translateX(calc(var(--glass-spring) * 0.4px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes glass-fan-high {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.7px))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * -0.08));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * -2.8px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * 0.04));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * 0.336px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-fan-mid {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px))
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * -0.08));
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * -1.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * 0.04));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * 0.192px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-swing-left {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 5.6deg));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * -14deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * 3.5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-swing-right {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * -5.6deg));
+  }
+  55% {
+    transform: rotate(calc(var(--glass-spring) * 14deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -3.5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-lid-off {
+  0% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * -0.16));
+  }
+  54% {
+    transform: translateY(calc(var(--glass-spring) * -3px))
+      rotate(calc(var(--glass-spring) * -9deg)) scale(1, 1);
+  }
+  78% {
+    transform: translateY(calc(var(--glass-spring) * 0.4px))
+      rotate(calc(var(--glass-spring) * 3deg)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-envelope {
+  0% {
+    transform: scaleY(1);
+  }
+  24% {
+    transform: scaleY(max(0.1, 1 + var(--glass-spring) * -0.7));
+  }
+  52% {
+    transform: scaleY(max(0.1, 1 + var(--glass-spring) * -1.55));
+  }
+  76% {
+    transform: scaleY(calc(1 + var(--glass-spring) * 0.2));
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes glass-drift {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * 0.8px), calc(var(--glass-spring) * -2.4px))
+      rotate(calc(var(--glass-spring) * 7deg));
+  }
+  44% {
+    transform: translate(calc(var(--glass-spring) * -1.4px), calc(var(--glass-spring) * -1.5px))
+      rotate(calc(var(--glass-spring) * -13deg));
+  }
+  66% {
+    transform: translate(calc(var(--glass-spring) * 1px), calc(var(--glass-spring) * -0.6px))
+      rotate(calc(var(--glass-spring) * 8deg));
+  }
+  84% {
+    transform: translate(calc(var(--glass-spring) * -0.4px), 0)
+      rotate(calc(var(--glass-spring) * -3deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+}
+
+@keyframes glass-lean {
+  0% {
+    transform: skewX(0);
+  }
+  22% {
+    transform: skewX(calc(var(--glass-spring) * 10deg));
+  }
+  52% {
+    transform: skewX(calc(var(--glass-spring) * -16deg));
+  }
+  76% {
+    transform: skewX(calc(var(--glass-spring) * 6deg));
+  }
+  100% {
+    transform: skewX(0);
+  }
+}
+
+@keyframes glass-wiggle {
+  0% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(calc(var(--glass-spring) * -1.8px));
+  }
+  40% {
+    transform: translateX(calc(var(--glass-spring) * 1.8px));
+  }
+  62% {
+    transform: translateX(calc(var(--glass-spring) * -1.1px));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * 0.5px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes glass-louder {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.18), calc(1 + var(--glass-spring) * 0.18));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.03), calc(1 + var(--glass-spring) * -0.03));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-gather {
+  0% {
+    transform: scale(1, 1);
+  }
+  24% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.14), calc(1 + var(--glass-spring) * 0.14));
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.22), calc(1 + var(--glass-spring) * -0.22));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.05), calc(1 + var(--glass-spring) * 0.05));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-widen {
+  0% {
+    transform: scale(1, 1);
+  }
+  24% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.18), calc(1 + var(--glass-spring) * 0.18));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-tumble {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  25% {
+    transform: rotate(calc(var(--glass-spring) * -10deg))
+      scale(calc(1 + var(--glass-spring) * -0.15), calc(1 + var(--glass-spring) * -0.15));
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * 16deg))
+      scale(calc(1 + var(--glass-spring) * 0.15), calc(1 + var(--glass-spring) * 0.15));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -4deg)) scale(1, 1);
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-stretch-y {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(
+      calc(1 + var(--glass-spring) * 0.12),
+      max(0.1, 1 + var(--glass-spring) * -0.3)
+    );
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.14), calc(1 + var(--glass-spring) * 0.22));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.05));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-turn-90 {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -22.5deg))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  62% {
+    transform: rotate(calc(90deg + var(--glass-spring) * 19.8deg))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: rotate(calc(90deg + var(--glass-spring) * -5.4deg))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(90deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-zoom-in {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -6deg))
+      scale(calc(1 + var(--glass-spring) * -0.22), calc(1 + var(--glass-spring) * -0.22));
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * 5deg))
+      scale(calc(1 + var(--glass-spring) * 0.22), calc(1 + var(--glass-spring) * 0.22));
+  }
+  80% {
+    transform: rotate(0)
+      scale(calc(1 + var(--glass-spring) * -0.055), calc(1 + var(--glass-spring) * -0.055));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-zoom-out {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -6deg))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * 0.24));
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * 5deg))
+      scale(calc(1 + var(--glass-spring) * -0.24), calc(1 + var(--glass-spring) * -0.24));
+  }
+  80% {
+    transform: rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.06), calc(1 + var(--glass-spring) * 0.06));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-squeeze {
+  0% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(calc(1 + var(--glass-spring) * 0.18));
+  }
+  60% {
+    transform: scaleX(calc(1 + var(--glass-spring) * -0.22));
+  }
+  80% {
+    transform: scaleX(calc(1 + var(--glass-spring) * 0.07));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes glass-dash-left {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * 2.2px))
+      scale(calc(1 + var(--glass-spring) * -0.26), calc(1 + var(--glass-spring) * 0.16));
+  }
+  60% {
+    transform: translateX(calc(-1.4px + var(--glass-spring) * -2.2px))
+      scale(calc(1 + var(--glass-spring) * 0.38), calc(1 + var(--glass-spring) * -0.22));
+  }
+  82% {
+    transform: translateX(calc(-1.4px + var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.05));
+  }
+  100% {
+    transform: translateX(-1.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-drop-column {
+  0% {
+    transform: scaleY(1);
+  }
+  24% {
+    transform: scaleY(max(0.1, 1 + var(--glass-spring) * -0.45));
+  }
+  58% {
+    transform: scaleY(calc(1 + var(--glass-spring) * 0.12));
+  }
+  80% {
+    transform: scaleY(calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes glass-arrive-left {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  24% {
+    transform: translateX(calc(var(--glass-spring) * -5px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.4), max(0.1, 1 + var(--glass-spring) * -0.4));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * 1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * -0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateX(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-arrive-right {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  24% {
+    transform: translateX(calc(var(--glass-spring) * 5px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.4), max(0.1, 1 + var(--glass-spring) * -0.4));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * -1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: translateX(calc(var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateX(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-arrive-up {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  24% {
+    transform: translateY(calc(var(--glass-spring) * -5px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.4), max(0.1, 1 + var(--glass-spring) * -0.4));
+  }
+  60% {
+    transform: translateY(calc(var(--glass-spring) * 1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: translateY(calc(var(--glass-spring) * -0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-arrive-down {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  24% {
+    transform: translateY(calc(var(--glass-spring) * 5px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.4), max(0.1, 1 + var(--glass-spring) * -0.4));
+  }
+  60% {
+    transform: translateY(calc(var(--glass-spring) * -1.8px))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: translateY(calc(var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-alarm {
+  0% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.22), calc(1 + var(--glass-spring) * -0.22));
+  }
+  48% {
+    transform: translateY(calc(var(--glass-spring) * -2.2px))
+      rotate(calc(var(--glass-spring) * -10deg))
+      scale(calc(1 + var(--glass-spring) * -0.14), calc(1 + var(--glass-spring) * 0.18));
+  }
+  70% {
+    transform: translateY(calc(var(--glass-spring) * 0.2px))
+      rotate(calc(var(--glass-spring) * 8deg)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-nod {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  25% {
+    transform: translateY(calc(var(--glass-spring) * -1.8px)) scale(1, 1);
+  }
+  55% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * -0.1));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * -0.5px)) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-funnel {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * -0.16));
+  }
+  48% {
+    transform: rotate(calc(var(--glass-spring) * -8deg))
+      scale(calc(1 + var(--glass-spring) * -0.14), calc(1 + var(--glass-spring) * 0.12));
+  }
+  72% {
+    transform: rotate(calc(var(--glass-spring) * 6deg))
+      scale(calc(1 + var(--glass-spring) * 0.05), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-dangle {
+  0% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(calc(var(--glass-spring) * 20deg));
+  }
+  42% {
+    transform: rotate(calc(var(--glass-spring) * -14deg));
+  }
+  64% {
+    transform: rotate(calc(var(--glass-spring) * 9deg));
+  }
+  82% {
+    transform: rotate(calc(var(--glass-spring) * -4deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-turn-72 {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -18deg))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  62% {
+    transform: rotate(calc(72deg + var(--glass-spring) * 15.84deg))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: rotate(calc(72deg + var(--glass-spring) * -4.32deg))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(72deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-beat {
+  0% {
+    transform: scale(1, 1);
+  }
+  14% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * 0.24));
+  }
+  28% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  46% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * 0.2));
+  }
+  66% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-flag {
+  0% {
+    transform: skewY(0) scaleX(1);
+  }
+  22% {
+    transform: skewY(calc(var(--glass-spring) * 9deg)) scaleX(calc(1 + var(--glass-spring) * -0.1));
+  }
+  46% {
+    transform: skewY(calc(var(--glass-spring) * -8deg)) scaleX(calc(1 + var(--glass-spring) * 0.06));
+  }
+  70% {
+    transform: skewY(calc(var(--glass-spring) * 5deg)) scaleX(calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: skewY(0) scaleX(1);
+  }
+}
+
+@keyframes glass-ring {
+  0% {
+    transform: rotate(0);
+  }
+  16% {
+    transform: rotate(calc(var(--glass-spring) * 20deg));
+  }
+  34% {
+    transform: rotate(calc(var(--glass-spring) * -18deg));
+  }
+  52% {
+    transform: rotate(calc(var(--glass-spring) * 13deg));
+  }
+  70% {
+    transform: rotate(calc(var(--glass-spring) * -8deg));
+  }
+  85% {
+    transform: rotate(calc(var(--glass-spring) * 4deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-clapper {
+  0%,
+  8% {
+    transform: translateX(0);
+  }
+  24% {
+    transform: translateX(calc(var(--glass-spring) * -3.6px));
+  }
+  42% {
+    transform: translateX(calc(var(--glass-spring) * 3.4px));
+  }
+  60% {
+    transform: translateX(calc(var(--glass-spring) * -2.4px));
+  }
+  78% {
+    transform: translateX(calc(var(--glass-spring) * 1.4px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes glass-zap {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+  20% {
+    transform: translate(0, calc(var(--glass-spring) * -3.4px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * -0.16), calc(1 + var(--glass-spring) * 0.14));
+  }
+  46% {
+    transform: translate(0, calc(var(--glass-spring) * 1.8px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.16));
+  }
+  64% {
+    transform: translate(calc(var(--glass-spring) * -1.2px), 0)
+      rotate(calc(var(--glass-spring) * -6deg)) scale(1, 1);
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * 0.9px), 0)
+      rotate(calc(var(--glass-spring) * 5deg)) scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-shackle {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  30% {
+    transform: translateY(calc(var(--glass-spring) * -2.8px))
+      scaleY(calc(1 + var(--glass-spring) * 0.08));
+  }
+  58% {
+    transform: translateY(calc(var(--glass-spring) * 1.6px))
+      scaleY(calc(1 + var(--glass-spring) * -0.1));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * -0.5px)) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-unshackle {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  24% {
+    transform: translateY(calc(var(--glass-spring) * 0.8px)) rotate(0);
+  }
+  54% {
+    transform: translateY(calc(var(--glass-spring) * -1.8px))
+      rotate(calc(var(--glass-spring) * -26deg));
+  }
+  78% {
+    transform: translateY(0) rotate(calc(var(--glass-spring) * 6deg));
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes glass-key {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * 24deg)) scale(1, 1);
+  }
+  50% {
+    transform: rotate(calc(var(--glass-spring) * -46deg))
+      scale(calc(1 + var(--glass-spring) * 0.08), calc(1 + var(--glass-spring) * 0.08));
+  }
+  74% {
+    transform: rotate(calc(var(--glass-spring) * 12deg)) scale(1, 1);
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-swatch {
+  0% {
+    transform: rotate(0);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -8deg));
+  }
+  56% {
+    transform: rotate(calc(var(--glass-spring) * 17deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -3deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-twinkle {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  25% {
+    transform: rotate(calc(var(--glass-spring) * -30deg))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.65), max(0.1, 1 + var(--glass-spring) * -0.65));
+  }
+  60% {
+    transform: rotate(calc(var(--glass-spring) * 35deg))
+      scale(calc(1 + var(--glass-spring) * 0.35), calc(1 + var(--glass-spring) * 0.35));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -8deg))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-recoil {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  24% {
+    transform: translate(calc(var(--glass-spring) * 1.2px), calc(var(--glass-spring) * -1.2px))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.08));
+  }
+  52% {
+    transform: translate(calc(var(--glass-spring) * -2px), calc(var(--glass-spring) * 2px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.08));
+  }
+  78% {
+    transform: translate(calc(var(--glass-spring) * 0.5px), calc(var(--glass-spring) * -0.5px))
+      scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-burst-a {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -1.04px), calc(var(--glass-spring) * -0.48px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.6), max(0.1, 1 + var(--glass-spring) * -0.6));
+  }
+  55% {
+    transform: translate(calc(var(--glass-spring) * 2.6px), calc(var(--glass-spring) * 1.2px))
+      scale(calc(1 + var(--glass-spring) * 0.3), calc(1 + var(--glass-spring) * 0.3));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * 0.52px), calc(var(--glass-spring) * 0.24px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-burst-b {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * 0.24px), calc(var(--glass-spring) * 0.96px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.6), max(0.1, 1 + var(--glass-spring) * -0.6));
+  }
+  55% {
+    transform: translate(calc(var(--glass-spring) * -0.6px), calc(var(--glass-spring) * -2.4px))
+      scale(calc(1 + var(--glass-spring) * 0.3), calc(1 + var(--glass-spring) * 0.3));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * -0.12px), calc(var(--glass-spring) * -0.48px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-burst-c {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  20% {
+    transform: translate(calc(var(--glass-spring) * -0.8px), calc(var(--glass-spring) * 0.8px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.6), max(0.1, 1 + var(--glass-spring) * -0.6));
+  }
+  55% {
+    transform: translate(calc(var(--glass-spring) * 2px), calc(var(--glass-spring) * -2px))
+      scale(calc(1 + var(--glass-spring) * 0.3), calc(1 + var(--glass-spring) * 0.3));
+  }
+  80% {
+    transform: translate(calc(var(--glass-spring) * 0.4px), calc(var(--glass-spring) * -0.4px))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-handles {
+  0%,
+  20% {
+    transform: scale(1, 1);
+  }
+  52% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.1));
+  }
+  76% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.05), 1);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-rub {
+  0% {
+    transform: translate(0, 0);
+  }
+  18% {
+    transform: translate(calc(var(--glass-spring) * -3.4px), calc(var(--glass-spring) * 0.4px));
+  }
+  38% {
+    transform: translate(calc(var(--glass-spring) * 2.6px), 0);
+  }
+  58% {
+    transform: translate(calc(var(--glass-spring) * -2.6px), calc(var(--glass-spring) * 0.4px));
+  }
+  78% {
+    transform: translate(calc(var(--glass-spring) * 1.4px), 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes glass-trail {
+  0% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -0.9));
+  }
+  70% {
+    transform: scaleX(calc(1 + var(--glass-spring) * 0.12));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes glass-sweep {
+  0% {
+    transform: translateX(0) rotate(0);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -4px)) rotate(0);
+  }
+  62% {
+    transform: translateX(calc(var(--glass-spring) * 4px)) rotate(calc(var(--glass-spring) * 6deg));
+  }
+  84% {
+    transform: translateX(calc(var(--glass-spring) * -0.8px)) rotate(0);
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+
+@keyframes glass-blare {
+  0% {
+    transform: translateX(0) scaleY(1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -1.2px))
+      scaleY(max(0.1, 1 + var(--glass-spring) * -0.6));
+  }
+  55% {
+    transform: translateX(calc(var(--glass-spring) * 1.2px))
+      scaleY(calc(1 + var(--glass-spring) * 0.5));
+  }
+  78% {
+    transform: translateX(0) scaleY(calc(1 + var(--glass-spring) * -0.14));
+  }
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+}
+
+@keyframes glass-peek {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  28% {
+    transform: translate(calc(var(--glass-spring) * -2px), calc(var(--glass-spring) * 0.4px))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  62% {
+    transform: translate(
+        calc(1.6px + var(--glass-spring) * 1.6px),
+        calc(var(--glass-spring) * -1.6px)
+      )
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: translate(1.6px, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-click {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+  28% {
+    transform: translate(calc(var(--glass-spring) * -2.2px), calc(var(--glass-spring) * 1.4px))
+      rotate(calc(var(--glass-spring) * -16deg))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.08));
+  }
+  56% {
+    transform: translate(calc(var(--glass-spring) * 1.2px), calc(var(--glass-spring) * -0.8px))
+      rotate(calc(var(--glass-spring) * 9deg))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * 0.1));
+  }
+  76% {
+    transform: translate(0, 0) rotate(calc(var(--glass-spring) * -3deg)) scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-wave-up {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(calc(var(--glass-spring) * 0.9px))
+      scale(calc(1 + var(--glass-spring) * 0.34), max(0.1, 1 + var(--glass-spring) * -0.32));
+  }
+  50% {
+    transform: translateY(calc(var(--glass-spring) * -4.6px))
+      scale(calc(1 + var(--glass-spring) * -0.2), calc(1 + var(--glass-spring) * 0.24));
+  }
+  75% {
+    transform: translateY(calc(var(--glass-spring) * 0.54px))
+      scale(calc(1 + var(--glass-spring) * 0.26), calc(1 + var(--glass-spring) * -0.24));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-wave-side {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  20% {
+    transform: translateX(calc(var(--glass-spring) * -0.9px))
+      scale(max(0.1, 1 + var(--glass-spring) * -0.32), calc(1 + var(--glass-spring) * 0.34));
+  }
+  50% {
+    transform: translateX(calc(var(--glass-spring) * 4.6px))
+      scale(calc(1 + var(--glass-spring) * 0.24), calc(1 + var(--glass-spring) * -0.2));
+  }
+  75% {
+    transform: translateX(calc(var(--glass-spring) * -0.54px))
+      scale(calc(1 + var(--glass-spring) * -0.24), calc(1 + var(--glass-spring) * 0.26));
+  }
+  100% {
+    transform: translateX(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-grip-left {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * 1.2px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.08));
+  }
+  60% {
+    transform: translateX(calc(-1.4px + var(--glass-spring) * -1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: translateX(-1.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-grip-right {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  25% {
+    transform: translateX(calc(var(--glass-spring) * -1.2px))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * 0.08));
+  }
+  60% {
+    transform: translateX(calc(1.4px + var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.08));
+  }
+  100% {
+    transform: translateX(1.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-shoot {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  30% {
+    transform: translate(calc(var(--glass-spring) * 3.6px), calc(var(--glass-spring) * -3.6px))
+      scale(1, 1);
+  }
+  56% {
+    transform: translate(calc(var(--glass-spring) * -2px), calc(var(--glass-spring) * 2px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * 0.12));
+  }
+  72% {
+    transform: translate(calc(var(--glass-spring) * 0.6px), calc(var(--glass-spring) * -0.6px))
+      scale(1, 1);
+  }
+  86% {
+    transform: translate(calc(var(--glass-spring) * -0.3px), calc(var(--glass-spring) * 0.3px))
+      scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-knob-a {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  18% {
+    transform: translateX(calc(var(--glass-spring) * 1px))
+      scale(calc(1 + var(--glass-spring) * -0.2), calc(1 + var(--glass-spring) * 0.2));
+  }
+  55% {
+    transform: translateX(calc(-6.4px + var(--glass-spring) * -1.5px))
+      scale(calc(1 + var(--glass-spring) * 0.4), calc(1 + var(--glass-spring) * -0.28));
+  }
+  78% {
+    transform: translateX(calc(-6.4px + var(--glass-spring) * 0.9px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: translateX(-6.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-knob-b {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  18% {
+    transform: translateX(calc(var(--glass-spring) * -1px))
+      scale(calc(1 + var(--glass-spring) * -0.2), calc(1 + var(--glass-spring) * 0.2));
+  }
+  55% {
+    transform: translateX(calc(6.4px + var(--glass-spring) * 1.5px))
+      scale(calc(1 + var(--glass-spring) * 0.4), calc(1 + var(--glass-spring) * -0.28));
+  }
+  78% {
+    transform: translateX(calc(6.4px + var(--glass-spring) * -0.9px))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: translateX(6.4px) scale(1, 1);
+  }
+}
+
+@keyframes glass-slide-line {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  28% {
+    transform: translateX(calc(var(--glass-spring) * -2.2px))
+      scaleX(calc(1 + var(--glass-spring) * -0.1));
+  }
+  62% {
+    transform: translateX(calc(var(--glass-spring) * 2.2px))
+      scaleX(calc(1 + var(--glass-spring) * 0.08));
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes glass-tip {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * -14deg));
+  }
+  45% {
+    transform: rotate(calc(var(--glass-spring) * 11deg));
+  }
+  68% {
+    transform: rotate(calc(var(--glass-spring) * -6deg));
+  }
+  85% {
+    transform: rotate(calc(var(--glass-spring) * 3deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-turn-60 {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -15deg))
+      scale(calc(1 + var(--glass-spring) * -0.18), calc(1 + var(--glass-spring) * -0.18));
+  }
+  62% {
+    transform: rotate(calc(60deg + var(--glass-spring) * 13.2deg))
+      scale(calc(1 + var(--glass-spring) * 0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  82% {
+    transform: rotate(calc(60deg + var(--glass-spring) * -3.6deg))
+      scale(calc(1 + var(--glass-spring) * -0.04), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: rotate(60deg) scale(1, 1);
+  }
+}
+
+@keyframes glass-ride {
+  0% {
+    transform: translateX(0) rotate(0);
+  }
+  24% {
+    transform: translateX(0) rotate(calc(var(--glass-spring) * -17deg));
+  }
+  46% {
+    transform: translateX(calc(var(--glass-spring) * 0.6px))
+      rotate(calc(var(--glass-spring) * -13deg));
+  }
+  68% {
+    transform: translateX(calc(var(--glass-spring) * 0.4px))
+      rotate(calc(var(--glass-spring) * 5deg));
+  }
+  84% {
+    transform: translateX(0) rotate(calc(var(--glass-spring) * -2deg));
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+
+@keyframes glass-snip-one {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * -14deg));
+  }
+  40% {
+    transform: rotate(calc(var(--glass-spring) * 13deg));
+  }
+  60% {
+    transform: rotate(calc(var(--glass-spring) * -9deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * 5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-snip-two {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 14deg));
+  }
+  40% {
+    transform: rotate(calc(var(--glass-spring) * -13deg));
+  }
+  60% {
+    transform: rotate(calc(var(--glass-spring) * 9deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -5deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-swish {
+  0% {
+    transform: rotate(0);
+  }
+  22% {
+    transform: rotate(calc(var(--glass-spring) * -18deg));
+  }
+  52% {
+    transform: rotate(calc(var(--glass-spring) * 20deg));
+  }
+  76% {
+    transform: rotate(calc(var(--glass-spring) * -6deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-clip-on {
+  0% {
+    transform: translateY(0) rotate(0) scaleY(1);
+  }
+  24% {
+    transform: translateY(calc(var(--glass-spring) * -3.4px))
+      rotate(calc(var(--glass-spring) * -6deg)) scaleY(1);
+  }
+  56% {
+    transform: translateY(calc(var(--glass-spring) * 1.4px))
+      rotate(calc(var(--glass-spring) * 3deg)) scaleY(calc(1 + var(--glass-spring) * -0.08));
+  }
+  80% {
+    transform: translateY(calc(var(--glass-spring) * -0.4px)) rotate(0) scaleY(1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scaleY(1);
+  }
+}
+
+@keyframes glass-globe {
+  0% {
+    transform: scaleX(1);
+  }
+  30% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -0.9));
+  }
+  50% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -2));
+  }
+  72% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -0.9));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes glass-pin-drop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  26% {
+    transform: translateY(calc(var(--glass-spring) * -5px))
+      scale(calc(1 + var(--glass-spring) * -0.12), calc(1 + var(--glass-spring) * 0.12));
+  }
+  54% {
+    transform: translateY(calc(var(--glass-spring) * 0.6px))
+      scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * -0.22));
+  }
+  74% {
+    transform: translateY(calc(var(--glass-spring) * -1.6px))
+      scale(calc(1 + var(--glass-spring) * -0.05), calc(1 + var(--glass-spring) * 0.06));
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-door {
+  0% {
+    transform: scaleX(1);
+  }
+  35% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -0.8));
+  }
+  65% {
+    transform: scaleX(max(0.1, 1 + var(--glass-spring) * -0.65));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes glass-carry {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 15deg));
+  }
+  46% {
+    transform: rotate(calc(var(--glass-spring) * -11deg));
+  }
+  70% {
+    transform: rotate(calc(var(--glass-spring) * 6deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-take-off {
+  0% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * 2.6px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  52% {
+    transform: translateY(calc(var(--glass-spring) * -5px)) rotate(0)
+      scale(calc(1 + var(--glass-spring) * -0.16), calc(1 + var(--glass-spring) * 0.16));
+  }
+  76% {
+    transform: translateY(calc(var(--glass-spring) * 1px)) rotate(calc(var(--glass-spring) * -6deg))
+      scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) rotate(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-lift-off {
+  0% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  14% {
+    transform: translate(calc(var(--glass-spring) * -0.8px), calc(var(--glass-spring) * 1.4px))
+      scale(1, 1);
+  }
+  26% {
+    transform: translate(calc(var(--glass-spring) * 0.8px), calc(var(--glass-spring) * 1.6px))
+      scale(calc(1 + var(--glass-spring) * 0.12), calc(1 + var(--glass-spring) * -0.12));
+  }
+  60% {
+    transform: translate(0, calc(var(--glass-spring) * -4.4px))
+      scale(calc(1 + var(--glass-spring) * -0.12), calc(1 + var(--glass-spring) * 0.14));
+  }
+  82% {
+    transform: translate(0, calc(var(--glass-spring) * 0.8px)) scale(1, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes glass-thrust {
+  0%,
+  100% {
+    transform: skewX(calc(var(--glass-spring) * 0deg))
+      scale(calc(1 + var(--glass-spring) * 0), calc(1 + var(--glass-spring) * 0));
+  }
+  22% {
+    transform: skewX(calc(var(--glass-spring) * -7deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.18));
+  }
+  46% {
+    transform: skewX(calc(var(--glass-spring) * 5deg))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.12));
+  }
+  72% {
+    transform: skewX(calc(var(--glass-spring) * -4deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.1));
+  }
+}
+
+@keyframes glass-sway {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * -15deg));
+  }
+  46% {
+    transform: rotate(calc(var(--glass-spring) * 13deg));
+  }
+  70% {
+    transform: rotate(calc(var(--glass-spring) * -6deg));
+  }
+  86% {
+    transform: rotate(calc(var(--glass-spring) * 2deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-flicker {
+  0%,
+  100% {
+    transform: skewX(calc(var(--glass-spring) * 0deg))
+      scale(calc(1 + var(--glass-spring) * 0), calc(1 + var(--glass-spring) * 0));
+  }
+  22% {
+    transform: skewX(calc(var(--glass-spring) * -7deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.18));
+  }
+  46% {
+    transform: skewX(calc(var(--glass-spring) * 5deg))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.12));
+  }
+  72% {
+    transform: skewX(calc(var(--glass-spring) * -4deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.1));
+  }
+}
+
+@keyframes glass-unfurl {
+  0% {
+    transform: scale(1, 1);
+  }
+  26% {
+    transform: scale(
+      max(0.1, 1 + var(--glass-spring) * -0.45),
+      max(0.1, 1 + var(--glass-spring) * -0.45)
+    );
+  }
+  60% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.2), calc(1 + var(--glass-spring) * 0.2));
+  }
+  82% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-candle {
+  0%,
+  100% {
+    transform: skewX(calc(var(--glass-spring) * 0deg))
+      scale(calc(1 + var(--glass-spring) * 0), calc(1 + var(--glass-spring) * 0));
+  }
+  22% {
+    transform: skewX(calc(var(--glass-spring) * -7deg))
+      scale(calc(1 + var(--glass-spring) * -0.1), calc(1 + var(--glass-spring) * 0.18));
+  }
+  46% {
+    transform: skewX(calc(var(--glass-spring) * 5deg))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.12));
+  }
+  72% {
+    transform: skewX(calc(var(--glass-spring) * -4deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * 0.1));
+  }
+}
+
+@keyframes glass-puff {
+  0% {
+    transform: scale(1, 1);
+  }
+  26% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * -0.18));
+  }
+  58% {
+    transform: scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * 0.14));
+  }
+  80% {
+    transform: scale(calc(1 + var(--glass-spring) * -0.03), calc(1 + var(--glass-spring) * -0.04));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes glass-pour {
+  0% {
+    transform: rotate(0);
+  }
+  28% {
+    transform: rotate(calc(var(--glass-spring) * 6deg));
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * -14deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * 4deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-yolk {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  20% {
+    transform: translateX(calc(var(--glass-spring) * -1.4px))
+      scale(calc(1 + var(--glass-spring) * 0.1), calc(1 + var(--glass-spring) * -0.1));
+  }
+  42% {
+    transform: translateX(calc(var(--glass-spring) * 1.4px))
+      scale(calc(1 + var(--glass-spring) * -0.08), calc(1 + var(--glass-spring) * 0.1));
+  }
+  64% {
+    transform: translateX(calc(var(--glass-spring) * -0.8px))
+      scale(calc(1 + var(--glass-spring) * 0.04), calc(1 + var(--glass-spring) * -0.03));
+  }
+  84% {
+    transform: translateX(calc(var(--glass-spring) * 0.4px)) scale(1, 1);
+  }
+  100% {
+    transform: translateX(0) scale(1, 1);
+  }
+}
+
+@keyframes glass-wag {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(calc(var(--glass-spring) * 20deg));
+  }
+  40% {
+    transform: rotate(calc(var(--glass-spring) * -18deg));
+  }
+  60% {
+    transform: rotate(calc(var(--glass-spring) * 14deg));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -8deg));
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes glass-swim {
+  0% {
+    transform: translateX(0) scaleY(1);
+  }
+  28% {
+    transform: translateX(calc(var(--glass-spring) * -1.4px))
+      scaleY(calc(1 + var(--glass-spring) * 0.06));
+  }
+  64% {
+    transform: translateX(calc(var(--glass-spring) * 1.8px))
+      scaleY(calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+}
+
+@keyframes glass-ears {
+  0% {
+    transform: scaleY(1);
+  }
+  24% {
+    transform: scaleY(max(0.1, 1 + var(--glass-spring) * -0.38));
+  }
+  52% {
+    transform: scaleY(calc(1 + var(--glass-spring) * 0.28));
+  }
+  76% {
+    transform: scaleY(calc(1 + var(--glass-spring) * -0.1));
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes glass-flip {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  22% {
+    transform: translateY(calc(var(--glass-spring) * 1px))
+      scaleY(calc(1 + var(--glass-spring) * -0.18));
+  }
+  52% {
+    transform: translateY(calc(var(--glass-spring) * -3.4px))
+      scaleY(max(0.1, 1 + var(--glass-spring) * -1.7));
+  }
+  76% {
+    transform: translateY(calc(var(--glass-spring) * 0.6px))
+      scaleY(calc(1 + var(--glass-spring) * 0.1));
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes glass-badge {
+  0% {
+    transform: rotate(0) scale(1, 1);
+  }
+  25% {
+    transform: rotate(0)
+      scale(max(0.1, 1 + var(--glass-spring) * -0.5), max(0.1, 1 + var(--glass-spring) * -0.5));
+  }
+  58% {
+    transform: rotate(calc(var(--glass-spring) * 14deg))
+      scale(calc(1 + var(--glass-spring) * 0.3), calc(1 + var(--glass-spring) * 0.3));
+  }
+  80% {
+    transform: rotate(calc(var(--glass-spring) * -5deg))
+      scale(calc(1 + var(--glass-spring) * -0.06), calc(1 + var(--glass-spring) * -0.06));
+  }
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+}

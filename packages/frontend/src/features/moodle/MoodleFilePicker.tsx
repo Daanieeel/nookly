@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconBook2, IconCheck, IconFile, IconSchool } from "@tabler/icons-react";
+import { IconArrowLeft, IconBook2, IconCheck, IconFile, IconSchool } from "#/components/icons.tsx";
 import { type ReactNode, useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 import {

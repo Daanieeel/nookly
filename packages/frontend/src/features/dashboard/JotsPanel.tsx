@@ -1,4 +1,4 @@
-import { IconArrowRight, IconFeather, IconSparkles } from "@tabler/icons-react";
+import { IconArrowRight, IconFeather, IconSparkles } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   StatusAnnouncer,

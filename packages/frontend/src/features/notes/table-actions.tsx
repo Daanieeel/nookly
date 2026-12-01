@@ -12,7 +12,7 @@ import {
   IconRowInsertBottom,
   IconRowInsertTop,
   IconRowRemove,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { ConfirmPermanentDialog } from "#/components/confirm-permanent-dialog.tsx";

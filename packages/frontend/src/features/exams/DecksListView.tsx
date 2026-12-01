@@ -1,6 +1,11 @@
 import { PageHeader, PageHeaderActions, PageHeaderTitle } from "#/components/page-header.tsx";
 import { qk } from "#/lib/query-keys.ts";
-import { IconCalendarStats, IconCards, IconPlayerPlayFilled, IconPlus } from "@tabler/icons-react";
+import {
+  IconCalendarStats,
+  IconCards,
+  IconPlayerPlayFilled,
+  IconPlus,
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSpaceExams } from "#/features/courses/course-queries.ts";
 import { differenceInCalendarDays, parseISO } from "date-fns";
@@ -181,7 +186,7 @@ function DeckTile({ deck, exam }: { deck: DeckSummary; exam: Exam | undefined })
   const toStudy = studyCount(stats);
   const open = () => openEntity(entity.id, entity.spaceId);
   return (
-    <div className="group relative" {...entityTarget(entity)}>
+    <div data-glass-group="" className="group relative" {...entityTarget(entity)}>
       <button
         type="button"
         onClick={open}

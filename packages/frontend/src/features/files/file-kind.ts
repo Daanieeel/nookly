@@ -13,8 +13,8 @@ import {
   IconMusic,
   IconPhoto,
   IconPresentation,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { FILE_EXTENSIONS, TEXT_EXTENSIONS } from "@nookly/shared/data";
 import type { FileEntity } from "#/lib/api/types.ts";
 import { displayTitle } from "#/lib/entity-title.ts";
@@ -22,7 +22,7 @@ import { displayTitle } from "#/lib/entity-title.ts";
 export interface FileKind {
   id: string;
   label: string;
-  icon: TablerIcon;
+  icon: AppIcon;
   /// Tints the icon so a grid of files can be scanned by type.
   tone: string;
 }

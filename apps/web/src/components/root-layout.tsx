@@ -4,6 +4,7 @@ import "@/app/globals.css";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import type { Locale } from "@/lib/i18n";
+import { SiteIconLooks } from "./icons";
 import { ThemeScript } from "./theme-script";
 
 /// The `<html>` of one language. English and German each have their own root layout, so
@@ -15,7 +16,9 @@ export function RootLayout({ locale, children }: { locale: Locale; children: Rea
         <ThemeScript />
       </head>
       <body className="bg-background text-foreground">
-        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+        <SiteIconLooks>
+          <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+        </SiteIconLooks>
       </body>
     </html>
   );

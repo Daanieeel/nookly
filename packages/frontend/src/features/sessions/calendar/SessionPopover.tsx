@@ -7,7 +7,7 @@ import {
   IconRepeat,
   IconRestore,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { DateField, TimeRangeFields } from "./date-time-form-fields";
 import { useForm } from "@tanstack/react-form";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

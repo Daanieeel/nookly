@@ -5,7 +5,7 @@ import {
   IconCheck,
   IconInfoCircle,
   IconSparkles,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import {
   DropdownMenu,

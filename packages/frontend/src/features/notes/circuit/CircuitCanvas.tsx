@@ -4,7 +4,7 @@ import {
   IconMinus,
   IconPlus,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,

@@ -1,4 +1,4 @@
-import { IconSearch } from "@tabler/icons-react";
+import { IconSearch } from "#/components/icons.tsx";
 import {
   Fragment,
   forwardRef,

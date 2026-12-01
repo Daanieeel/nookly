@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { IconFileUpload } from "@tabler/icons-react";
+import { IconFileUpload } from "#/components/icons.tsx";
 import { cn } from "@nookly/ui/lib/utils";
 
 /// Covers an area while a file is dragged over it, so it is clear what dropping does. It never

@@ -15,7 +15,7 @@ import {
   IconCaretRightFilled,
   IconEyeOff,
   IconPlus,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ContextTargetProps } from "#/components/context-menu/registry.ts";
 import { Button } from "@nookly/ui/components/button";
@@ -311,7 +311,10 @@ function ColumnHeader<T>({
 }) {
   const label = createLabel?.(group.name) ?? `New in ${group.name}`;
   return (
-    <header className="group/col flex h-10 shrink-0 items-center gap-2 pr-1.5 pl-3">
+    <header
+      data-glass-group=""
+      className="group/col flex h-10 shrink-0 items-center gap-2 pr-1.5 pl-3"
+    >
       {group.icon}
       <span className="truncate text-sm font-medium">{group.name}</span>
       <span className="text-sm text-muted-foreground tabular-nums">{count}</span>

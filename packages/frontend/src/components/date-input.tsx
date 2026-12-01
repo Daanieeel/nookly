@@ -1,4 +1,9 @@
-import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
+import {
+  IconCalendarEvent,
+  IconChevronLeft,
+  IconChevronRight,
+  IconX,
+} from "#/components/icons.tsx";
 import { addDays, addMonths, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

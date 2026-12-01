@@ -1,22 +1,22 @@
 import {
-  IconArrowLeft,
-  IconArrowRight,
-  IconChevronRight,
-  IconChecklist,
-  IconClipboardCheck,
-  IconFolder,
-  IconLayoutDashboard,
-  IconPin,
-  IconSearch,
-  IconSettings,
-  IconTrash,
-} from "@tabler/icons-react";
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckSquareIcon,
+  FileTimeIcon,
+  DashboardIcon,
+  GearIcon,
+  PinIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@d_danieeel/glass-icons";
+import { IconChevronRight } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useEscapeBack } from "#/hooks/use-escape-back.ts";
 import { isTyping } from "#/lib/is-typing.ts";
-import { type CSSProperties, type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { entityTarget } from "#/components/context-menu/registry.ts";
-import { EntityIcon, renderIconValue } from "#/components/entity-icon.tsx";
+import { GlassEntityIcon, GlassIconLooks, MODULE_GLASS_ICONS } from "#/components/glass-icons.tsx";
+import { SpaceIcon } from "#/components/sidebar/space-icon.tsx";
 import { EntityKey } from "#/components/entity-key.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { ShortcutKbd } from "#/components/shortcut-kbd.tsx";
@@ -29,7 +29,7 @@ import { getEntity } from "#/lib/api/entities.ts";
 import { getView } from "#/lib/api/views.ts";
 import { listSpaces } from "#/lib/api/spaces.ts";
 import { displayTitle } from "#/lib/entity-title.ts";
-import { MODULE_ICONS, MODULE_LABELS, moduleForEntityType } from "#/lib/modules.ts";
+import { MODULE_LABELS, moduleForEntityType } from "#/lib/modules.ts";
 import { useIsFullscreen } from "#/lib/fullscreen.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { cn } from "@nookly/ui/lib/utils";
@@ -56,7 +56,7 @@ function Crumb({
         variant="ghost"
         size="sm"
         onClick={onClick}
-        className="min-w-0 gap-1.5 px-1.5 text-sm [&_svg]:size-3.5 [&_svg]:shrink-0"
+        className="min-w-0 gap-1.5 px-1.5 text-sm [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0"
       >
         {icon}
         {key}
@@ -68,7 +68,7 @@ function Crumb({
     <span
       className={cn(
         "flex min-w-0 select-none items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-foreground",
-        "[&_svg]:size-3.5 [&_svg]:shrink-0",
+        "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5 [&_svg]:size-3.5 [&_svg]:shrink-0",
       )}
     >
       {icon}
@@ -93,14 +93,7 @@ function SpaceIndicator({ spaceId }: { spaceId: string }) {
 
   return (
     <span className="flex min-w-0 select-none items-center gap-1.5 text-sm text-muted-foreground">
-      <span
-        className="flex shrink-0 items-center text-(--space-color)"
-        // SAFETY: `--space-color` only ever receives `space.color`, a plain hex
-        // string — `CSSProperties` just doesn't model custom properties.
-        style={{ "--space-color": space.color } as CSSProperties}
-      >
-        {space.icon ? renderIconValue(space.icon, 14) : <IconFolder size={14} />}
-      </span>
+      <SpaceIcon space={space} size={14} />
       <span className="max-w-40 min-w-0 truncate">{space.name}</span>
     </span>
   );
@@ -119,7 +112,7 @@ function EntityCrumbs({ entityId, spaceId }: { entityId: string; spaceId: string
 
   const moduleKey = entity ? moduleForEntityType(entity.type) : undefined;
   const isTask = moduleKey === "tasks";
-  const ModuleIcon = moduleKey ? MODULE_ICONS[moduleKey] : null;
+  const ModuleIcon = moduleKey ? MODULE_GLASS_ICONS[moduleKey] : null;
 
   return (
     <>
@@ -139,7 +132,7 @@ function EntityCrumbs({ entityId, spaceId }: { entityId: string; spaceId: string
           <Separator />
           <span className="contents" {...entityTarget(parent)}>
             <Crumb
-              icon={<EntityIcon entity={parent} size={14} />}
+              icon={<GlassEntityIcon entity={parent} />}
               entityKey={parent.key}
               onClick={() => openEntity(parent.id, parent.spaceId)}
             />
@@ -151,7 +144,7 @@ function EntityCrumbs({ entityId, spaceId }: { entityId: string; spaceId: string
           <Separator />
           <span className="contents" {...entityTarget(entity)}>
             <Crumb
-              icon={<EntityIcon entity={entity} size={14} />}
+              icon={<GlassEntityIcon entity={entity} />}
               entityKey={isTask ? entity.key : undefined}
               label={isTask ? undefined : displayTitle(entity)}
             />
@@ -171,10 +164,7 @@ function SavedViewCrumb({ viewId }: { viewId: string }) {
   if (!view) return null;
   return (
     <span className="contents" {...entityTarget(view.entity)}>
-      <Crumb
-        icon={<EntityIcon entity={view.entity} size={14} />}
-        label={displayTitle(view.entity)}
-      />
+      <Crumb icon={<GlassEntityIcon entity={view.entity} />} label={displayTitle(view.entity)} />
     </span>
   );
 }
@@ -186,11 +176,11 @@ function SettingsButton() {
         <Button
           variant="secondary"
           size="iconSm"
-          className="ml-1 shrink-0"
+          className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
           aria-label="Settings"
           onClick={() => useNavStore.getState().setSettingsOpen(true)}
         >
-          <IconSettings size={14} />
+          <GearIcon />
         </Button>
       </TooltipTrigger>
       <TooltipContent className="flex items-center gap-2">
@@ -206,14 +196,14 @@ function Breadcrumbs() {
 
   switch (view.kind) {
     case "dashboard":
-      return <Crumb icon={<IconLayoutDashboard />} label="Dashboard" />;
+      return <Crumb icon={<DashboardIcon />} label="Dashboard" />;
     case "pinned":
-      return <Crumb icon={<IconPin />} label="Pinned" />;
+      return <Crumb icon={<PinIcon />} label="Pinned" />;
     case "tasks":
       return view.viewId ? (
         <>
           <Crumb
-            icon={<IconChecklist />}
+            icon={<CheckSquareIcon />}
             label="Tasks"
             onClick={() => useNavStore.getState().setView({ kind: "tasks" })}
           />
@@ -221,13 +211,13 @@ function Breadcrumbs() {
           <SavedViewCrumb viewId={view.viewId} />
         </>
       ) : (
-        <Crumb icon={<IconChecklist />} label="Tasks" />
+        <Crumb icon={<CheckSquareIcon />} label="Tasks" />
       );
     case "assignments":
       return view.viewId ? (
         <>
           <Crumb
-            icon={<IconClipboardCheck />}
+            icon={<FileTimeIcon />}
             label="Assignments"
             onClick={() => useNavStore.getState().setView({ kind: "assignments" })}
           />
@@ -235,12 +225,12 @@ function Breadcrumbs() {
           <SavedViewCrumb viewId={view.viewId} />
         </>
       ) : (
-        <Crumb icon={<IconClipboardCheck />} label="Assignments" />
+        <Crumb icon={<FileTimeIcon />} label="Assignments" />
       );
     case "trash":
-      return <Crumb icon={<IconTrash />} label="Trash" />;
+      return <Crumb icon={<TrashIcon />} label="Trash" />;
     case "module": {
-      const Icon = MODULE_ICONS[view.module];
+      const Icon = MODULE_GLASS_ICONS[view.module];
       return (
         <>
           <SpaceIndicator spaceId={view.spaceId} />
@@ -308,11 +298,12 @@ function HistoryButtons() {
           <Button
             variant="ghost"
             size="iconSm"
+            className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
             aria-label="Go Back"
             disabled={!canGoBack}
             onClick={() => useNavStore.getState().goBack()}
           >
-            <IconArrowLeft />
+            <ArrowLeftIcon />
           </Button>
         </TooltipTrigger>
         <TooltipContent className="flex items-center gap-2">
@@ -325,11 +316,12 @@ function HistoryButtons() {
           <Button
             variant="ghost"
             size="iconSm"
+            className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
             aria-label="Go Forward"
             disabled={!canGoForward}
             onClick={() => useNavStore.getState().goForward()}
           >
-            <IconArrowRight />
+            <ArrowRightIcon />
           </Button>
         </TooltipTrigger>
         <TooltipContent className="flex items-center gap-2">
@@ -341,7 +333,7 @@ function HistoryButtons() {
   );
 }
 
-export function Titlebar() {
+function TitlebarRow() {
   const fullscreen = useIsFullscreen();
   return (
     <div
@@ -381,9 +373,9 @@ export function Titlebar() {
           variant="ghost"
           size="sm"
           onClick={() => useNavStore.getState().setPaletteOpen(true)}
-          className="shrink-0 gap-1.5"
+          className="shrink-0 gap-1.5 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
         >
-          <IconSearch size={14} />
+          <SearchIcon />
           Search
           <ShortcutKbd name="search" />
         </Button>
@@ -393,5 +385,13 @@ export function Titlebar() {
         <SettingsButton />
       </div>
     </div>
+  );
+}
+
+export function Titlebar() {
+  return (
+    <GlassIconLooks>
+      <TitlebarRow />
+    </GlassIconLooks>
   );
 }

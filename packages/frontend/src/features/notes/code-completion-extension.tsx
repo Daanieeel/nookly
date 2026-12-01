@@ -1,4 +1,4 @@
-import { IconCode } from "@tabler/icons-react";
+import { IconCode } from "#/components/icons.tsx";
 import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";

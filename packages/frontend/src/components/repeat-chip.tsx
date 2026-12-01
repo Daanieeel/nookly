@@ -1,4 +1,4 @@
-import { IconRepeat } from "@tabler/icons-react";
+import { IconRepeat } from "#/components/icons.tsx";
 import { useState } from "react";
 import { z } from "zod";
 import { Calendar } from "#/components/date-input.tsx";

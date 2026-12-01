@@ -7,8 +7,8 @@ import {
   IconStarFilled,
   IconStarOff,
   IconX,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { Fragment, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { badgeVariants } from "@nookly/ui/components/badge";
@@ -80,7 +80,7 @@ const optionKeywords = (option: FilterOption) =>
 export interface FilterField {
   id: string;
   label: string;
-  icon: TablerIcon;
+  icon: AppIcon;
   options: FilterOption[];
 }
 

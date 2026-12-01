@@ -13,7 +13,7 @@ import {
   IconRestore,
   IconTag,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { useCloseAfterSuccess } from "#/components/action-feedback.tsx";

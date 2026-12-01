@@ -6,7 +6,7 @@ import {
   IconRefresh,
   IconReplace,
   IconWorld,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -157,7 +157,7 @@ export function EmbedBlock({ node, updateAttributes, editor }: ReactNodeViewProp
           className="media-card flex w-full items-center gap-3 text-left"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-muted-foreground">
-            <IconWorld className="size-4.5" />
+            <IconWorld size={18} />
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium">{hostOf(url)}</span>

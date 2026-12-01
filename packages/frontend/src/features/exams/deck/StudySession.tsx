@@ -1,6 +1,6 @@
 import { useHasGroupFocus } from "#/components/tab-group-scope.ts";
 import { qk } from "#/lib/query-keys.ts";
-import { IconArrowBackUp, IconArrowLeft, IconConfetti } from "@tabler/icons-react";
+import { IconArrowBackUp, IconArrowLeft, IconConfetti } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";

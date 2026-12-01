@@ -1,6 +1,6 @@
 {
   "name": "@nookly/web",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@blobatar/react": "2.7.0",
+    "@d_danieeel/glass-icons": "workspace:*",
     "@fontsource/nanum-pen-script": "^5.3.0",
     "@nookly/frontend": "workspace:*",
     "@nookly/ui": "workspace:*",
-    "@tabler/icons-react": "^3.53.0",
     "blobatar": "2.7.0",
     "devices.css": "0.2.0",
     "next": "16.4.6",

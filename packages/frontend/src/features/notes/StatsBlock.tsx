@@ -1,4 +1,4 @@
-import { IconNumber } from "@tabler/icons-react";
+import { IconNumber } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { cn } from "@nookly/ui/lib/utils";
@@ -69,6 +69,7 @@ export function StatsBlock(props: ReactNodeViewProps) {
       <div ref={containerRef} className={cn("grid gap-y-3", COLUMNS[stats.length - 1])}>
         {stats.map(([, , hint], index) => (
           <div
+            data-glass-group=""
             key={index}
             className={cn(
               "group/row relative flex min-w-0 flex-col px-3 py-1",

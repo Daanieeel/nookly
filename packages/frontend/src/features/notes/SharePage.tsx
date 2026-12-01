@@ -1,4 +1,4 @@
-import { IconFileExport, IconMarkdown, IconShare } from "@tabler/icons-react";
+import { IconFileExport, IconMarkdown, IconShare } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StatusIcon, statusOf, statusTextClass } from "#/components/action-feedback.tsx";

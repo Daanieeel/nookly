@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconReplace } from "@tabler/icons-react";
+import { IconReplace } from "#/components/icons.tsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { formatDistanceToNow } from "date-fns";
@@ -89,7 +89,7 @@ function EntityCard({
     entity.spaceId !== spaceId ? spaces.find((s) => s.id === entity.spaceId) : undefined;
 
   return (
-    <div className="group/card entity-card flex items-center gap-3">
+    <div data-glass-group="" className="group/card entity-card flex items-center gap-3">
       <button
         type="button"
         onClick={() => openEntity(entity.id, entity.spaceId)}

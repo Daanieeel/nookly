@@ -1,4 +1,4 @@
-import { IconChalkboard, IconX } from "@tabler/icons-react";
+import { IconChalkboard, IconX } from "#/components/icons.tsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { addDays } from "date-fns";
 import { useCallback } from "react";

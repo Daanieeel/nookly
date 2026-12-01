@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconBook2, IconClipboardList, IconNotes, IconPlus } from "@tabler/icons-react";
+import { IconBook2, IconFileTime, IconNotes, IconPlus } from "@/components/icons";
 import {
   Command,
   CommandGroup,
@@ -41,7 +41,7 @@ export function PaletteMock({ locale }: { locale: Locale }) {
               <CommandShortcut className="font-mono">CRS-2</CommandShortcut>
             </CommandItem>
             <CommandItem value={t.items.problemSet}>
-              <IconClipboardList />
+              <IconFileTime />
               {t.items.problemSet}
               <CommandShortcut className="font-mono">ASG-26</CommandShortcut>
             </CommandItem>

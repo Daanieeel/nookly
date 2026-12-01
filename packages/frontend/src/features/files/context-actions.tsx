@@ -7,7 +7,7 @@ import {
   IconExternalLink,
   IconFileUpload,
   IconFolderOpen,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";

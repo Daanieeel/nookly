@@ -11,6 +11,10 @@
     },
     "packages/ui": {},
     "packages/config": {},
+    "packages/glass-icons": {
+      "entry": ["scripts/*.ts", "src/**/*.test.tsx"],
+      "project": ["src/**/*.{ts,tsx}", "scripts/*.ts"]
+    },
     "packages/shared": {
       "entry": ["src/**/*.test.ts", "src/*/index.ts"],
       "project": ["src/**/*.ts"]

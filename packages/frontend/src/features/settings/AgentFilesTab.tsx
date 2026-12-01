@@ -1,4 +1,4 @@
-import { IconFilePlus, IconFolderOpen, IconFolderPlus, IconTrash } from "@tabler/icons-react";
+import { IconFilePlus, IconFolderOpen, IconFolderPlus, IconTrash } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {

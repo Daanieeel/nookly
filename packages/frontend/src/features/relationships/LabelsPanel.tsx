@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconPlus, IconTag } from "@tabler/icons-react";
+import { IconPlus, IconTag } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCreateLabel } from "#/components/label-manager.tsx";
 import { LabelChip } from "#/components/label-chip.tsx";

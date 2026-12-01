@@ -2,6 +2,20 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.0 (2026-12-01)
+
+### Added
+
+- Icons now come to life: point at one, or at its button or row, and it plays a small animation of its own. They stay still if you turn on Reduce Motion.
+
+### Changed
+
+- Nookly has its own new icons across the whole desktop app, with a soft glass look.
+- A Space without its own icon now shows a glass folder in its color.
+- The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.
+- The corners in Settings now match: the window is rounded the same way as the search and the list inside it.
+- On the Backup page, the button for your next step now stands out: choosing a folder first, then backing up.
+
 ## 1.2.3 (2026-11-30)
 
 ### Fixed

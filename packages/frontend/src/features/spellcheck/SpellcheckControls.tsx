@@ -1,4 +1,4 @@
-import { IconFileCode } from "@tabler/icons-react";
+import { IconFileCode } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { StatusButtonContent, useActionStatus } from "#/components/action-feedback.tsx";
 import { revealDictionaryFile } from "#/lib/api/spell.ts";

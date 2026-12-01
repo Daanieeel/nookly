@@ -1,4 +1,4 @@
-import { IconCalendarWeek } from "@tabler/icons-react";
+import { IconCalendarWeek } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { listSpaces } from "#/lib/api/spaces.ts";

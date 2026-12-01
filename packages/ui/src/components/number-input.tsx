@@ -1,4 +1,4 @@
-import { MinusIcon, PlusIcon } from "lucide-react";
+import { MinusIcon, PlusIcon } from "@d_danieeel/glass-icons";
 import { useState } from "react";
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -64,7 +64,7 @@ export function NumberInput({
           small ? "w-5" : "w-8",
         )}
       >
-        <MinusIcon className={small ? "size-3" : "size-3.5"} />
+        <MinusIcon color="currentColor" effects={false} className={small ? "size-3" : "size-3.5"} />
       </button>
       <input
         type="number"
@@ -97,7 +97,7 @@ export function NumberInput({
           small ? "w-5" : "w-8",
         )}
       >
-        <PlusIcon className={small ? "size-3" : "size-3.5"} />
+        <PlusIcon color="currentColor" effects={false} className={small ? "size-3" : "size-3.5"} />
       </button>
     </div>
   );

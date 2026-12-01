@@ -1,6 +1,6 @@
 import { accentInsensitiveFilter } from "#/lib/command-filter.ts";
 import { dialogPopover } from "#/lib/dialog-popover.ts";
-import { IconCheck, IconSelector } from "@tabler/icons-react";
+import { IconCheck, IconSelector } from "#/components/icons.tsx";
 import { Fragment, type ReactNode, useState } from "react";
 import {
   Command,

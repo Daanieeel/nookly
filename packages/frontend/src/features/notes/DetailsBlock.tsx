@@ -1,4 +1,4 @@
-import { IconListDetails } from "@tabler/icons-react";
+import { IconListDetails } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { asString, type JSONAttrValue } from "./block-markdown";
@@ -65,6 +65,7 @@ export function DetailsBlock(props: ReactNodeViewProps) {
       <div ref={containerRef} className="divide-y divide-border">
         {rows.map(([label, value], index) => (
           <div
+            data-glass-group=""
             key={index}
             className="group/row grid min-h-8 grid-cols-[minmax(6rem,12rem)_1fr_auto] items-start gap-3 py-1.5"
           >

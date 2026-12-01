@@ -1,12 +1,12 @@
 import {
-  IconClipboardCheck,
+  IconFileTime,
   IconCommand,
   IconFeather,
   IconFileSearch,
   IconLayoutDashboard,
   IconPlus,
   IconSearch,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { type MenuAction, registerActions } from "./registry";
 
@@ -69,7 +69,7 @@ export function appActions<T>(): MenuAction<T>[] {
       id: "quick-assignment",
       group: "app",
       label: "Quick Assignment",
-      icon: IconClipboardCheck,
+      icon: IconFileTime,
       shortcutName: "quickAssignment",
       afterClose: true,
       run: () => useNavStore.getState().setNewAssignmentOpen(true),

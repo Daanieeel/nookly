@@ -8,7 +8,7 @@ import {
   IconRefresh,
   IconWifiOff,
   type Icon,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReactNode } from "react";
 import { Skeleton } from "skullet/react";

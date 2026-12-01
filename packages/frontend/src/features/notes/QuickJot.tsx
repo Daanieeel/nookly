@@ -1,6 +1,6 @@
 import { qk } from "#/lib/query-keys.ts";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { IconChevronDown, IconFeather } from "@tabler/icons-react";
+import { IconChevronDown, IconFeather } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notify } from "#/components/notify.tsx";

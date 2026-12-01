@@ -1,5 +1,5 @@
 import { ConfirmPermanentDialog } from "#/components/confirm-permanent-dialog.tsx";
-import { IconPlus, IconTag, IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconTag, IconTrash } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -308,7 +308,10 @@ function LabelRow({ label, labels }: { label: Label; labels: Label[] }) {
   };
 
   return (
-    <li className="group/row flex h-9 items-center gap-1 rounded-md px-2 hover:bg-accent/50">
+    <li
+      data-glass-group=""
+      className="group/row flex h-9 items-center gap-1 rounded-md px-2 hover:bg-accent/50"
+    >
       <Popover>
         <Tooltip>
           <TooltipTrigger asChild>

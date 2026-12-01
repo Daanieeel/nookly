@@ -154,6 +154,7 @@ function TaskCardBody({
     (show("labels") && task.labelIds.length > 0);
   return (
     <div
+      data-glass-group=""
       className={cn(
         "group/card relative isolate flex shrink-0 flex-col gap-1.5 p-3",
         !interactive && "pointer-events-none",

@@ -20,7 +20,7 @@ import {
   IconSettings,
   IconTag,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { contextTarget } from "#/components/context-menu/registry.ts";
@@ -39,22 +39,23 @@ import {
 import { RemoveModuleDialog } from "#/components/sidebar/remove-module-dialog.tsx";
 import { reorderSpaceModules } from "#/lib/api/spaces.ts";
 import type { Space } from "#/lib/api/types.ts";
-import { MODULE_ICONS, MODULE_LABELS, type ModuleKey } from "#/lib/modules.ts";
+import { MODULE_LABELS, type ModuleKey } from "#/lib/modules.ts";
 import { qk } from "#/lib/query-keys.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { cn } from "@nookly/ui/lib/utils";
 import { ExpandableModuleChildren, EXPANDABLE_MODULE_KEYS } from "./expandable-module-children";
 import { ModuleRowMeta } from "./module-row-meta";
+import { MODULE_GLASS_ICONS } from "#/components/glass-icons.tsx";
 import { SpaceIcon } from "./space-icon";
 import type { SpaceDialog } from "./space-dialogs";
 import { useSpaceModules } from "./use-space-modules";
 
 /// The floating preview a module row shows while it follows the pointer during a drag.
 function ModuleDragPreview({ moduleKey }: { moduleKey: ModuleKey }) {
-  const Icon = MODULE_ICONS[moduleKey];
+  const Icon = MODULE_GLASS_ICONS[moduleKey];
   return (
     <div className="flex items-center gap-2 rounded-md border bg-sidebar px-2 py-1.5 text-sm shadow-md">
-      <Icon className="size-4" />
+      <Icon className="size-5" />
       <span className="truncate">{MODULE_LABELS[moduleKey]}</span>
     </div>
   );
@@ -135,6 +136,8 @@ export function SpaceHeader({
   return (
     <div
       className="group/space-header flex h-7 items-center gap-2 px-2 text-xs font-medium text-sidebar-foreground/70"
+      // No button, but the Space's icon belongs to the whole line.
+      data-glass-group=""
       {...contextTarget("space", {
         space,
         openSettings: () => onOpenDialog({ kind: "settings", space }),
@@ -187,7 +190,7 @@ export function ModuleRow({
   active: boolean;
   onNavigate: () => void;
 }) {
-  const Icon = MODULE_ICONS[moduleKey];
+  const Icon = MODULE_GLASS_ICONS[moduleKey];
   const openViewModule = useNavStore(
     (s) =>
       s.view.kind === "module" &&
@@ -233,7 +236,7 @@ export function ModuleRow({
           tooltip={MODULE_LABELS[moduleKey]}
           isActive={active}
           onClick={onNavigate}
-          className={cn("pl-6", expandable && "pr-7")}
+          className={cn("pl-6 [&>svg]:size-5", expandable && "pr-7")}
         >
           <Icon />
           <span className="truncate">{MODULE_LABELS[moduleKey]}</span>

@@ -1,4 +1,4 @@
-import { IconCheck, IconTagOff } from "@tabler/icons-react";
+import { IconCheck, IconTagOff } from "#/components/icons.tsx";
 import { type LabelCounts, UNLABELLED, labelCounts, togglePick } from "@nookly/shared/label-shelf";
 import { LabelDot } from "#/components/label-chip.tsx";
 import type { FileEntity, Label } from "#/lib/api/types.ts";

@@ -1,4 +1,4 @@
-import { IconBinaryTree } from "@tabler/icons-react";
+import { IconBinaryTree } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { cn } from "@nookly/ui/lib/utils";
@@ -77,7 +77,7 @@ export function TreeBlock(props: ReactNodeViewProps) {
     >
       <div ref={containerRef}>
         {rows.map((row, index) => (
-          <div key={index} className="group/row flex h-7 items-stretch">
+          <div data-glass-group="" key={index} className="group/row flex h-7 items-stretch">
             {connectors[index].through.map((through, level) => (
               <span key={level} aria-hidden className={cn("relative shrink-0", LEVEL_WIDTH)}>
                 {through && (

@@ -1,7 +1,7 @@
 import { LegalLinks } from "#/features/sync/legal-links.tsx";
 import { SYNC_ROWS, SyncServerControl } from "#/features/sync/SyncSettings.tsx";
 import { LatexMacrosPanel } from "./LatexMacrosPanel";
-import { IconRefresh, IconSparkles } from "@tabler/icons-react";
+import { IconRefresh, IconSparkles } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { StatusButtonContent, useActionStatus } from "#/components/action-feedback.tsx";

@@ -1,4 +1,9 @@
-import { IconClockEdit, IconClockPlus, IconCalendarEvent, IconTagOff } from "@tabler/icons-react";
+import {
+  IconClockEdit,
+  IconClockPlus,
+  IconCalendarEvent,
+  IconTagOff,
+} from "#/components/icons.tsx";
 import type { GroupDef } from "#/components/grouped-view/grouping.ts";
 import { LabelDot } from "#/components/label-chip.tsx";
 import type { Label, Space, Task, TaskStatus } from "#/lib/api/types.ts";

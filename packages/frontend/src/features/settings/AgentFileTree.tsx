@@ -4,7 +4,7 @@ import {
   IconFolder,
   IconFolderOpen,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { cn } from "@nookly/ui/lib/utils";
@@ -102,6 +102,7 @@ export function AgentFileTree({
         return (
           <li key={node.path}>
             <div
+              data-glass-group=""
               className={cn(
                 "group flex items-center rounded-md hover:bg-accent",
                 node.path === activeFolder && "bg-accent/60",

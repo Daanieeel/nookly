@@ -4,7 +4,7 @@ import {
   IconCalendarEvent,
   IconCalendarPlus,
   IconCircleDot,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { FilterField } from "#/components/filter-menu.tsx";
 import type { TaskStatus } from "#/lib/api/types.ts";
 import { EFFORT_STEPS, effortLabel } from "#/lib/effort.ts";

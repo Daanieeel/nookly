@@ -34,6 +34,12 @@ describe("notify", () => {
       act(() => void notify[kind]("Something happened"));
       const message = await screen.findByText("Something happened");
       expect(message.querySelector("svg")).not.toBeNull();
+      expect(message.querySelector("svg filter")).toBeNull();
+      // Painted by the state's text colour, so the kind shows at a glance.
+      expect(message.querySelector("svg linearGradient stop")).toHaveAttribute(
+        "stop-color",
+        "currentColor",
+      );
     },
   );
 
@@ -142,7 +148,7 @@ describe("notify", () => {
     act(() => void notify.warning("Careful"));
     const icon = (await screen.findByText("Careful")).querySelector("svg");
     expect(icon).toHaveClass("text-warning");
-    expect(icon?.getAttribute("class")).toContain("lucide-triangle-alert");
+    expect(icon).toHaveAttribute("data-glass-icon", "warning");
   });
 
   it("draws a caution as a circle with an exclamation mark in the caution color", async () => {
@@ -150,7 +156,7 @@ describe("notify", () => {
     act(() => void notify.caution("Heads up"));
     const icon = (await screen.findByText("Heads up")).querySelector("svg");
     expect(icon).toHaveClass("text-caution");
-    expect(icon?.getAttribute("class")).toContain("lucide-circle-alert");
+    expect(icon).toHaveAttribute("data-glass-icon", "circle-alert");
   });
 
   it("keeps an error's triangle apart from a warning's by color", async () => {

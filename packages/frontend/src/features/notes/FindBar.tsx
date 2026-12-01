@@ -8,7 +8,7 @@ import {
   IconReplace,
   IconSelectAll,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";

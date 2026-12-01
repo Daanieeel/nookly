@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { IconSchool } from "@tabler/icons-react";
+import { IconSchool } from "#/components/icons.tsx";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import { expectNoA11yViolations } from "#/test/axe.ts";

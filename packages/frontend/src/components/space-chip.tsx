@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Space } from "#/lib/api/types.ts";
-import { IconFolder } from "@tabler/icons-react";
+import { IconFolder } from "#/components/icons.tsx";
 import { renderIconValue } from "#/components/entity-icon.tsx";
 import { cn } from "@nookly/ui/lib/utils";
 

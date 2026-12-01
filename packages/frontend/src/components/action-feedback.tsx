@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCheck, IconLoader2 } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconLoader2 } from "#/components/icons.tsx";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { cn } from "@nookly/ui/lib/utils";
 import { FIELD_ERROR_CLASSES } from "#/classes.ts";

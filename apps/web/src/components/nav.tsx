@@ -1,4 +1,4 @@
-import { IconMenu2 } from "@tabler/icons-react";
+import { IconMenu2 } from "@/components/icons";
 import { dictionary } from "@/content";
 import { type Locale, type Page, pathFor } from "@/lib/i18n";
 import { starCount } from "@/lib/releases";

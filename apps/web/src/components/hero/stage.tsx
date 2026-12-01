@@ -13,36 +13,39 @@ import {
   useState,
 } from "react";
 import {
-  IconArrowLeft,
-  IconArrowRight,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookIcon,
+  CalendarClockIcon,
+  CalendarIcon,
+  CardsIcon,
+  ChartIcon,
+  CheckSquareIcon,
+  FileTimeIcon,
+  DashboardIcon,
+  FeatherIcon,
+  GearIcon,
+  type GlassIcon,
+  GraduationCapIcon,
+  NoteIcon,
+  PinIcon,
+  SearchIcon,
+  SidebarLeftCollapseIcon,
+  SlidersIcon,
+  TrashIcon,
   IconBook2,
   IconBriefcase,
-  IconCalendarStats,
-  IconCalendarWeek,
-  IconCards,
-  IconChecklist,
   IconChevronRight,
-  IconClipboardCheck,
-  IconClipboardList,
-  IconFeather,
   IconHome,
-  IconLayoutDashboard,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconMenu2,
-  IconNotes,
-  IconPin,
   IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlus,
-  IconReportAnalytics,
-  IconSchool,
-  IconSearch,
-  IconSettings,
   IconStack2,
-  IconTrash,
   IconWifi,
-} from "@tabler/icons-react";
+} from "@/components/icons";
 import { Card } from "@nookly/ui/components/card";
 import { Kbd } from "@nookly/ui/components/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
@@ -521,12 +524,17 @@ type ShellProps = {
   noteTitle: string;
 };
 
+/// A grey drawing in the bars is a little larger than an icon in the text colour, as it fills
+/// less of its box.
+const BAR_GLASS = "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5";
+
 /// A small ghost button of the app's bars, with its icon.
-function BarIcon({ icon: Icon, className }: { icon: Icon; className?: string }) {
+function BarIcon({ icon: Icon, className }: { icon: Icon | GlassIcon; className?: string }) {
   return (
     <span
       className={cn(
         "flex size-7 shrink-0 items-center justify-center rounded-md text-foreground [&_svg]:size-4",
+        BAR_GLASS,
         className,
       )}
     >
@@ -538,8 +546,13 @@ function BarIcon({ icon: Icon, className }: { icon: Icon; className?: string }) 
 /// The titlebar's path to the page, as the app's `Breadcrumbs` writes it: the pages that
 /// span every Space by name, a module after its Space, a note after its Space with its key.
 function Crumbs({ view, t, note }: { view: View; t: Stage; note: string }) {
-  const crumb = (icon: Icon, label: string, key?: string) => (
-    <span className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm [&_svg]:size-3.5 [&_svg]:shrink-0">
+  const crumb = (icon: GlassIcon, label: string, key?: string) => (
+    <span
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 px-1.5 text-sm [&_svg]:size-3.5 [&_svg]:shrink-0",
+        BAR_GLASS,
+      )}
+    >
       {key && (
         <span className="shrink-0 font-mono text-xs text-foreground tabular-nums">{key}</span>
       )}
@@ -558,34 +571,34 @@ function Crumbs({ view, t, note }: { view: View; t: Stage; note: string }) {
   );
   switch (view) {
     case "dashboard":
-      return crumb(IconLayoutDashboard, t.items.dashboard);
+      return crumb(DashboardIcon, t.items.dashboard);
     case "tasks":
-      return crumb(IconChecklist, t.items.tasks);
+      return crumb(CheckSquareIcon, t.items.tasks);
     case "note":
       return (
         <>
           {space}
-          {crumb(IconNotes, note, "NOT-115")}
+          {crumb(NoteIcon, note, "NOT-115")}
         </>
       );
     case "courses":
       return (
         <>
           {space}
-          {crumb(IconBook2, t.modules.courses)}
+          {crumb(BookIcon, t.modules.courses)}
         </>
       );
     case "moodle":
       return (
         <>
           {space}
-          {crumb(IconSchool, t.modules.moodle)}
+          {crumb(GraduationCapIcon, t.modules.moodle)}
         </>
       );
   }
 }
 
-function Glyph({ icon: Icon }: { icon: Icon }) {
+function Glyph({ icon: Icon }: { icon: GlassIcon }) {
   return <Icon />;
 }
 
@@ -641,8 +654,8 @@ function Window({
           </span>
         )}
         <span className="flex shrink-0 items-center">
-          <BarIcon icon={IconArrowLeft} />
-          <BarIcon icon={IconArrowRight} className="opacity-50" />
+          <BarIcon icon={ArrowLeftIcon} />
+          <BarIcon icon={ArrowRightIcon} className="opacity-50" />
         </span>
         <span data-breadcrumb className="flex min-w-0 items-center gap-1.5">
           <Crumbs view={view} t={t} note={props.noteTitle} />
@@ -663,14 +676,14 @@ function Window({
           )}
           <span
             data-tour-target="search"
-            className="flex h-8 items-center gap-1.5 px-2.5 [&_svg]:size-3.5"
+            className="flex h-8 items-center gap-1.5 px-2.5 [&_svg]:size-4.5"
           >
-            <IconSearch />
+            <SearchIcon />
             {t.search}
             <Kbd>⌘K</Kbd>
           </span>
           <span className="ml-1 flex size-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
-            <IconSettings size={14} />
+            <GearIcon className="size-4.5" />
           </span>
         </span>
       </div>
@@ -764,31 +777,31 @@ function PaletteLayer({ palette, here, locale }: ShellProps) {
   );
 }
 
-type RowSpec = { icon: Icon; label: string; target?: View };
+type RowSpec = { icon: GlassIcon; label: string; target?: View };
 
 /// The sidebar as `AppSidebar` draws it: the mascot's card with the day, the customize
 /// button, the pages that span every Space, the active Space's name over its modules,
 /// then the bottom row with the Spaces. The rows the tour visits say so.
 function SidebarList({ view, t }: { view: View; t: Stage }) {
   const top: RowSpec[] = [
-    { icon: IconLayoutDashboard, label: t.items.dashboard, target: "dashboard" },
-    { icon: IconCalendarWeek, label: t.items.calendar },
-    { icon: IconChecklist, label: t.items.tasks, target: "tasks" },
-    { icon: IconClipboardCheck, label: t.items.assignments },
-    { icon: IconPin, label: t.items.pinned },
-    { icon: IconFeather, label: t.items.jot },
+    { icon: DashboardIcon, label: t.items.dashboard, target: "dashboard" },
+    { icon: CalendarIcon, label: t.items.calendar },
+    { icon: CheckSquareIcon, label: t.items.tasks, target: "tasks" },
+    { icon: FileTimeIcon, label: t.items.assignments },
+    { icon: PinIcon, label: t.items.pinned },
+    { icon: FeatherIcon, label: t.items.jot },
   ];
-  // The Space's modules, with the icons `MODULE_ICONS` gives them. Tasks is open on its
+  // The Space's modules, with the drawings `MODULE_GLASS_ICONS` gives them. Tasks is open on its
   // saved Views, as the row expands in the app.
   const modules: RowSpec[] = [
-    { icon: IconChecklist, label: t.modules.tasks },
-    { icon: IconClipboardList, label: t.modules.assignments },
-    { icon: IconBook2, label: t.modules.courses, target: "courses" },
-    { icon: IconCalendarStats, label: t.modules.exams },
-    { icon: IconNotes, label: t.modules.notes },
-    { icon: IconCards, label: t.modules.decks },
-    { icon: IconSchool, label: t.modules.moodle, target: "moodle" },
-    { icon: IconReportAnalytics, label: t.modules.grades },
+    { icon: CheckSquareIcon, label: t.modules.tasks },
+    { icon: FileTimeIcon, label: t.modules.assignments },
+    { icon: BookIcon, label: t.modules.courses, target: "courses" },
+    { icon: CalendarClockIcon, label: t.modules.exams },
+    { icon: NoteIcon, label: t.modules.notes },
+    { icon: CardsIcon, label: t.modules.decks },
+    { icon: GraduationCapIcon, label: t.modules.moodle, target: "moodle" },
+    { icon: ChartIcon, label: t.modules.grades },
   ];
   return (
     <div className="flex h-full flex-col">
@@ -802,7 +815,7 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
         </span>
       </Card>
       <span className="mb-2 flex justify-end">
-        <BarIcon icon={IconSettings} className="text-sidebar-foreground" />
+        <BarIcon icon={SlidersIcon} className="text-sidebar-foreground" />
       </span>
       <div className="flex flex-col gap-0.5">
         {top.map((row) => (
@@ -833,8 +846,11 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
           <IconBriefcase size={15} style={{ color: WORK }} />
         </span>
         <span className="mx-1 ml-auto h-4 w-px shrink-0 bg-sidebar-border" />
-        <BarIcon icon={IconTrash} />
-        <BarIcon icon={IconLayoutSidebarLeftCollapse} />
+        <BarIcon icon={TrashIcon} />
+        <BarIcon
+          icon={SidebarLeftCollapseIcon}
+          className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.75"
+        />
       </div>
     </div>
   );
@@ -869,7 +885,7 @@ function Row({ icon: Icon, label, target, active }: RowSpec & { active: boolean 
         active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
       )}
     >
-      <Icon size={16} className="shrink-0" />
+      <Icon className="size-5 shrink-0" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </span>
   );

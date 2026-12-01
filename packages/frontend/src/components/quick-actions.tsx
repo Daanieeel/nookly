@@ -3,7 +3,7 @@ import {
   IconCalendarWeek,
   IconCheck,
   IconChecklist,
-  IconClipboardCheck,
+  IconFileTime,
   IconColumnInsertLeft,
   IconColumnInsertRight,
   IconDeviceDesktop,
@@ -19,8 +19,8 @@ import {
   IconSettings,
   IconSun,
   IconTrash,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { useEffect, useState } from "react";
@@ -239,7 +239,7 @@ interface ActionEntry {
   node: ReactNode;
 }
 
-const THEME_OPTIONS: { theme: Theme; label: string; icon: TablerIcon }[] = [
+const THEME_OPTIONS: { theme: Theme; label: string; icon: AppIcon }[] = [
   { theme: "light", label: "Light", icon: IconSun },
   { theme: "dark", label: "Dark", icon: IconMoon },
   { theme: "system", label: "System", icon: IconDeviceDesktop },
@@ -337,7 +337,7 @@ export function QuickActions({
 
   function simpleItem(
     id: string,
-    icon: TablerIcon | null,
+    icon: AppIcon | null,
     label: string,
     run: () => void,
     hint?: ReactNode,
@@ -575,7 +575,7 @@ export function QuickActions({
       },
       {
         id: "assignments",
-        icon: IconClipboardCheck,
+        icon: IconFileTime,
         label: "Assignments",
         keywords: "homework overview all spaces",
       },

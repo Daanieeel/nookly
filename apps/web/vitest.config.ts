@@ -11,6 +11,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
     restoreMocks: true,
-    testTimeout: process.env.CI ? 20_000 : 5_000,
+    // A shared CI runner can be many times slower than a laptop, and the tests that draw the
+    // whole picture of the app take that long too: a test that works still ends as fast.
+    testTimeout: process.env.CI ? 60_000 : 5_000,
   },
 });

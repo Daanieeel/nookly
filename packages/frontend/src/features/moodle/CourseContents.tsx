@@ -1,4 +1,4 @@
-import { IconBook2, IconExternalLink } from "@tabler/icons-react";
+import { IconBook2, IconExternalLink } from "#/components/icons.tsx";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { FieldError } from "#/components/action-feedback.tsx";
 import { Button } from "@nookly/ui/components/button";

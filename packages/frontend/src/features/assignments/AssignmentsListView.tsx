@@ -1,4 +1,4 @@
-import { IconCalendarEvent, IconClipboardCheck, IconSchool } from "@tabler/icons-react";
+import { IconCalendarEvent, IconFileTime, IconSchool } from "#/components/icons.tsx";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -165,7 +165,7 @@ export function AssignmentsListView({
       })}
     >
       <ModuleViewHeader
-        icon={IconClipboardCheck}
+        icon={IconFileTime}
         title="Assignments"
         view={view}
         viewMenu
@@ -196,7 +196,7 @@ export function AssignmentsListView({
       {!isPending && assignments.length === 0 ? (
         <div className="p-6">
           <EmptyState
-            icon={IconClipboardCheck}
+            icon={IconFileTime}
             title="No assignments yet"
             description="Press C to add one. Pick its Course and due date, the rest comes later."
             action={{ label: "New assignment", onClick: startCreate }}

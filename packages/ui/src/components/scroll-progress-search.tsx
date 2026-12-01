@@ -1,5 +1,5 @@
 import * as React from "react";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon } from "@d_danieeel/glass-icons";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 
 import { cn } from "@nookly/ui/lib/utils";
@@ -323,6 +323,8 @@ const ScrollProgressSearch = ({
                 {searchable && (
                   <div className="relative mb-1 shrink-0">
                     <SearchIcon
+                      color="currentColor"
+                      effects={false}
                       className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
                       aria-hidden
                     />

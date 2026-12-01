@@ -1,4 +1,4 @@
-import { type Icon as TablerIcon, IconFilterOff, IconPlus } from "@tabler/icons-react";
+import { type Icon as AppIcon, IconFilterOff, IconPlus } from "#/components/icons.tsx";
 import type { ReactNode } from "react";
 import { entityTarget } from "#/components/context-menu/registry.ts";
 import { type ActiveFilter, type FilterField, FilterMenu } from "#/components/filter-menu.tsx";
@@ -38,7 +38,7 @@ export function ModuleViewHeader<D>({
   display,
   query,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   title: string;
   view: SavedView | undefined;
   viewMenu?: boolean;

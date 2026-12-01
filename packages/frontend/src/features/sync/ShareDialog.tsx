@@ -1,5 +1,5 @@
 import type { Share, ShareRole } from "@nookly/shared/api";
-import { IconMail, IconUserMinus } from "@tabler/icons-react";
+import { IconMail, IconUserMinus } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";

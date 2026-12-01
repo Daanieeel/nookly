@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps, type ComponentType } from "react";
-import { IconEye, IconEyeOff, IconLock } from "@tabler/icons-react";
+import { IconEye, IconEyeOff, IconLock } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";

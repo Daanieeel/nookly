@@ -9,7 +9,7 @@ import {
   signInDetail,
   signInProviders,
 } from "@nookly/shared/api";
-import { IconDots } from "@tabler/icons-react";
+import { IconDots } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

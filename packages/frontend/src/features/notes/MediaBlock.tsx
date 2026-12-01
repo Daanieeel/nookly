@@ -13,7 +13,7 @@ import {
   IconReplace,
   IconRoute,
   IconUpload,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -322,7 +322,7 @@ export function MediaBlock({ node, updateAttributes, extension, editor }: ReactN
         ) : problem && source ? (
           <div data-testid="media-problem" className="media-card flex items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-muted-foreground">
-              <IconFileOff className="size-4.5" />
+              <IconFileOff size={18} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{PROBLEMS[problem].title}</span>
@@ -370,6 +370,7 @@ export function MediaBlock({ node, updateAttributes, extension, editor }: ReactN
         ) : (
           // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Cmd or Ctrl and click is a pointer shortcut; the toolbar's Open File is the keyboard way
           <div
+            data-glass-group=""
             className={cn(
               "media-card flex flex-col gap-2",
               kind === "file" && source.entity && "cursor-pointer",
@@ -378,7 +379,7 @@ export function MediaBlock({ node, updateAttributes, extension, editor }: ReactN
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-muted-foreground">
-                <Icon className="size-4.5" />
+                <Icon size={18} />
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium">{source.name}</span>

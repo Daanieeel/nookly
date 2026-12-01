@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react";
+import type { Icon as AppIcon } from "#/components/icons.tsx";
 import type { ReactNode } from "react";
 import { Button } from "@nookly/ui/components/button";
 import {
@@ -95,7 +95,7 @@ function Row({
 }
 
 /// An empty list reads as one quiet row in the list's own rhythm.
-export function EmptyRow({ icon: Icon, children }: { icon: TablerIcon; children: ReactNode }) {
+export function EmptyRow({ icon: Icon, children }: { icon: AppIcon; children: ReactNode }) {
   return (
     <p className="flex h-7 items-center gap-2 px-2 text-sm text-muted-foreground">
       <Icon size={14} className="shrink-0" />
@@ -135,7 +135,7 @@ export function TabbedPanel<Id extends string>({
   onTabChange,
   children,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   title: string;
   tabs: TabDef<Id>[];
   tab: Id;

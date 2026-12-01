@@ -1,4 +1,4 @@
-import { IconBook2 } from "@tabler/icons-react";
+import { IconBook2 } from "#/components/icons.tsx";
 import { MoodleFrame } from "./MoodleFrame.tsx";
 import { MoodleData, MoodleEmpty } from "./MoodleStates.tsx";
 import { MoodleHtml } from "./MoodleHtml.tsx";

@@ -1,4 +1,4 @@
-import { IconNotebook, IconNote, IconPlus } from "@tabler/icons-react";
+import { IconNotebook, IconNote, IconPlus } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { MarkdownEditor } from "#/components/markdown-editor.tsx";

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconCheck, IconTerminal2 } from "@tabler/icons-react";
+import { IconCheck, IconTerminal2 } from "#/components/icons.tsx";
 import { useState } from "react";
 import { CardDismissButton } from "#/components/sidebar/card-dismiss-button.tsx";
 import { StatusAnnouncer, StatusIcon, statusOf } from "#/components/action-feedback.tsx";

@@ -1,6 +1,6 @@
 "use client";
 
-import { IconList } from "@tabler/icons-react";
+import { IconList } from "@/components/icons";
 import { useState } from "react";
 
 /// A pill at the foot of the screen that opens the license's parts and jumps to one, so the

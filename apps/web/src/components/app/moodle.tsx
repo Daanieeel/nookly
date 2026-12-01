@@ -1,4 +1,4 @@
-import { IconFile } from "@tabler/icons-react";
+import { IconFile } from "@/components/icons";
 import { badgeVariants } from "@nookly/ui/classes";
 import { cn } from "@nookly/ui/lib/utils";
 import { samples } from "@/content/samples";

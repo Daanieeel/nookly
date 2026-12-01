@@ -1,4 +1,4 @@
-import { IconCheck, type Icon as TablerIcon } from "@tabler/icons-react";
+import { IconCheck, type Icon as AppIcon } from "#/components/icons.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
@@ -79,9 +79,7 @@ function isLabelFn<T>(label: string | ((target: T) => string)): label is (target
   return typeof label === "function";
 }
 
-function isIconFn<T>(
-  icon: TablerIcon | ((target: T) => TablerIcon),
-): icon is (target: T) => TablerIcon {
+function isIconFn<T>(icon: AppIcon | ((target: T) => AppIcon)): icon is (target: T) => AppIcon {
   return typeof icon === "function";
 }
 

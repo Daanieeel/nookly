@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconArrowUp, IconLink, IconPaperclip, IconPlus, IconUpload } from "@tabler/icons-react";
+import { IconArrowUp, IconLink, IconPaperclip, IconPlus, IconUpload } from "#/components/icons.tsx";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -215,7 +215,7 @@ export function AttachmentsPanel({ entity }: { entity: Entity }) {
           };
         })}
         renderRow={(a) => (
-          <div className="group flex items-center gap-1">
+          <div data-glass-group="" className="group flex items-center gap-1">
             <div className="min-w-0 flex-1">
               <EntityRow entityId={a.entityId} currentSpaceId={entity.spaceId} label={a.label} />
             </div>

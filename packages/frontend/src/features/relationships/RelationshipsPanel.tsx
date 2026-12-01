@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconLink, IconPlus } from "@tabler/icons-react";
+import { IconLink, IconPlus } from "#/components/icons.tsx";
 import { type Query, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusButtonContent, StatusIcon, statusOf } from "#/components/action-feedback.tsx";
 import { Button } from "@nookly/ui/components/button";
@@ -228,7 +228,7 @@ export function RelationshipsPanel({ entity }: { entity: Entity }) {
           );
         }}
         renderRow={(r) => (
-          <div className="group flex items-center gap-1">
+          <div data-glass-group="" className="group flex items-center gap-1">
             <div className="min-w-0 flex-1">
               <EntityRow entityId={r.entityId} currentSpaceId={entity.spaceId} label={r.label} />
             </div>

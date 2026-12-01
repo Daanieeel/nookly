@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { IconPin, IconSchool } from "@tabler/icons-react";
+import { IconPin, IconSchool } from "#/components/icons.tsx";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
@@ -202,11 +202,10 @@ describe("the star on a filter chip", () => {
 
   it("is a crossed out star while the field is a quick filter, as pressing it removes it", () => {
     const { rerender } = render(<Menu start={[course("c1")]} />);
-    const star = () =>
-      screen.getByRole("button", { name: /Quick Filters/ }).querySelector("svg")?.classList;
-    expect(star()).toContain("tabler-icon-star");
+    const star = () => screen.getByRole("button", { name: /Quick Filters/ }).querySelector("svg");
+    expect(star()).toHaveAttribute("data-glass-icon", "star-outline");
     rerender(<Menu start={[course("c1")]} favorites={["course"]} />);
-    expect(star()).toContain("tabler-icon-star-off");
+    expect(star()).toHaveAttribute("data-glass-icon", "star-off");
   });
 
   it("stars the chip's field", async () => {

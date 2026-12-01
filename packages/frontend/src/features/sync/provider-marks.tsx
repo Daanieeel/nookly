@@ -1,4 +1,4 @@
-import { IconBrandAppleFilled, IconLock } from "@tabler/icons-react";
+import { IconBrandAppleFilled, IconLock } from "#/components/icons.tsx";
 import { cn } from "@nookly/ui/lib/utils";
 import type { ReactNode } from "react";
 

@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-01",
+      "title": "New icons that move",
+      "summary": "A soft glass look for every icon, and a playful bounce when you point at one.",
+      "highlights": [
+        {
+          "title": "New icons",
+          "description": "Nookly draws its own icons now, with a soft glass look. Icons you picked yourself get the new style too.",
+          "icon": "sparkles",
+          "tag": "Improved"
+        },
+        {
+          "title": "Icons that come to life",
+          "description": "Point at an icon, or at its button, and it plays a small animation of its own. With Reduce Motion on, they stay still.",
+          "icon": "mood-smile",
+          "tag": "New"
+        }
+      ],
+      "more": {
+        "Improved": [
+          "The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.",
+          "The corners in Settings now match each other.",
+          "On the Backup page, the button for your next step now stands out."
+        ]
+      }
+    },
+    {
       "version": "1.2.3",
       "date": "2026-11-30",
       "highlights": [],

@@ -7,7 +7,7 @@ import {
   IconPin,
   IconPinnedOff,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { registerActions } from "#/components/context-menu/registry.ts";
 import { tabGroups, useNavStore } from "#/lib/store/nav.ts";
 import { canSplitRight, findTab, groupOfTab } from "#/lib/store/tab-groups.ts";

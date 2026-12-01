@@ -1,4 +1,4 @@
-import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "@tabler/icons-react";
+import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "#/components/icons.tsx";
 import { Fragment, type ReactNode, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { cn } from "@nookly/ui/lib/utils";
@@ -105,6 +105,7 @@ function GroupHeader<T>({
   return (
     <div className={cn(!nested && "sticky top-0 z-10 bg-card")}>
       <div
+        data-glass-group=""
         className={cn(
           "group/header flex items-center gap-2 border-b px-2",
           nested ? "h-8 border-border/60 pl-6" : "h-9 border-border bg-foreground/4",

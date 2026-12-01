@@ -7,7 +7,7 @@ import {
   IconRowRemove,
   IconTableOff,
   IconTableRow,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import type { Editor } from "@tiptap/react";
 import { type CSSProperties, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

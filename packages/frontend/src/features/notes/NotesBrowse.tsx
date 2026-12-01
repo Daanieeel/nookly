@@ -1,4 +1,4 @@
-import { IconPin } from "@tabler/icons-react";
+import { IconPin } from "#/components/icons.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { entityTarget } from "#/components/context-menu/registry.ts";

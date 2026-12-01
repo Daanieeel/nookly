@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconAt } from "@tabler/icons-react";
+import { IconAt } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { listBlocks } from "#/lib/api/notes.ts";
 import type { Entity } from "#/lib/api/types.ts";

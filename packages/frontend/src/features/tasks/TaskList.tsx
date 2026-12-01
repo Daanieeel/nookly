@@ -1,5 +1,5 @@
 import { RepeatIcon } from "./RepeatIcon";
-import { IconCircleDot } from "@tabler/icons-react";
+import { IconCircleDot } from "#/components/icons.tsx";
 import type { ViewGroup } from "#/components/grouped-view/grouping.ts";
 import { GroupedList } from "#/components/grouped-view/grouped-list.tsx";
 import { entityTarget } from "#/components/context-menu/registry.ts";

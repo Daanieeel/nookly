@@ -1,6 +1,6 @@
 import { useCreateLabel } from "#/components/label-manager.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconBolt } from "@tabler/icons-react";
+import { IconBolt } from "#/components/icons.tsx";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { SpaceChip } from "#/components/space-chip.tsx";
 import { DueColumns } from "#/components/due-columns.tsx";

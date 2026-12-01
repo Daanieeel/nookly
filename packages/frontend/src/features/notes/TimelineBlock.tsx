@@ -1,4 +1,4 @@
-import { IconTimeline } from "@tabler/icons-react";
+import { IconTimeline } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
@@ -63,7 +63,11 @@ export function TimelineBlock(props: ReactNodeViewProps) {
     >
       <div ref={containerRef}>
         {rows.map((row, index) => (
-          <div key={index} className="group/row relative flex h-7 items-center gap-2">
+          <div
+            data-glass-group=""
+            key={index}
+            className="group/row relative flex h-7 items-center gap-2"
+          >
             {index < rows.length - 1 && (
               <span
                 aria-hidden

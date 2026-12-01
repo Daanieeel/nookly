@@ -1,4 +1,4 @@
-import { IconExternalLink, IconFileOff } from "@tabler/icons-react";
+import { IconExternalLink, IconFileOff } from "#/components/icons.tsx";
 import { useMemo } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { SkeletonBox } from "skullet/react";

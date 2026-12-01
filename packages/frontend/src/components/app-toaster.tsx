@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react";
+import { IconX } from "#/components/icons.tsx";
 import { useSonner } from "sonner";
 import { Button } from "@nookly/ui/components/button";
 import { Toaster } from "@nookly/ui/components/sonner";

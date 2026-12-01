@@ -5,7 +5,7 @@ import {
   IconPinFilled,
   IconTopologyStar3,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { type ActionStatus, StatusAnnouncer, StatusIcon } from "#/components/action-feedback.tsx";

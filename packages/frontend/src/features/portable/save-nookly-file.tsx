@@ -1,4 +1,4 @@
-import { IconFileExport } from "@tabler/icons-react";
+import { IconFileExport } from "#/components/icons.tsx";
 import { save } from "@tauri-apps/plugin-dialog";
 import { FeedbackMenuItem } from "#/components/feedback-menu-item.tsx";
 import { notify } from "#/components/notify.tsx";

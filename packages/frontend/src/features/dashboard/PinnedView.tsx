@@ -1,4 +1,4 @@
-import { IconPin } from "@tabler/icons-react";
+import { IconPin } from "#/components/icons.tsx";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCoursesRelationships,

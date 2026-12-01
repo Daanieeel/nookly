@@ -5,7 +5,7 @@ import {
   IconSnowflake,
   IconSun,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

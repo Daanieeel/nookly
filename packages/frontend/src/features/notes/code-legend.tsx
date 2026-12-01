@@ -1,4 +1,4 @@
-import { IconEye, IconEyeOff } from "@tabler/icons-react";
+import { IconEye, IconEyeOff } from "#/components/icons.tsx";
 import { type ReactNode, useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 

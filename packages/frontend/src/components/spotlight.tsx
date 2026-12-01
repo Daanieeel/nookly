@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { IconFolder, IconSearch } from "@tabler/icons-react";
+import { IconFolder, IconSearch } from "#/components/icons.tsx";
 import { Command } from "cmdk";
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 import { renderIconValue } from "#/components/entity-icon.tsx";

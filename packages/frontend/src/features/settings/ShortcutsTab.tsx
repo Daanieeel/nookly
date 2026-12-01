@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconArrowBackUp, IconLock } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconLock } from "#/components/icons.tsx";
 import { Fragment, useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 import {

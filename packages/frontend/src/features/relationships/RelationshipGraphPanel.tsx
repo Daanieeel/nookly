@@ -1,4 +1,4 @@
-import { IconTopologyStar3 } from "@tabler/icons-react";
+import { IconTopologyStar3 } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import {
   type CSSProperties,

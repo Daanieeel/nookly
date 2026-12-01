@@ -24,7 +24,7 @@ import {
   IconMail,
   IconServer,
   IconUser,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { type ReactNode, useId, useState } from "react";
 import { z } from "zod";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

@@ -15,8 +15,8 @@ import {
   IconRefresh,
   IconServer,
   IconShieldLock,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
@@ -56,7 +56,7 @@ const TEXT_TONES = {
 } satisfies Record<Tone, string>;
 
 /// A round badge with the card's icon, coloured by how things are.
-function CardIcon({ icon: Icon, tone }: { icon: TablerIcon; tone: Tone }) {
+function CardIcon({ icon: Icon, tone }: { icon: AppIcon; tone: Tone }) {
   return (
     <span
       aria-hidden
@@ -103,7 +103,7 @@ function CardHead({
   detail,
   action,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   tone: Tone;
   title: ReactNode;
   detail?: ReactNode;
@@ -133,7 +133,7 @@ function CardFoot({ children }: { children: ReactNode }) {
 }
 
 interface StatusLine {
-  icon: TablerIcon;
+  icon: AppIcon;
   text: string;
   tone: Tone;
 }
@@ -402,7 +402,7 @@ export function SignedInOnly({ children, what }: { children: ReactNode; what: st
 }
 
 /// The icon of a device, from what it says it is.
-function deviceIcon(session: Session): TablerIcon {
+function deviceIcon(session: Session): AppIcon {
   if (/ipad|tablet/i.test(session.deviceName)) return IconDeviceTablet;
   if (session.platform === "ios" || session.platform === "android") return IconDeviceMobile;
   if (["macos", "windows", "linux"].includes(session.platform)) return IconDeviceLaptop;

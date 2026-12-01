@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { type SyncAccountState, heldLine } from "@nookly/shared/sync";
 import {
-  IconAlertTriangle,
-  IconCloud,
-  IconCloudCheck,
-  IconCloudOff,
-  IconCloudStorm,
-  IconCloudUp,
-  IconCloudX,
-  IconLoader2,
-} from "@tabler/icons-react";
+  CloudCheckIcon,
+  CloudIcon,
+  CloudOffIcon,
+  CloudStormIcon,
+  CloudUpIcon,
+  CloudXIcon,
+  type GlassIcon,
+  WarningIcon,
+} from "@d_danieeel/glass-icons";
+import { IconLoader2 } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
-import { cn } from "@nookly/ui/lib/utils";
 import { formatEditedAt } from "#/lib/relative-time.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { useAccountDialog } from "./account-dialog-store.ts";
@@ -20,7 +20,7 @@ import { useSyncState } from "./sync-instance.ts";
 
 type Summary = {
   label: string;
-  icon: typeof IconCloud;
+  icon: GlassIcon;
   tone: string;
   /// A spinner turns inside the cloud while it works.
   loading?: boolean;
@@ -39,7 +39,7 @@ export function syncSummary(
   if (!user) {
     return {
       label: "Not syncing. Sign in to sync.",
-      icon: IconCloudOff,
+      icon: CloudOffIcon,
       tone: "text-muted-foreground",
       opens: "account",
     };
@@ -48,7 +48,7 @@ export function syncSummary(
     if (migration.phase === "failed") {
       return {
         label: "The first sync stopped before sending anything",
-        icon: IconAlertTriangle,
+        icon: WarningIcon,
         tone: "text-destructive",
         opens: "firstSync",
       };
@@ -58,7 +58,7 @@ export function syncSummary(
     const share = total === 0 ? 0 : Math.floor((sent / total) * 100);
     return {
       label: `Bringing this device into your account, ${share}%`,
-      icon: IconCloudUp,
+      icon: CloudUpIcon,
       tone: "text-muted-foreground",
       opens: "firstSync",
     };
@@ -66,7 +66,7 @@ export function syncSummary(
   if (status.conflicts > 0) {
     return {
       label: `${plural(status.conflicts, "change needs", "changes need")} a look`,
-      icon: IconAlertTriangle,
+      icon: WarningIcon,
       tone: "text-caution",
       opens: "conflicts",
     };
@@ -75,7 +75,7 @@ export function syncSummary(
     case "syncing":
       return {
         label: "Syncing",
-        icon: IconCloud,
+        icon: CloudIcon,
         tone: "text-muted-foreground",
         loading: true,
         opens: "settings",
@@ -86,14 +86,14 @@ export function syncSummary(
           status.pending > 0
             ? `Offline. ${plural(status.pending, "change waits", "changes wait")} to sync.`
             : "Offline. Changes sync when you're back.",
-        icon: IconCloudStorm,
+        icon: CloudStormIcon,
         tone: "text-caution",
         opens: "settings",
       };
     case "error":
       return {
         label: `Sync stopped: ${status.error ?? "unknown error"}`,
-        icon: IconCloudX,
+        icon: CloudXIcon,
         tone: "text-destructive",
         opens: "settings",
       };
@@ -103,7 +103,7 @@ export function syncSummary(
   if (status.held > 0) {
     return {
       label: heldLine(status.held, "this computer"),
-      icon: IconCloudUp,
+      icon: CloudUpIcon,
       tone: "text-caution",
       opens: "settings",
     };
@@ -112,7 +112,7 @@ export function syncSummary(
   if (sending > 0) {
     return {
       label: `Syncing ${plural(sending, "file", "files")}`,
-      icon: IconCloudUp,
+      icon: CloudUpIcon,
       tone: "text-muted-foreground",
       opens: "settings",
     };
@@ -120,14 +120,14 @@ export function syncSummary(
   if (!status.live) {
     return {
       label: "Synced, but not live. Changes from your other devices may take a minute.",
-      icon: IconCloud,
+      icon: CloudIcon,
       tone: "text-caution",
       opens: "settings",
     };
   }
   return {
     label: "Synced",
-    icon: IconCloudCheck,
+    icon: CloudCheckIcon,
     tone: "text-muted-foreground",
     opens: "settings",
   };
@@ -161,6 +161,9 @@ export function SyncStatusButton() {
   const summary = syncSummary({ user, status, migration, files });
   const Icon = summary.icon;
   const justSynced = useJustSynced(status.lastChangedAt) && summary.label === "Synced";
+  const tone = justSynced ? "text-positive" : summary.tone;
+  // Grey like its neighbours while there is nothing to see, else drawn in the state's colour.
+  const color = tone === "text-muted-foreground" ? undefined : "currentColor";
   const open = () => {
     if (summary.opens === "account") useAccountDialog.getState().show("signIn");
     else if (summary.opens === "firstSync") useAccountDialog.getState().setFirstSyncOpen(true);
@@ -174,18 +177,17 @@ export function SyncStatusButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="iconSm" aria-label={summary.label} onClick={open}>
-          <span className="relative flex">
-            <Icon size={14} className={justSynced ? "text-positive" : summary.tone} />
+        <Button
+          variant="ghost"
+          size="iconSm"
+          className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
+          aria-label={summary.label}
+          onClick={open}
+        >
+          <span className="relative flex [&_.animate-spin]:size-2">
+            <Icon color={color} className={tone} />
             {summary.loading && (
-              <IconLoader2
-                size={5}
-                stroke={3}
-                className={cn(
-                  "absolute top-[4.75px] left-[4.25px] animate-spin motion-reduce:animate-none",
-                  summary.tone,
-                )}
-              />
+              <IconLoader2 className="absolute top-[7.25px] left-[5px] animate-spin text-background motion-reduce:animate-none" />
             )}
           </span>
         </Button>

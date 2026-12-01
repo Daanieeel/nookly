@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconArrowRight, IconChevronDown, IconDownload } from "@tabler/icons-react";
+import { IconArrowRight, IconChevronDown, IconDownload } from "@/components/icons";
 import { Button } from "@nookly/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import { SplitButton } from "@nookly/ui/components/split-button";

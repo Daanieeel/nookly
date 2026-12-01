@@ -7,7 +7,7 @@ import {
   IconAlertTriangle,
   IconTag,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { DueDateLabel } from "#/components/due-columns.tsx";
 import { LabelDot } from "#/components/label-chip.tsx";

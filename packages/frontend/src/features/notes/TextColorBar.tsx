@@ -1,4 +1,4 @@
-import { IconCircleOff } from "@tabler/icons-react";
+import { IconCircleOff } from "#/components/icons.tsx";
 import { TextSelection } from "@tiptap/pm/state";
 import { type Editor, useEditorState } from "@tiptap/react";
 import { type CSSProperties, useState } from "react";

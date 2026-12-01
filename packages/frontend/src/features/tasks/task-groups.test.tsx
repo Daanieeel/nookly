@@ -12,7 +12,7 @@ import {
 import { taskFilterFields } from "./task-filter-fields.tsx";
 import { taskGroupDefs } from "./task-groups.tsx";
 import { statusKind } from "./task-model.ts";
-import { IconClockPlus } from "@tabler/icons-react";
+import { IconClockPlus } from "#/components/icons.tsx";
 
 const kindOf = (id: string) =>
   statusKind(STATUSES.find((s) => s.id === id) ?? STATUSES[0], STATUSES);

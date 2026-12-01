@@ -6,7 +6,7 @@ import {
   isWrongCode,
   twoFactorMethodLabels,
 } from "@nookly/shared/api";
-import { IconShieldLock } from "@tabler/icons-react";
+import { IconShieldLock } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";

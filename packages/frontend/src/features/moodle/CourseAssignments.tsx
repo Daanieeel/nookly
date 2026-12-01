@@ -1,4 +1,4 @@
-import { IconCalendarOff, IconChevronRight, IconClipboardList } from "@tabler/icons-react";
+import { IconCalendarOff, IconChevronRight, IconFileTime } from "#/components/icons.tsx";
 import type { MouseEvent } from "react";
 import { Badge } from "@nookly/ui/components/badge";
 import { cn } from "@nookly/ui/lib/utils";
@@ -37,7 +37,7 @@ export function CourseAssignments({ spaceId, courseId }: { spaceId: string; cour
       empty={(items) =>
         items.length === 0 ? (
           <MoodleEmpty
-            icon={IconClipboardList}
+            icon={IconFileTime}
             title="No assignments"
             description="Assignments your teachers set in this course show up here."
           />
@@ -158,7 +158,7 @@ export function AssignmentPage({
         empty={(items) =>
           items.some((a) => a.id === assignmentId) ? null : (
             <MoodleEmpty
-              icon={IconClipboardList}
+              icon={IconFileTime}
               title="This assignment is gone"
               description="Moodle no longer lists it in this course."
             />

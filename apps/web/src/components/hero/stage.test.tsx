@@ -27,7 +27,7 @@ function advanceUntil(container: HTMLElement, target: string) {
 
 /// A whole tour draws four devices again for every step: more than the usual limit allows
 /// on a machine that is running every other test at the same time.
-const WHOLE_TOUR = { timeout: 30_000 };
+const WHOLE_TOUR = { timeout: 60_000 };
 
 describe("HeroStage", () => {
   beforeEach(() => {

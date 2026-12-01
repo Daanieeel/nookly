@@ -1,4 +1,4 @@
-import { IconExternalLink, IconLink, IconMail, IconRefresh } from "@tabler/icons-react";
+import { IconExternalLink, IconLink, IconMail, IconRefresh } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";

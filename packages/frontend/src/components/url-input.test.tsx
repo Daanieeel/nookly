@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { IconServer } from "@tabler/icons-react";
+import { IconServer } from "#/components/icons.tsx";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations } from "#/test/axe.ts";

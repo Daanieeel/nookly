@@ -2,11 +2,11 @@ import {
   IconAlertTriangle,
   IconChevronDown,
   IconChevronRight,
-  IconFileImport,
   IconPlus,
   IconUpload,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
+import { FileImportIcon } from "@d_danieeel/glass-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { type ClipboardEvent, type DragEvent, useState } from "react";
@@ -111,11 +111,11 @@ export function ImportButton() {
         <Button
           variant="secondary"
           size="iconSm"
-          className="ml-1 shrink-0"
+          className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
           aria-label="Import"
           onClick={() => useNavStore.getState().setImportOpen(true)}
         >
-          <IconFileImport size={14} />
+          <FileImportIcon />
         </Button>
       </TooltipTrigger>
       <TooltipContent className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 import { accentInsensitiveFilter } from "#/lib/command-filter.ts";
-import { IconFileCode, IconSelector } from "@tabler/icons-react";
+import { IconFileCode, IconSelector } from "#/components/icons.tsx";
 import { Command } from "cmdk";
 import { useState } from "react";
 import { Button } from "@nookly/ui/components/button";

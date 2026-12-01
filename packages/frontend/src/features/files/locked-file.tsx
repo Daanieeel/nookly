@@ -1,4 +1,4 @@
-import { IconLock, IconLockOpen } from "@tabler/icons-react";
+import { IconLock, IconLockOpen } from "#/components/icons.tsx";
 import { useState } from "react";
 import {
   type ActionStatus,

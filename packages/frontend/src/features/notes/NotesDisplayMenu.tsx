@@ -1,4 +1,4 @@
-import { IconLayoutGrid, IconList, IconTable } from "@tabler/icons-react";
+import { IconLayoutGrid, IconList, IconTable } from "#/components/icons.tsx";
 import { type NoteGroupBy, NOTE_GROUP_BYS } from "@nookly/shared/note-groups";
 import {
   DisplayPopover,

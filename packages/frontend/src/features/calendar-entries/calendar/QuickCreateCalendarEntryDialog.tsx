@@ -1,4 +1,4 @@
-import { IconMapPin } from "@tabler/icons-react";
+import { IconMapPin } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { AllDayTimeFields, DateField } from "../../sessions/calendar/date-time-form-fields";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -1,4 +1,4 @@
-import { IconArrowUpRight, IconSchool } from "@tabler/icons-react";
+import { IconArrowUpRight, IconSchool } from "#/components/icons.tsx";
 import { useQueries } from "@tanstack/react-query";
 import { useCoursesRelationships, useSpaceCourses } from "#/features/courses/course-queries.ts";
 import { StatusIcon } from "#/components/action-feedback.tsx";
@@ -116,7 +116,7 @@ export function CoursePickerField({
 }) {
   const openEntity = useNavStore((s) => s.openEntity);
   return (
-    <div className="group/course flex items-center gap-0.5">
+    <div data-glass-group="" className="group/course flex items-center gap-0.5">
       <EntityPickerPopover
         spaceId={spaceId}
         typeFilter="course"

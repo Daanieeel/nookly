@@ -1,4 +1,4 @@
-import { IconCalendarX, IconClockEdit, IconPlus, IconRestore } from "@tabler/icons-react";
+import { IconCalendarX, IconClockEdit, IconPlus, IconRestore } from "#/components/icons.tsx";
 import { DateField, TimeRangeFields } from "./calendar/date-time-form-fields";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";

@@ -1,6 +1,6 @@
 "use client";
 
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload } from "@/components/icons";
 import { Button } from "@nookly/ui/components/button";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";

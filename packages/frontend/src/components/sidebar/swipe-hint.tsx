@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight } from "#/components/icons.tsx";
 import { useSwipeHint } from "#/lib/swipe-hint.ts";
 
 /// A caption under the row of Spaces, with arrows on both sides like the gesture itself, until

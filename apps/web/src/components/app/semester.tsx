@@ -4,7 +4,7 @@ import {
   IconCalendarWeek,
   IconChalkboard,
   IconReportAnalytics,
-} from "@tabler/icons-react";
+} from "@/components/icons";
 import { cn } from "@nookly/ui/lib/utils";
 import { samples } from "@/content/samples";
 import type { Locale } from "@/lib/i18n";

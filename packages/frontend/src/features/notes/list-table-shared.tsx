@@ -1,4 +1,4 @@
-import { IconClock, IconSearch, IconTag } from "@tabler/icons-react";
+import { IconClock, IconSearch, IconTag } from "#/components/icons.tsx";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, SortingState, Table as TanstackTable } from "@tanstack/react-table";

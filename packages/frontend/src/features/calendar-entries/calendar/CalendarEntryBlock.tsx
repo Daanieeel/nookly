@@ -88,6 +88,7 @@ export function CalendarEntryBlock({
   const lines = blockLinesFor(height);
   return (
     <div
+      data-glass-group=""
       data-calendar-item
       className={cn(
         "group absolute top-(--occ-top) left-(--occ-left) z-10 h-(--occ-height) w-(--occ-width) overflow-hidden rounded-lg border transition-shadow",

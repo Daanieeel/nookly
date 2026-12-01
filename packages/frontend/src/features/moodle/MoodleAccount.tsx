@@ -1,4 +1,4 @@
-import { IconLogout } from "@tabler/icons-react";
+import { IconLogout } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FieldError, StatusIcon, statusOf } from "#/components/action-feedback.tsx";
 import { Button } from "@nookly/ui/components/button";

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import type { VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
+import { SidebarLeftIcon } from "@d_danieeel/glass-icons";
 
 import {
   SIDEBAR_GROUP_LABEL_CLASSES,
@@ -267,7 +267,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <SidebarLeftIcon color="currentColor" effects={false} />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

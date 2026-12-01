@@ -2,11 +2,11 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  IconClipboardCheck,
+  IconFileTime,
   IconFeather,
   IconLayoutDashboard,
   IconTargetArrow,
-} from "@tabler/icons-react";
+} from "@/components/icons";
 import { cn } from "@nookly/ui/lib/utils";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";
@@ -32,7 +32,7 @@ const RETURN = `transform 900ms ${EASE}, opacity 250ms ease-out`;
 
 /// How each loose scrap lies before it is filed, in degrees.
 const TILT = [-1.5, -6, 4];
-const PANEL_ICONS = [IconClipboardCheck, IconFeather, IconTargetArrow];
+const PANEL_ICONS = [IconFileTime, IconFeather, IconTargetArrow];
 
 type Point = { x: number; y: number };
 

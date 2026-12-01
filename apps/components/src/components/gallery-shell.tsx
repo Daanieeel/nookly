@@ -1,16 +1,14 @@
 "use client";
 
-import { IconMoon, IconSearch, IconSun } from "@tabler/icons-react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Input } from "@nookly/ui/components/input";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { Toaster } from "@nookly/ui/components/sonner";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import { Button } from "@nookly/ui/components/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { DESKTOP_GALLERY } from "@/gallery";
 import type { GalleryEntry } from "@/gallery/types";
-import { applyTheme, readTheme, type Theme } from "./theme";
 import { Demo } from "./demo";
+import { FilterInput, ThemeToggle } from "./header-controls";
 import { type Platform, readPlatform, writePlatform } from "./platform";
 import { Tabs, TabsList, TabsTrigger } from "@nookly/ui/components/tabs";
 
@@ -40,16 +38,6 @@ function useMobileGallery(active: boolean, load: LoadMobile): Loaded {
   return loaded;
 }
 
-function subscribeTheme(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  return () => observer.disconnect();
-}
-
-function useTheme(): Theme {
-  return useSyncExternalStore(subscribeTheme, readTheme, () => "light");
-}
-
 export function matches(entry: GalleryEntry, query: string): boolean {
   const q = query.trim().toLowerCase();
   return !q || `${entry.name} ${entry.source} ${entry.note ?? ""}`.toLowerCase().includes(q);
@@ -60,7 +48,6 @@ export function GalleryShell({ loadMobile = loadPhoneGallery }: { loadMobile?: L
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState<Platform>("desktop");
   useEffect(() => setPlatform(readPlatform()), []);
-  const theme = useTheme();
   const mobile = useMobileGallery(platform === "mobile", loadMobile);
   const all =
     platform === "desktop" ? DESKTOP_GALLERY : mobile.state === "ready" ? mobile.entries : [];
@@ -103,36 +90,14 @@ export function GalleryShell({ loadMobile = loadPhoneGallery }: { loadMobile?: L
             <div className="md:hidden">
               <PlatformSwitch platform={platform} onChange={choose} />
             </div>
-            <div className="relative min-w-0 max-w-sm flex-1">
-              <IconSearch
-                aria-hidden
-                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                type="search"
-                aria-label="Filter components"
-                placeholder="Filter components"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+            <FilterInput label="Filter components" value={query} onChange={setQuery} />
             <span className="ml-auto text-xs text-muted-foreground">
               {visible.length} of {all.length}
             </span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Toggle theme"
-                  onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}
-                >
-                  {theme === "dark" ? <IconSun /> : <IconMoon />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{theme === "dark" ? "Light theme" : "Dark theme"}</TooltipContent>
-            </Tooltip>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/icons">Icons</Link>
+            </Button>
+            <ThemeToggle />
           </header>
           <div className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-8 md:px-8">
             {platform === "mobile" && mobile.state === "loading" && (

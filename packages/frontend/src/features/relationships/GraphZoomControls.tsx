@@ -1,4 +1,4 @@
-import { IconMaximize, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconMaximize, IconZoomIn, IconZoomOut } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { MAX_ZOOM, MIN_ZOOM } from "./graph-zoom.ts";

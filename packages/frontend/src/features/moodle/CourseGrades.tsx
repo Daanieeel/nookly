@@ -1,4 +1,4 @@
-import { IconReportAnalytics } from "@tabler/icons-react";
+import { IconReportAnalytics } from "#/components/icons.tsx";
 import { Badge } from "@nookly/ui/components/badge";
 import { cn } from "@nookly/ui/lib/utils";
 import type { MoodleGradeItem } from "#/lib/api/moodle.ts";

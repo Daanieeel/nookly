@@ -1,4 +1,4 @@
-import { IconCheck, IconInfoCircle, IconScale, IconX } from "@tabler/icons-react";
+import { IconCheck, IconInfoCircle, IconScale, IconX } from "@/components/icons";
 import type { ReactNode } from "react";
 import { AGPL_URL, license, licenseAnchor } from "@/content/license";
 import type { Locale } from "@/lib/i18n";

@@ -1,5 +1,5 @@
-import type { Icon } from "@tabler/icons-react";
-import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react";
+import type { Icon } from "#/components/icons.tsx";
+import { IconChevronLeft, IconChevronRight, IconPlus } from "#/components/icons.tsx";
 import { isToday } from "date-fns";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@nookly/ui/components/button";

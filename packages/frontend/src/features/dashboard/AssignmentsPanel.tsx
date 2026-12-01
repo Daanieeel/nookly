@@ -1,4 +1,4 @@
-import { IconClipboardCheck, IconMoodSmile } from "@tabler/icons-react";
+import { IconFileTime, IconMoodSmile } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { assignmentStatus, isDone, statusKindOf } from "#/features/assignments/assignment-model.ts";
@@ -86,13 +86,7 @@ export function AssignmentsPanel({ today }: { today: string }) {
   const items = assignmentsFor(tab, all, today);
 
   return (
-    <TabbedPanel
-      icon={IconClipboardCheck}
-      title="Assignments"
-      tabs={tabs}
-      tab={tab}
-      onTabChange={setTab}
-    >
+    <TabbedPanel icon={IconFileTime} title="Assignments" tabs={tabs} tab={tab} onTabChange={setTab}>
       <RowList>
         {items.length === 0 && (
           <EmptyRow icon={IconMoodSmile}>Nothing here. Enjoy the calm.</EmptyRow>

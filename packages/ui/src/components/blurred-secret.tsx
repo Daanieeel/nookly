@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentProps } from "react";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon } from "@d_danieeel/glass-icons";
 
 import { CopyButton } from "@nookly/ui/components/copy-button";
 import { scramble } from "@nookly/ui/lib/scramble";
@@ -40,7 +40,12 @@ function BlurredSecret({
         >
           {shown ? value : decoy}
         </code>
-        <Eye aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        <Eye
+          color="currentColor"
+          effects={false}
+          aria-hidden
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
       </button>
       <CopyButton
         value={value}

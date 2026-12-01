@@ -7,7 +7,7 @@ import {
   IconPencil,
   IconTag,
   IconTrash,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { appActions } from "#/components/context-menu/app-actions.tsx";
 import { type MenuSubItem, registerActions } from "#/components/context-menu/registry.ts";

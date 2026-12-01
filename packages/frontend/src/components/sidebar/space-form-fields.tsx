@@ -1,6 +1,6 @@
 import { COLOR_SWATCH_CLASSES, COLOR_SWATCH_SELECTED_CLASSES } from "#/classes.ts";
 import { cn } from "@nookly/ui/lib/utils";
-import { IconFolder } from "@tabler/icons-react";
+import { IconFolder } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import type { CSSProperties, RefObject } from "react";
 import { z } from "zod";

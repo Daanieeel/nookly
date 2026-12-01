@@ -4,8 +4,8 @@ import {
   IconClock,
   IconMapPin,
   IconSchool,
-  type TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import type { CSSProperties, ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import type { CalendarProvider, ExternalEvent } from "#/lib/api/externalCalendars.ts";
@@ -23,7 +23,7 @@ const PROVIDER_ICONS = {
   google: IconBrandGoogle,
   icloud: IconBrandApple,
   moodle: IconSchool,
-} satisfies Record<CalendarProvider, TablerIcon>;
+} satisfies Record<CalendarProvider, AppIcon>;
 
 export function ProviderIcon({
   provider,

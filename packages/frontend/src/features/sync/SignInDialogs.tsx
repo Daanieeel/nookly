@@ -1,5 +1,5 @@
 import { EMAIL_CHANGE_COPY, codeSentText, emailSchema, errorToShow } from "@nookly/shared/api";
-import { IconMail } from "@tabler/icons-react";
+import { IconMail } from "#/components/icons.tsx";
 import { useId, useState } from "react";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
 import { FormField } from "#/components/form-field.tsx";

@@ -2,7 +2,7 @@ import { SubmitDialogFooter } from "#/components/submit-dialog-footer.tsx";
 import { NameFormField } from "#/components/name-form-field.tsx";
 import { qk } from "#/lib/query-keys.ts";
 import { FormField } from "#/components/form-field.tsx";
-import { IconStack2 } from "@tabler/icons-react";
+import { IconStack2 } from "#/components/icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";

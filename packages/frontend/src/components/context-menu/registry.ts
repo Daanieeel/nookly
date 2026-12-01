@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react";
+import type { Icon as AppIcon } from "#/components/icons.tsx";
 import type { QueryClient } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
 import type { Entity } from "#/lib/api/types.ts";
@@ -92,7 +92,7 @@ export interface MenuAction<T> {
   id: string;
   group: ActionGroup;
   label: string | ((target: T) => string);
-  icon: TablerIcon | ((target: T) => TablerIcon);
+  icon: AppIcon | ((target: T) => AppIcon);
   /// Shown on the right, written with Mac symbols; for a fixed shortcut.
   shortcut?: string;
   /// Shown on the right instead, as the user has bound it (nothing while unassigned).

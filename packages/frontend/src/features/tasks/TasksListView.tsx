@@ -1,4 +1,4 @@
-import { IconCalendarStats, IconChecklist, IconSchool, IconTag } from "@tabler/icons-react";
+import { IconCalendarStats, IconChecklist, IconSchool, IconTag } from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SUCCESS_REVERT_MS } from "#/components/action-feedback.tsx";

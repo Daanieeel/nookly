@@ -1,4 +1,9 @@
-import { IconAlertTriangle, IconArchive, IconCircleCheck, IconFolder } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconArchive,
+  IconCircleCheck,
+  IconFolder,
+} from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@nookly/ui/lib/utils";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
@@ -21,7 +26,7 @@ export function BackupFolderControl() {
   return (
     <div className="flex min-w-0 flex-col items-end gap-1">
       <Button
-        variant="secondary"
+        variant={folder ? "secondary" : "default"}
         size="sm"
         className="shrink-0"
         onClick={() => !choose.isPending && choose.mutate()}
@@ -108,7 +113,7 @@ export function BackupStatusCard() {
           </div>
         </div>
         <Button
-          variant="secondary"
+          variant={folder ? "default" : "secondary"}
           size="sm"
           className="shrink-0"
           disabled={!folder}

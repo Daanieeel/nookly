@@ -8,8 +8,8 @@ import {
   IconClockPlus,
   IconLetterCase,
   IconTag,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { type ActiveFilter, matchesFilters } from "#/components/filter-menu.tsx";
 import type { Label, Task, TaskStatus } from "#/lib/api/types.ts";
 import { displayTitle } from "#/lib/entity-title.ts";
@@ -138,7 +138,7 @@ export type Grouping =
 export type Ordering = "due" | "start" | "created" | "updated" | "title" | "status";
 export type DisplayProperty = "key" | "status" | "labels" | "due" | "effort" | "created";
 
-export const GROUPINGS: { id: Grouping; label: string; icon: TablerIcon }[] = [
+export const GROUPINGS: { id: Grouping; label: string; icon: AppIcon }[] = [
   { id: "status", label: "Status", icon: IconCircleDot },
   { id: "label", label: "Label", icon: IconTag },
   { id: "space", label: "Space", icon: IconFolder },
@@ -149,7 +149,7 @@ export const GROUPINGS: { id: Grouping; label: string; icon: TablerIcon }[] = [
   { id: "none", label: "No grouping", icon: IconBan },
 ];
 
-export const ORDERINGS: { id: Ordering; label: string; icon: TablerIcon }[] = [
+export const ORDERINGS: { id: Ordering; label: string; icon: AppIcon }[] = [
   { id: "due", label: "Due date", icon: IconCalendarEvent },
   { id: "start", label: "Start date", icon: IconCalendarPlus },
   { id: "created", label: "Created", icon: IconClockPlus },

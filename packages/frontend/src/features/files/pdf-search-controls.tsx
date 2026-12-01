@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";

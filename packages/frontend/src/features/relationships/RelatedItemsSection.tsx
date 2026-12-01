@@ -6,7 +6,7 @@ import {
   IconLink,
   IconPlus,
   IconUnlink,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FieldError, StatusIcon, statusOf } from "#/components/action-feedback.tsx";
@@ -320,6 +320,7 @@ export function RelatedRow({
   const title = displayTitle(entity);
   return (
     <div
+      data-glass-group=""
       className="group/row relative flex h-10 items-center gap-2 border-b border-border/60 px-1 hover:bg-accent/40"
       {...entityTarget(entity)}
     >

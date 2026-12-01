@@ -1,11 +1,23 @@
 import { screen } from "@testing-library/react";
 import { mockWindows } from "@tauri-apps/api/mocks";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "#/test/axe.ts";
 import { tabGroups, useNavStore } from "#/lib/store/nav.ts";
 import { renderWithProviders } from "#/test/render.tsx";
 import { mockCommand } from "#/test/tauri.ts";
+import { useThemeStore } from "#/lib/theme.ts";
+import { makeEntity, makeSpace } from "#/test/fixtures.ts";
 import { Titlebar } from "./titlebar.tsx";
+
+// The icons follow the theme, which asks the system when the app is set to follow it.
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
 
 // jsdom does no layout, so these pin the classes that keep the titlebar inside the window:
 // the breadcrumbs give way (and truncate) while the buttons on the right never shrink or
@@ -104,5 +116,83 @@ describe("Titlebar split button", () => {
     await user.click(await screen.findByRole("button", { name: "Split" }));
     await screen.findByRole("button", { name: /^Split Left/ });
     await expectNoA11yViolations();
+  });
+});
+
+describe("Titlebar glass icons", () => {
+  const space = makeSpace({ id: "space-1", name: "University", color: "#a855f7", icon: null });
+
+  beforeEach(() => {
+    mockWindows("main");
+    mockCommand("plugin:window|is_fullscreen", false);
+    mockCommand("list_spaces", [space]);
+    useNavStore.setState(useNavStore.getInitialState());
+  });
+
+  const glassIn = (element: Element) =>
+    [...element.querySelectorAll("svg[data-glass-icon]:not([data-text-icon])")].map((svg) =>
+      svg.getAttribute("data-glass-icon"),
+    );
+
+  it.each([
+    ["Go Back", "arrow-left"],
+    ["Go Forward", "arrow-right"],
+    [/^Search/, "search"],
+    [/sync/i, "cloud-off"],
+    ["Split", "columns"],
+    ["Import", "file-import"],
+    ["Settings", "gear"],
+  ])("draws %s with its glass icon, large enough to read", async (name, icon) => {
+    renderWithProviders(<Titlebar />);
+    const button = await screen.findByRole("button", { name });
+    expect(glassIn(button)).toEqual([icon]);
+    // Small, so without the slow light effects.
+    expect(button.querySelector("filter")).toBeNull();
+    expect(button).toHaveClass("[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5");
+  });
+
+  it.each([
+    ["dashboard", "Dashboard", "dashboard"],
+    ["pinned", "Pinned", "pin"],
+    ["tasks", "Tasks", "check-square"],
+    ["assignments", "Assignments", "file-time"],
+    ["trash", "Trash", "trash"],
+  ] as const)("draws the %s crumb with the sidebar's icon", async (kind, label, icon) => {
+    useNavStore.getState().setView({ kind });
+    renderWithProviders(<Titlebar />);
+    const crumb = (await screen.findByText(label)).closest("span.flex");
+    expect(crumb && glassIn(crumb)).toEqual([icon]);
+    expect(crumb).toHaveClass("[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5");
+  });
+
+  it("draws a module page's Space as a folder and its module as in the sidebar", async () => {
+    useNavStore.getState().setView({ kind: "module", spaceId: space.id, module: "recipes" });
+    const { container } = renderWithProviders(<Titlebar />);
+    await screen.findByText("University");
+    expect(glassIn(container)).toEqual(expect.arrayContaining(["folder", "pot"]));
+  });
+
+  it("draws an item without its own icon with its module's glass icon", async () => {
+    mockCommand("get_entity", makeEntity({ id: "e1", type: "note", title: "Ideas", icon: null }));
+    useNavStore.getState().setView({ kind: "entity", entityId: "e1", spaceId: space.id });
+    renderWithProviders(<Titlebar />);
+    const crumb = (await screen.findByText("Ideas")).closest("span.flex");
+    expect(crumb && glassIn(crumb)).toEqual(["note"]);
+  });
+
+  it("keeps an item's own icon", async () => {
+    mockCommand("get_entity", makeEntity({ id: "e1", type: "note", title: "Ideas", icon: "🌱" }));
+    useNavStore.getState().setView({ kind: "entity", entityId: "e1", spaceId: space.id });
+    renderWithProviders(<Titlebar />);
+    const crumb = (await screen.findByText("Ideas")).closest("span.flex");
+    expect(crumb).toHaveTextContent("🌱");
+    expect(crumb && glassIn(crumb)).toEqual([]);
+  });
+
+  it("follows the theme on screen", async () => {
+    useThemeStore.setState({ theme: "dark" });
+    renderWithProviders(<Titlebar />);
+    const settings = await screen.findByRole("button", { name: "Settings" });
+    expect(settings.querySelector("svg")).toHaveAttribute("data-glass-theme", "dark");
   });
 });

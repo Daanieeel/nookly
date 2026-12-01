@@ -1,8 +1,5 @@
-import {
-  IconColumnInsertLeft,
-  IconColumnInsertRight,
-  IconLayoutColumns,
-} from "@tabler/icons-react";
+import { ColumnsIcon } from "@d_danieeel/glass-icons";
+import { IconColumnInsertLeft, IconColumnInsertRight } from "#/components/icons.tsx";
 import { useState } from "react";
 import { Button } from "@nookly/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
@@ -30,8 +27,13 @@ export function SplitButton() {
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
-            <Button variant="secondary" size="iconSm" className="ml-1 shrink-0" aria-label="Split">
-              <IconLayoutColumns size={14} />
+            <Button
+              variant="secondary"
+              size="iconSm"
+              className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
+              aria-label="Split"
+            >
+              <ColumnsIcon />
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>

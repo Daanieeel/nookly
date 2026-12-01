@@ -1,4 +1,4 @@
-import { IconProgress } from "@tabler/icons-react";
+import { IconProgress } from "#/components/icons.tsx";
 import type { ReactNodeViewProps } from "@tiptap/react";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { cn } from "@nookly/ui/lib/utils";
@@ -48,6 +48,7 @@ export function ProgressBlock(props: ReactNodeViewProps) {
           const reached = row.value >= row.goal;
           return (
             <div
+              data-glass-group=""
               key={index}
               className="group/row grid h-7 grid-cols-[minmax(6rem,14rem)_minmax(4rem,1fr)_6rem_auto] items-center gap-3"
             >

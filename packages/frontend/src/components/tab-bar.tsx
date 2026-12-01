@@ -2,13 +2,13 @@ import { useDropTarget } from "#/lib/use-drop-target.ts";
 import {
   IconCalendar,
   IconChecklist,
-  IconClipboardCheck,
+  IconFileTime,
   IconLayoutDashboard,
   IconPin,
   IconPlus,
   IconTrash,
   IconX,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { contextTarget } from "#/components/context-menu/registry.ts";
@@ -70,7 +70,7 @@ function useTabLabel(view: View): TabLabel {
       };
     case "assignments":
       return {
-        icon: savedView ? <EntityIcon entity={savedView.entity} /> : <IconClipboardCheck />,
+        icon: savedView ? <EntityIcon entity={savedView.entity} /> : <IconFileTime />,
         label: savedView ? displayTitle(savedView.entity) : "Assignments",
       };
     case "module": {
@@ -129,6 +129,7 @@ function TabItem({
   // nested inside it; the outer one carries the look, the drag and the menu.
   const content = (
     <div
+      data-glass-group=""
       data-tab
       draggable
       onDragStart={(e) => {

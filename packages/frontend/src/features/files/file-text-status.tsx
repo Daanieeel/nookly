@@ -8,7 +8,7 @@ import {
   IconLoader2,
   IconLock,
   IconRefresh,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { StatusButtonContent, useActionStatus } from "#/components/action-feedback.tsx";
 import { PropertyRow } from "#/components/property-row.tsx";

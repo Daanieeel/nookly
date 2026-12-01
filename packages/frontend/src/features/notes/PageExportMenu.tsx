@@ -1,5 +1,5 @@
 import { qk } from "#/lib/query-keys.ts";
-import { IconDownload, IconFileDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileDownload } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

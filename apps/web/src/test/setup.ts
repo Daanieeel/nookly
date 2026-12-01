@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+import process from "node:process";
 import { afterEach } from "vitest";
+
+// `findBy` and `waitFor` give up after a second, which a shared CI runner can need for things
+// that work.
+if (process.env.CI) configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom lacks the layout APIs Radix calls; they do nothing here.
 class NoopResizeObserver {

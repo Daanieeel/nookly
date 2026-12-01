@@ -4,11 +4,11 @@ import {
   IconCalendarStats,
   IconChartBar,
   IconCards,
-  IconClipboardList,
+  IconFileTime,
   IconNotes,
   IconWriting,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react";
+  type Icon as AppIcon,
+} from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCourseRelationships,
@@ -262,7 +262,7 @@ function CourseBody({ course }: { course: Entity }) {
         </BentoCard>
 
         <BentoCard
-          icon={IconClipboardList}
+          icon={IconFileTime}
           label="Open Assignments"
           onClick={() => viewAll("assignments")}
         >
@@ -310,7 +310,7 @@ function CourseBody({ course }: { course: Entity }) {
         title="Assignments"
         onViewAll={() => viewAll("assignments")}
         empty={courseAssignments.length === 0}
-        emptyIcon={IconClipboardList}
+        emptyIcon={IconFileTime}
         emptyLabel="No assignments yet"
       >
         <div className="flex flex-col overflow-hidden rounded-lg border border-border [&>*:last-child]:border-b-0">
@@ -370,7 +370,7 @@ function BentoCard({
   onClick,
   children,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   label: string;
   onClick?: () => void;
   children: React.ReactNode;
@@ -401,7 +401,7 @@ function CourseSection({
   /// What the button that opens the section's full page says.
   actionLabel?: string;
   empty?: boolean;
-  emptyIcon?: TablerIcon;
+  emptyIcon?: AppIcon;
   emptyLabel?: string;
   children: React.ReactNode;
 }) {

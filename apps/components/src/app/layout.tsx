@@ -16,7 +16,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-glass-motion="">
       <body>
         <Script id="theme" strategy="beforeInteractive">
           {THEME_SCRIPT}

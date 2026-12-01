@@ -1,4 +1,4 @@
-import { IconChevronRight, IconDownload, IconExternalLink } from "@tabler/icons-react";
+import { IconChevronRight, IconDownload, IconExternalLink } from "#/components/icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReactNode } from "react";
@@ -42,6 +42,7 @@ export function ItemRow({
   const Glyph = look.icon;
   return (
     <div
+      data-glass-group=""
       className={cn(
         "group flex items-center gap-1 rounded-xl pr-1.5 transition-colors hover:bg-accent/60",
         className,

@@ -1,5 +1,5 @@
 import { useTabGroupScope } from "#/components/tab-group-scope.ts";
-import { IconEye, IconRestore, IconTrashFilled } from "@tabler/icons-react";
+import { IconEye, IconRestore, IconTrashFilled } from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useRememberedScroll } from "#/hooks/use-remembered-scroll.ts";

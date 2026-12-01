@@ -5,7 +5,7 @@ import {
   IconMathFunction,
   IconSchema,
   IconSum,
-} from "@tabler/icons-react";
+} from "#/components/icons.tsx";
 import { CircuitLegend } from "./circuit/CircuitLegend";
 import { CircuitCanvas } from "./circuit/CircuitCanvas";
 import { renderCircuit } from "./circuit/render";

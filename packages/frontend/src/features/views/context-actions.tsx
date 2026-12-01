@@ -1,4 +1,4 @@
-import { IconPencil } from "@tabler/icons-react";
+import { IconPencil } from "#/components/icons.tsx";
 import { registerEntityType } from "#/components/context-menu/registry.ts";
 import { ViewDialog } from "./ViewDialog";
 

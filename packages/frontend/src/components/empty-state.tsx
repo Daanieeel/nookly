@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react";
+import type { Icon as AppIcon } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { cn } from "@nookly/ui/lib/utils";
 
@@ -13,7 +13,7 @@ export function EmptyState({
   compact = false,
   className,
 }: {
-  icon: TablerIcon;
+  icon: AppIcon;
   title: string;
   description?: string;
   action?: { label: string; onClick: () => void };
@@ -50,7 +50,7 @@ export function EmptyState({
         <div className="absolute inset-0 -translate-x-1.5 -rotate-12 rounded-xl border bg-raised opacity-70 shadow-control" />
         <div className="absolute inset-0 translate-x-1.5 rotate-12 rounded-xl border bg-raised opacity-70 shadow-control" />
         <div className="absolute inset-0 flex items-center justify-center rounded-xl border bg-raised text-foreground shadow-card">
-          <Icon size={24} stroke={1.75} />
+          <Icon size={24} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
