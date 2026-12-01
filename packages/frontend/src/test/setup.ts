@@ -1,11 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, vi } from "vitest";
 import { useDateTimeSettings } from "#/lib/datetime.ts";
 import { STORAGE_KEYS } from "#/lib/storage-keys.ts";
 import { preferences } from "#/lib/preferences.ts";
 import { SETTING_IDS } from "#/lib/settings/registry.ts";
 import { settings } from "#/lib/settings/settings.ts";
+import { letScheduledWorkFinish } from "./scheduled.ts";
 import { installTauriMock, uninstallTauriMock } from "./tauri.ts";
 
 // `findBy` and `waitFor` give up after a second; a shared CI runner, many times slower than a
@@ -57,3 +58,5 @@ afterEach(() => {
     timeFormat: "timezone",
   });
 });
+
+afterAll(letScheduledWorkFinish);
