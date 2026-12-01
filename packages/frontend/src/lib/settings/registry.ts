@@ -9,6 +9,7 @@ import {
   SHORTCUT_NAMES,
   type ShortcutName,
   checkBinding,
+  spellHotkey,
   shortcutSettingId,
 } from "#/lib/shortcuts.ts";
 
@@ -75,6 +76,7 @@ export function parseFileViewerTheme(stored: SettingJson): z.infer<typeof FILE_V
 function shortcutSchema(name: ShortcutName) {
   return z
     .string()
+    .transform(spellHotkey)
     .refine((hotkey) => checkBinding(name, hotkey).ok)
     .nullable();
 }

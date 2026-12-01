@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { renderWithGestures as render } from "../test/gesture.tsx";
 import { StyleSheet, Text } from "react-native";
 import { ReorderList } from "./ReorderList.tsx";
 

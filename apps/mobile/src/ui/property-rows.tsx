@@ -1,6 +1,12 @@
 import { IconX } from "@tabler/icons-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, type TextInputProps, View } from "react-native";
+import {
+  Pressable,
+  TextInput,
+  type TextInputProps,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { z } from "zod";
 import { Button } from "./Button.tsx";
 import { shownValue } from "./DateField.tsx";
@@ -259,7 +265,7 @@ function InputRow({
   const valueColor = useSemanticPair("secondaryLabelSolid").color;
   const placeholderColor = useSemanticPair("placeholder").color;
   const { fontWeight, ...size } = TYPE.body;
-  const field = useRef<TextInput>(null);
+  const field = useRef<TextInputInstance>(null);
   return (
     <Pressable
       accessible={false}

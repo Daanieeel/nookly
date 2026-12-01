@@ -13,7 +13,7 @@ import { isFeedItem } from "../moodle/calendar.ts";
 import { itemHref } from "./ExternalEventScreen.tsx";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -139,7 +139,7 @@ export function TimeGrid({
   const [timeFormat] = useSetting("general.timeFormat");
   const now = useNowMinutes();
   const today = localDay();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   const tablet = useIsTablet();
   const [hourPx, setHourPx] = useState(tablet ? zoomedHourPx : HOUR_PX);

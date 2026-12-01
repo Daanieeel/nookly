@@ -2,7 +2,7 @@ import { IconCloudCheck, IconCloudOff } from "@tabler/icons-react-native";
 import { useIsFocused, useRouter } from "expo-router";
 import { useState } from "react";
 // The runs inside the sentence are plain native text, so they take its size and font.
-import { Text as Inline, type TextLayoutEventData, View } from "react-native";
+import { Text as Inline, type TextLayoutEvent, View } from "react-native";
 import { useSyncState } from "../data/context.tsx";
 import { Mascot } from "../ui/Mascot.tsx";
 import { Text } from "../ui/Text.tsx";
@@ -110,7 +110,7 @@ function DashboardBriefing({
   const [width, setWidth] = useState(0);
   // How much of the sentence fits beside the mascot; all of it until it was measured.
   const [beside, setBeside] = useState(total);
-  const measured = (lines: TextLayoutEventData["lines"]) => {
+  const measured = (lines: TextLayoutEvent["nativeEvent"]["lines"]) => {
     let height = 0;
     let chars = 0;
     for (const line of lines) {

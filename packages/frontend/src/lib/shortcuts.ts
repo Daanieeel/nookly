@@ -1,4 +1,5 @@
 import {
+  type DisplayHotkeyChord,
   formatForDisplay,
   isModifierKey,
   normalizeHotkey,
@@ -606,10 +607,65 @@ export function findConflict(
   return null;
 }
 
-/// Valid syntax and a key TanStack knows (an unknown key is only a warning to it).
+const numbered = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+
+/// The keys with names, as `KeyboardEvent.key` spells them. Any single character is a
+/// key too. TanStack accepts every capitalized word as a key, so the list is here: it
+/// must not lose a name a saved binding may use.
+const NAMED_KEYS = new Set([
+  ...numbered("F", 24),
+  ..."ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown".split(" "),
+  ..."Enter Escape Space Tab Backspace Delete Insert Clear Cancel".split(" "),
+  ..."CapsLock NumLock ScrollLock Pause PrintScreen ContextMenu Help Fn FnLock".split(" "),
+  ..."Hyper Super Again Copy Cut Paste Undo Find Open Props Select".split(" "),
+  ..."Power Standby WakeUp Eject LaunchMail LaunchMediaPlayer".split(" "),
+  ...numbered("LaunchApplication", 2),
+  ..."BrowserBack BrowserFavorites BrowserForward BrowserHome".split(" "),
+  ..."BrowserRefresh BrowserSearch BrowserStop".split(" "),
+  ..."MediaPlayPause MediaStop MediaTrackNext MediaTrackPrevious".split(" "),
+  ..."AudioVolumeDown AudioVolumeMute AudioVolumeUp".split(" "),
+  ..."Convert NonConvert KanaMode Hiragana Katakana HangulMode HanjaMode".split(" "),
+  ..."Zenkaku Hankaku ZenkakuHankaku".split(" "),
+]);
+
+/// Other spellings of a key, in lower case, with the name it stands for.
+const KEY_SPELLINGS = new Map([
+  ...[...NAMED_KEYS].map((name) => [name.toLowerCase(), name] as const),
+  ["plus", "+"],
+  ["esc", "Escape"],
+  ["return", "Enter"],
+  ["spacebar", "Space"],
+  ["del", "Delete"],
+  ["up", "ArrowUp"],
+  ["down", "ArrowDown"],
+  ["left", "ArrowLeft"],
+  ["right", "ArrowRight"],
+  ["pgup", "PageUp"],
+  ["pgdn", "PageDown"],
+]);
+
+/// Where the key starts in `hotkey`: after the last `+`, which may itself be the key.
+const keyStart = (hotkey: string) =>
+  hotkey.endsWith("++") ? hotkey.length - 1 : hotkey.lastIndexOf("+") + 1;
+
+/// `hotkey` with its key named as TanStack names it. A saved binding may spell it
+/// another way ("mod+esc"), since the CLI saves what it is given.
+export function spellHotkey(hotkey: string): string {
+  const start = keyStart(hotkey);
+  const name = KEY_SPELLINGS.get(hotkey.slice(start).trim().toLowerCase());
+  return name ? hotkey.slice(0, start) + name : hotkey;
+}
+
+/// Valid syntax and a key that exists: one character, a named key, or a physical key
+/// such as `[KeyS]`.
 function isKnownHotkey(hotkey: string): boolean {
-  const result = validateHotkey(hotkey);
-  return result.valid && !result.warnings.some((w) => w.startsWith("Unknown key"));
+  const spelled = spellHotkey(hotkey);
+  if (!validateHotkey(spelled).valid) return false;
+  const key = spelled.slice(keyStart(spelled)).trim();
+  if (key.startsWith("[")) return true;
+  const name = normalizeKeyName(key);
+  return [...name].length === 1 || NAMED_KEYS.has(name);
 }
 
 export type BindingCheck = { ok: true } | { ok: false; message: string };
@@ -627,7 +683,7 @@ export function checkBinding(name: ShortcutName, hotkey: string): BindingCheck {
     return { ok: false, message: "That key combination can't be used." };
   }
   try {
-    const parsed = parseHotkey(hotkey);
+    const parsed = parseHotkey(spellHotkey(hotkey));
     if (isModifierKey(parsed.key ?? "")) {
       return { ok: false, message: "Press a key together with the modifiers." };
     }
@@ -655,7 +711,9 @@ export function hotkeyFromEvent(event: KeyboardEvent, mac = IS_MAC): string | nu
 
 /// One keycap label per key, in the platform's usual order and symbols.
 export function displayParts(hotkey: string, mac = IS_MAC): string[] {
-  return formatForDisplay(hotkey, { platform: platformOf(mac), parts: true });
+  // SAFETY: a binding is a hotkey `checkBinding` accepted, or one of the defaults.
+  const chord = hotkey as DisplayHotkeyChord;
+  return formatForDisplay(chord, { platform: platformOf(mac), parts: true });
 }
 
 /// `⇧⌘P` on a Mac, `Ctrl+Shift+P` elsewhere.

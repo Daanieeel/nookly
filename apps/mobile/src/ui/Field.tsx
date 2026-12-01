@@ -9,6 +9,8 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  type TextInputInstance,
+  type ViewInstance,
 } from "react-native";
 import { Label } from "./kit/Label.tsx";
 import { haptic } from "./haptics.ts";
@@ -91,9 +93,9 @@ export function Field({
   }, [wrong]);
   // A tablet's field is the desktop's, at the touch minimum (3.8).
   const tablet = useIsTablet();
-  const field = useRef<TextInput>(null);
+  const field = useRef<TextInputInstance>(null);
   // What the page keeps above the keyboard while typing: the whole field, its name too.
-  const box = useRef<View>(null);
+  const box = useRef<ViewInstance>(null);
   const boxHeight = useRef(0);
   useRevealWhileTyping(box, focused, () => boxHeight.current);
   const measured = (event: LayoutChangeEvent) => {
@@ -202,7 +204,7 @@ function RevealEye({
   locked,
   color,
 }: {
-  input: RefObject<TextInput | null>;
+  input: RefObject<TextInputInstance | null>;
   locked: boolean;
   color: ColorValue;
 }) {

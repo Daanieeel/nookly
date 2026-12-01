@@ -1,4 +1,5 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent } from "@testing-library/react-native";
+import { renderWithGestures as render } from "../test/gesture.tsx";
 import type { ComponentProps } from "react";
 import { BrandButton } from "./BrandButton.tsx";
 import { Button } from "./Button.tsx";

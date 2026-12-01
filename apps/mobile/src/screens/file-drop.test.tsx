@@ -16,7 +16,7 @@ describe("files dropped from another app", () => {
     const folder = new Directory(Paths.cache, "dropped-1");
     folder.create({ intermediates: true, idempotent: true });
     const dropped = new File(folder, "notes.pdf");
-    dropped.write("%PDF-1.7");
+    await dropped.write("%PDF-1.7");
     const target = await screen.findByTestId("file-drop");
     act(() => fireEvent(target, "dropActive", { nativeEvent: { active: true } }));
     expect(screen.getByText("Drop to Add to Uni")).toBeTruthy();

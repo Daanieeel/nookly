@@ -2,7 +2,7 @@ import { IconAdjustmentsHorizontal, IconFilter } from "@tabler/icons-react-nativ
 import { useClaimedPageActions } from "./page-actions.tsx";
 import { Button } from "./Button.tsx";
 import type { Ref } from "react";
-import { View } from "react-native";
+import { View, type ViewInstance } from "react-native";
 import { SearchField } from "./kit/SearchField.tsx";
 import { PageTabs } from "./PageTabs.tsx";
 import { Text } from "./Text.tsx";
@@ -53,7 +53,7 @@ export function ListHeader({
   /// Whether the page has display options; without, only Filter shows.
   display?: boolean;
   /// Where Filter's and Display's popovers hang from on a tablet.
-  anchors?: { filter: Ref<View>; display: Ref<View> };
+  anchors?: { filter: Ref<ViewInstance>; display: Ref<ViewInstance> };
 }) {
   const theme = useTheme();
   const actions = useClaimedPageActions();
