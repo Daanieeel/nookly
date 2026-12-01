@@ -9,6 +9,7 @@ All notable changes to Nookly are listed here.
 - Nookly has its own new icons across the whole desktop app, with a soft glass look.
 - A Space without its own icon now shows a glass folder in its color.
 - The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.
+- The corners in Settings now match: the window is rounded the same way as the search and the list inside it.
 
 ## 1.2.1 (2026-11-29)
 

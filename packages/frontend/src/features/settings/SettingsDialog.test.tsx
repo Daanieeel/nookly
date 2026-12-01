@@ -89,6 +89,38 @@ describe("the settings dialog", () => {
     expect(screen.getByText("/")).toBeInTheDocument();
   });
 
+  it("draws the dialog's corners as squircles, like those of what sits in them", async () => {
+    renderOpen();
+    // The stylesheet leaves plain round corners on whatever clips its content.
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.className).not.toContain("overflow-");
+    // With nothing clipping, the page's scrollbar has to stop short of the corners itself.
+    const page = screen.getByRole("heading", { level: 2, name: "General" }).parentElement;
+    expect(page).toHaveClass("[&::-webkit-scrollbar-track]:my-2");
+  });
+
+  it("insets the sidebar by the difference between the two corner radii", async () => {
+    renderOpen();
+    // The dialog's corner is 20px, a field's and a row's 12px.
+    const search = await screen.findByRole("searchbox", { name: "Search settings" });
+    expect(search.parentElement?.parentElement).toHaveClass("p-2");
+    const nav = screen.getByRole("navigation", { name: "Settings categories" });
+    expect(nav).toHaveClass("px-2");
+    const footer = screen.getByRole("button", { name: "About" }).closest(".border-t");
+    expect(footer).toHaveClass("p-2");
+  });
+
+  it("centres the search's icon and key hint on the field itself", async () => {
+    renderOpen();
+    const search = await screen.findByRole("searchbox", { name: "Search settings" });
+    // Both sit at half the height of the box around them, so it can be no taller than the field.
+    const box = search.parentElement;
+    expect(box).toHaveClass("relative");
+    expect(box?.className).not.toMatch(/(^| )p[trblxy]?-/);
+    expect(box).toContainElement(screen.getByText("/"));
+    expect(box?.querySelector("svg")).not.toBeNull();
+  });
+
   it("focuses the search on / unless a field is being typed in", async () => {
     const { user } = renderOpen();
     const search = await screen.findByRole("searchbox");

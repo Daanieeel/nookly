@@ -274,7 +274,7 @@ export function SettingsDialog() {
           e.preventDefault();
           setQuery("");
         }}
-        className="flex h-[min(46rem,calc(100vh-3rem))] w-[calc(100vw-3rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0"
+        className="flex h-[min(46rem,calc(100vh-3rem))] w-[calc(100vw-3rem)] max-w-5xl flex-col gap-0 p-0"
       >
         <DialogTitle className="sr-only">Settings</DialogTitle>
         <DialogDescription className="sr-only">
@@ -282,32 +282,35 @@ export function SettingsDialog() {
         </DialogDescription>
         <div className="flex min-h-0 flex-1">
           <div className="flex w-56 shrink-0 flex-col border-r border-border">
-            <div className="relative shrink-0 p-1.5 pb-1">
-              <IconSearch
-                size={14}
-                className="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                ref={searchRef}
-                type="search"
-                aria-label="Search settings"
-                placeholder="Search settings"
-                className="px-8"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {!searching && (
-                <Kbd
-                  aria-hidden
-                  className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
-                >
-                  /
-                </Kbd>
-              )}
+            {/* 8px in: the dialog's corner (20px) less the field's (12px). */}
+            <div className="shrink-0 p-2 pb-1">
+              <div className="relative">
+                <IconSearch
+                  size={14}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  ref={searchRef}
+                  type="search"
+                  aria-label="Search settings"
+                  placeholder="Search settings"
+                  className="px-8"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {!searching && (
+                  <Kbd
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2"
+                  >
+                    /
+                  </Kbd>
+                )}
+              </div>
             </div>
             <nav
               aria-label="Settings categories"
-              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1.5"
+              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-1.5"
             >
               {NAV_GROUPS.map((group, index) => (
                 <div
@@ -328,7 +331,7 @@ export function SettingsDialog() {
                 </div>
               ))}
             </nav>
-            <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-1.5">
+            <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
               {FOOTER_PAGES.map(pageButton)}
               <FooterActionButton
                 action={openSettingsFile}
@@ -344,7 +347,7 @@ export function SettingsDialog() {
               />
             </div>
           </div>
-          <div className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="min-w-0 flex-1 overflow-y-auto px-6 py-5 [&::-webkit-scrollbar-track]:my-2">
             <h2 className="pb-3 text-lg font-semibold">
               {searching ? "Search results" : PAGES[page].label}
             </h2>
