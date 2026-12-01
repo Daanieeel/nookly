@@ -14,7 +14,8 @@
       "more": {
         "Improved": [
           "The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.",
-          "The corners in Settings now match each other."
+          "The corners in Settings now match each other.",
+          "On the Backup page, the button for your next step now stands out."
         ]
       }
     },

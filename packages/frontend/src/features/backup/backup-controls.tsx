@@ -26,7 +26,7 @@ export function BackupFolderControl() {
   return (
     <div className="flex min-w-0 flex-col items-end gap-1">
       <Button
-        variant="secondary"
+        variant={folder ? "secondary" : "default"}
         size="sm"
         className="shrink-0"
         onClick={() => !choose.isPending && choose.mutate()}
@@ -113,7 +113,7 @@ export function BackupStatusCard() {
           </div>
         </div>
         <Button
-          variant="secondary"
+          variant={folder ? "default" : "secondary"}
           size="sm"
           className="shrink-0"
           disabled={!folder}

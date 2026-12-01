@@ -149,6 +149,19 @@ describe("the Backup tab in Settings", () => {
       expect(screen.getByRole("button", { name: "Choose folder" })).toBeInTheDocument();
     });
 
+    it("makes the next step the main button: a folder first, then backing up", async () => {
+      settings.set("backup.folder", null);
+      await openBackupTab();
+      const backUp = screen.getByRole("button", { name: "Back up now" });
+      const choose = screen.getByRole("button", { name: "Choose folder" });
+      expect(choose).toHaveClass("bg-primary");
+      expect(backUp).toHaveClass("bg-raised");
+      act(() => settings.set("backup.folder", "/b"));
+      const change = await screen.findByRole("button", { name: "Change folder" });
+      expect(change).toHaveClass("bg-raised");
+      expect(backUp).toHaveClass("bg-primary");
+    });
+
     it("says there is no backup yet for an empty folder", async () => {
       mockCommand("list_backups", []);
       await openBackupTab();

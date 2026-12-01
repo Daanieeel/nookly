@@ -10,6 +10,7 @@ All notable changes to Nookly are listed here.
 - A Space without its own icon now shows a glass folder in its color.
 - The button that customizes the sidebar now shows sliders, so it no longer looks like Settings.
 - The corners in Settings now match: the window is rounded the same way as the search and the list inside it.
+- On the Backup page, the button for your next step now stands out: choosing a folder first, then backing up.
 
 ## 1.2.3 (2026-11-30)
 
