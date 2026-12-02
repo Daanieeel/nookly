@@ -86,6 +86,8 @@ function FeatureCard({
 }) {
   return (
     <article
+      // The card's icon moves while the pointer is anywhere on the card.
+      data-glass-group=""
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-background",
         className,
@@ -173,7 +175,7 @@ export function Agents({ locale }: { locale: Locale }) {
           <Heading eyebrow={t.eyebrow} title={t.title} body={t.body} />
           <ul className="flex flex-col gap-3">
             {t.points.map((point) => (
-              <li key={point} className="flex gap-3 text-sm/relaxed ">
+              <li key={point} data-glass-group="" className="flex gap-3 text-sm/relaxed">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-positive/15 text-positive">
                   <IconCheck size={12} />
                 </span>
@@ -225,7 +227,11 @@ export function Privacy({ locale }: { locale: Locale }) {
               // SAFETY: four points, four icons.
               const Icon = PRIVACY_ICONS[i]!;
               return (
-                <div key={point.title} className="flex flex-col gap-2 bg-[#151210] p-6">
+                <div
+                  key={point.title}
+                  data-glass-group=""
+                  className="flex flex-col gap-2 bg-[#151210] p-6"
+                >
                   <Icon size={18} className="text-[#ffb27a]" />
                   <h3 className="mt-1 text-sm font-medium">{point.title}</h3>
                   <p className="text-sm text-white/60">{point.body}</p>

@@ -1,5 +1,4 @@
 import {
-  IconBolt,
   IconCalendarWeek,
   IconCheck,
   IconChecklist,
@@ -33,7 +32,7 @@ import {
   statusTextClass,
 } from "#/components/action-feedback.tsx";
 import { ShortcutKbd } from "#/components/shortcut-kbd.tsx";
-import { SpaceGlyph, SpotlightItem } from "#/components/spotlight.tsx";
+import { ActionGlyph, SpaceGlyph, SpotlightItem } from "#/components/spotlight.tsx";
 import {
   Command as PickerCommand,
   CommandEmpty,
@@ -120,16 +119,6 @@ function matchQuickCreate(trimmed: string): QuickCreateMatch[] {
     }
   }
   return matches;
-}
-
-/// Leading glyph for every quick action row, so "create a Task" never reads
-/// like "open an existing Task".
-function ActionGlyph() {
-  return (
-    <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary">
-      <IconBolt size={12} />
-    </span>
-  );
 }
 
 type PickStatus = "idle" | "pending" | "success" | "error";

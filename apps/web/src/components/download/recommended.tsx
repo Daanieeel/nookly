@@ -22,7 +22,10 @@ export function Recommended({ locale }: { locale: Locale }) {
   const size = match ? formatSize(match.size, locale) : null;
 
   return (
-    <div className="relative flex min-h-56 overflow-hidden rounded-3xl bg-[#151210] p-6 ring-1 ring-black/5 dark:ring-white/10 text-white sm:p-8">
+    <div
+      data-glass-group=""
+      className="relative flex min-h-56 overflow-hidden rounded-3xl bg-[#151210] p-6 ring-1 ring-black/5 dark:ring-white/10 text-white sm:p-8"
+    >
       <div
         aria-hidden
         className="absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(55%_75%_at_80%_100%,rgba(255,122,58,0.32),transparent)]"

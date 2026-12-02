@@ -15,7 +15,9 @@ export {
   CalendarIcon,
   CardsIcon,
   ChartIcon,
+  CheckIcon,
   CheckSquareIcon,
+  CopyIcon,
   DashboardIcon,
   FeatherIcon,
   FileTimeIcon,
@@ -104,9 +106,14 @@ const pageTheme = (): GlassTheme =>
 // The built page can't know the visitor's theme.
 const builtTheme = (): GlassTheme => "light";
 
+/// The page's theme, following the theme switch.
+export function usePageTheme(): GlassTheme {
+  return useSyncExternalStore(watchTheme, pageTheme, builtTheme);
+}
+
 /// Draws the glass for the page's theme, in grey as the desktop does.
 export function SiteIconLooks({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(watchTheme, pageTheme, builtTheme);
+  const theme = usePageTheme();
   return (
     <GlassIconProvider theme={theme} tone="neutral" effects={false}>
       {children}

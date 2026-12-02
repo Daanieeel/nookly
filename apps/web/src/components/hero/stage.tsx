@@ -240,11 +240,11 @@ export function offsetWithin(el: HTMLElement, root: HTMLElement) {
 
 /// The element the pointer heads for. The recent note is a row of the palette, found by
 /// the value it is listed under.
-function findTarget(root: HTMLElement, pointer: string, noteTitle: string) {
+function findTarget(root: HTMLElement, pointer: string, noteValue: string) {
   if (pointer === "recent-note") {
     return (
       [...root.querySelectorAll<HTMLElement>("[cmdk-item]")].find(
-        (item) => item.dataset.value === noteTitle,
+        (item) => item.dataset.value === noteValue,
       ) ?? null
     );
   }
@@ -259,7 +259,9 @@ function findTarget(root: HTMLElement, pointer: string, noteTitle: string) {
 export function HeroStage({ locale }: { locale: Locale }) {
   const t = dictionary(locale).stage;
   const controls = dictionary(locale).hero;
-  const noteTitle = dictionary(locale).keyboard.items.note;
+  const note = dictionary(locale).keyboard.entities[2];
+  const noteTitle = note.title;
+  const noteValue = `recent-${note.key}`;
   const variant = useVariant();
   const frames = useMemo(() => framesFor(variant), [variant]);
   const [index, setIndex] = useState(0);
@@ -302,11 +304,11 @@ export function HeroStage({ locale }: { locale: Locale }) {
     const root = box.current?.querySelector<HTMLElement>(
       `[data-variant="${variant}"] [data-pointer-root]`,
     );
-    const target = root && frame.pointer ? findTarget(root, frame.pointer, noteTitle) : null;
+    const target = root && frame.pointer ? findTarget(root, frame.pointer, noteValue) : null;
     if (!root || !target) return;
     const { x, y } = offsetWithin(target, root);
     setPointer({ x: x + target.offsetWidth * 0.5, y: y + target.offsetHeight * 0.55 });
-  }, [frame.pointer, frame.palette, variant, noteTitle]);
+  }, [frame.pointer, frame.palette, variant, noteValue]);
 
   const lean = useRef<HTMLDivElement>(null);
   useLean(lean);
@@ -363,7 +365,8 @@ export function HeroStage({ locale }: { locale: Locale }) {
           ref={box}
           data-stage-window
           data-view={frame.palette ? "palette" : frame.view}
-          inert
+          // Hidden from screen readers but not `inert`: a visitor can point at the app, and the
+          // icons move as they do in it. Nothing in it can be tabbed to.
           aria-hidden
           // The iPad on its side is as tall as the stage's width makes it, which stays the
           // same while the tour plays.
@@ -532,6 +535,7 @@ const BAR_GLASS = "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5";
 function BarIcon({ icon: Icon, className }: { icon: Icon | GlassIcon; className?: string }) {
   return (
     <span
+      data-glass-group=""
       className={cn(
         "flex size-7 shrink-0 items-center justify-center rounded-md text-foreground [&_svg]:size-4",
         BAR_GLASS,
@@ -640,7 +644,7 @@ function Window({
         )}
       >
         {touch ? (
-          <span data-tour-target="menu">
+          <span data-tour-target="menu" data-glass-group="">
             <BarIcon
               icon={beside ? IconLayoutSidebarLeftCollapse : IconLayoutSidebarLeftExpand}
               className="text-muted-foreground"
@@ -676,13 +680,17 @@ function Window({
           )}
           <span
             data-tour-target="search"
+            data-glass-group=""
             className="flex h-8 items-center gap-1.5 px-2.5 [&_svg]:size-4.5"
           >
             <SearchIcon />
             {t.search}
             <Kbd>⌘K</Kbd>
           </span>
-          <span className="ml-1 flex size-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+          <span
+            data-glass-group=""
+            className="ml-1 flex size-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground"
+          >
             <GearIcon className="size-4.5" />
           </span>
         </span>
@@ -770,7 +778,7 @@ function PaletteLayer({ palette, here, locale }: ShellProps) {
     >
       {palette && here && (
         <div className="mx-auto mt-20 w-[min(560px,90%)] animate-[fade-up_0.3s_ease-out_both] motion-reduce:animate-none">
-          <PaletteMock locale={locale} />
+          <PaletteMock locale={locale} decorative />
         </div>
       )}
     </div>
@@ -822,7 +830,10 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
           <Row key={row.label} {...row} active={row.target === view} />
         ))}
       </div>
-      <span className="mt-3 flex h-7 items-center gap-2 px-2 text-xs font-medium text-sidebar-foreground/70">
+      <span
+        data-glass-group=""
+        className="mt-3 flex h-7 items-center gap-2 px-2 text-xs font-medium text-sidebar-foreground/70"
+      >
         <IconBook2 size={14} style={{ color: STUDIES }} />
         {t.space}
       </span>
@@ -836,13 +847,16 @@ function SidebarList({ view, t }: { view: View; t: Stage }) {
       </div>
       <div className="mt-auto flex items-center gap-0.5 pt-4 text-sidebar-foreground">
         <BarIcon icon={IconPlus} />
-        <span className="flex size-7 items-center justify-center rounded-md bg-sidebar-accent">
+        <span
+          data-glass-group=""
+          className="flex size-7 items-center justify-center rounded-md bg-sidebar-accent"
+        >
           <IconBook2 size={15} style={{ color: STUDIES }} />
         </span>
-        <span className="flex size-7 items-center justify-center rounded-md">
+        <span data-glass-group="" className="flex size-7 items-center justify-center rounded-md">
           <IconHome size={15} className="text-accent-green" />
         </span>
-        <span className="flex size-7 items-center justify-center rounded-md">
+        <span data-glass-group="" className="flex size-7 items-center justify-center rounded-md">
           <IconBriefcase size={15} style={{ color: WORK }} />
         </span>
         <span className="mx-1 ml-auto h-4 w-px shrink-0 bg-sidebar-border" />
@@ -864,6 +878,7 @@ function SavedViews({ names }: { names: readonly string[] }) {
       {names.map((name) => (
         <span
           key={name}
+          data-glass-group=""
           className="flex h-7 items-center gap-2 rounded-md pr-2 pl-9 text-sm text-sidebar-foreground"
         >
           <IconStack2 size={14} className="shrink-0 text-sidebar-accent-foreground" />
@@ -880,6 +895,8 @@ function Row({ icon: Icon, label, target, active }: RowSpec & { active: boolean 
     <span
       data-tour-target={target}
       data-active={target ? active : undefined}
+      // The row's icon moves while the pointer is anywhere on the row.
+      data-glass-group=""
       className={cn(
         "flex h-8 items-center gap-2 rounded-md p-2 text-sm text-sidebar-foreground transition-colors duration-200",
         active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
@@ -917,6 +934,7 @@ function Phone(props: ShellProps) {
       <div className="relative flex h-11 items-center px-3">
         <span
           data-tour-target="menu"
+          data-glass-group=""
           className="flex size-10 items-center justify-center rounded-full"
         >
           <IconMenu2 size={20} />

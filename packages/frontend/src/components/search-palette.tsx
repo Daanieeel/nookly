@@ -2,8 +2,6 @@ import { IconX } from "#/components/icons.tsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { EntityIcon } from "#/components/entity-icon.tsx";
-import { EntityKey } from "#/components/entity-key.tsx";
 import { Kbd, KbdGroup } from "#/components/kbd.tsx";
 import { LabelDot } from "#/components/label-chip.tsx";
 import { QuickActions } from "#/components/quick-actions.tsx";
@@ -16,7 +14,10 @@ import {
   SpotlightFooter,
   SpotlightInput,
   SpotlightItem,
+  SpotlightFilterHints,
   SpotlightList,
+  SpotlightResultBody,
+  SpotlightTabs,
 } from "#/components/spotlight.tsx";
 import { useAppHotkey } from "#/hooks/use-app-hotkey.ts";
 import { listEntitiesByIds } from "#/lib/api/entities.ts";
@@ -37,7 +38,6 @@ import {
 import { SEARCH_TABS, snippetSegments, termSegments } from "#/lib/search-results.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { foldText } from "#/lib/text-search.ts";
-import { cn } from "@nookly/ui/lib/utils";
 
 /// Rows one search can show.
 const RESULT_LIMIT = 50;
@@ -344,7 +344,7 @@ function SearchSurface({
                 ))}
               </Command.Group>
             )}
-            <FilterHints />
+            <SpotlightFilterHints />
             {!filtered && (
               <QuickActions
                 query=""
@@ -442,8 +442,7 @@ function distinctByName(lists: Label[][]): Label[] {
   return [...seen.values()];
 }
 
-/// One result: the type icon, the title, the entity key, a Space chip, and under the title
-/// the line of text that matched when the match was in the body.
+/// One result in the list: see `SpotlightResultBody`.
 function ResultRow({
   value,
   entity,
@@ -459,27 +458,14 @@ function ResultRow({
   terms: string;
   onOpen: () => void;
 }) {
-  const label = displayTitle(entity);
   return (
     <SpotlightItem value={value} onSelect={onOpen}>
-      <EntityIcon entity={entity} size={16} className="shrink-0 text-muted-foreground" />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate">
-          <Highlighted segments={termSegments(label, terms)} />
-        </span>
-        {snippet && (
-          <span className="truncate text-xs text-muted-foreground">
-            <Highlighted segments={snippetSegments(snippet)} />
-          </span>
-        )}
-      </span>
-      <EntityKey entityKey={entity.key} />
-      {space && (
-        <span className="flex max-w-36 shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-          <SpaceGlyph space={space} size={12} />
-          <span className="truncate">{space.name}</span>
-        </span>
-      )}
+      <SpotlightResultBody
+        entity={entity}
+        title={<Highlighted segments={termSegments(displayTitle(entity), terms)} />}
+        snippet={snippet ? <Highlighted segments={snippetSegments(snippet)} /> : undefined}
+        space={space}
+      />
     </SpotlightItem>
   );
 }
@@ -502,39 +488,10 @@ function FilterChip({ chip, onRemove }: { chip: SearchChip; onRemove: () => void
 
 function TypeTabs({ index, onChange }: { index: number; onChange: (index: number) => void }) {
   return (
-    <div
-      role="tablist"
-      aria-label="Result type"
-      className="flex gap-1 overflow-x-auto border-b border-border/70 px-4 py-2"
-    >
-      {["All", ...SEARCH_TABS.map((t) => t.label)].map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          role="tab"
-          // Tab inside the box cycles these, so they stay out of the focus order.
-          tabIndex={-1}
-          aria-selected={i === index}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onChange(i)}
-          className={cn(
-            "shrink-0 rounded-md px-2.5 py-1 text-xs",
-            i === index
-              ? "bg-accent text-accent-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function FilterHints() {
-  return (
-    <p className="px-3 py-2 text-xs text-muted-foreground">
-      Type <Kbd>in:</Kbd> to search one Space, or <Kbd>#</Kbd> to filter by label.
-    </p>
+    <SpotlightTabs
+      labels={["All", ...SEARCH_TABS.map((t) => t.label)]}
+      index={index}
+      onChange={onChange}
+    />
   );
 }

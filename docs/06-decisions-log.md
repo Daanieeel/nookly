@@ -703,8 +703,18 @@ Every desktop icon comes from `@nookly/glass-icons`, a package in its own reposi
 
 **Limits:** the phone and tablet apps keep Tabler icons, so the tablet shell differs from the desktop one until it follows. Brand logos and the code language marks (shared with the phone as SVG) stay as they were. The icons inside the `packages/ui` primitives were swapped too, an approved exception to the rule against changing those; nothing else about them changed. The website uses the same icons, and its pictures of the app draw the sidebar and titlebar in glass like the desktop, the iPhone and iPad pictures included although those apps have not followed yet.
 
-**Motion:** every drawing has a short cartoon animation of its own, played while the icon, or the button, menu item, row or card around it, is hovered. It is plain CSS in the package, written from tables in the package's `motion/` folder, with one factor (`--glass-spring`, 0.75) for how far everything bounces. The desktop turns it on for its whole page; Reduce Motion turns it off. A part is picked by one class, since rules picked by attribute made styling 1000 icons take about 140 ms instead of 60 ms. The website's icons stay still.
+**Motion:** every drawing has a short cartoon animation of its own, played while the icon, or the button, menu item, row or card around it, is hovered. It is plain CSS in the package, written from tables in the package's `motion/` folder, with one factor (`--glass-spring`, 0.75) for how far everything bounces. The desktop turns it on for its whole page; Reduce Motion turns it off. A part is picked by one class, since rules picked by attribute made styling 1000 icons take about 140 ms instead of 60 ms. The website turns it on for its whole page too, and its feature cards and package cards count as rows.
 
 **Light effects:** the soft blur, shading and bright rim are SVG filters, left out below 24 pixels and in the app's small icons, the sidebar and titlebar included. In a hidden WebKit view, repainting 300 small icons took about 310 ms with them and about 30 ms without, and small icons look nearly the same either way.
 
 **Rejected:** a flat drawing below 18 pixels and a simpler small picture for single icons (both built first; icons seemed to change as they shrank), line glyphs for small symbols (tried first; next to the pictures they read as stock icons), keeping Tabler below 18 pixels, drawing on the phone in the same step, and coloring every row (the neutral default icon rule stands).
+
+### The website shows what Nookly gives away
+
+`/open-source` lists the packages Nookly publishes, and each has a page of its own at `/open-source/<slug>`, in English and German. The icon packs get a browser there: search, family, size, surface and color, and a panel with the code for the icon picked. The bar has an Open source menu with one row per package.
+
+The packages are a list in `apps/web/src/lib/open-source.ts`. A new pack is an entry there, its text in both dictionaries under the same slug, and an adapter in `components/open-source/` registered in `browsers.tsx`; the page, the search and the code panel are shared. Tests fail for a pack without its text or a number of icons that no longer matches the package.
+
+**Why:** more packs will follow the glass icons, so the section is built for a list from the start. The icon count is a plain number because the pages are built on the server, which cannot load the icons.
+
+The sample command palette on the home page and in the hero is drawn with the app's own pieces (`components/spotlight.tsx` in `packages/frontend`), so it looks like the real one. It lists sample pages, never anyone's data.

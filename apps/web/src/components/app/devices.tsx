@@ -37,7 +37,10 @@ export function DevicesMock({ locale, className }: { locale: Locale; className?:
               soon && "opacity-60",
             )}
           >
-            <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-foreground">
+            <span
+              data-glass-group=""
+              className="flex size-10 items-center justify-center rounded-lg bg-accent text-foreground"
+            >
               <Icon size={20} />
             </span>
             <span className="text-sm font-medium">{name}</span>

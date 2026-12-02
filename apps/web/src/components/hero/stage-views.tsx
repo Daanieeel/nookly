@@ -177,7 +177,7 @@ export function Panel({
 }) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-w-0 items-center gap-1 border-b border-border">
+      <div data-glass-group="" className="flex min-w-0 items-center gap-1 border-b border-border">
         <h2 className="mr-2 flex shrink-0 items-center gap-2 text-sm font-medium">
           <Icon size={14} className="text-muted-foreground" />
           {title}
@@ -221,7 +221,7 @@ export function EntityRow({
   due: string;
 }) {
   return (
-    <div className="flex h-7 min-w-0 items-center gap-1 rounded-md">
+    <div data-glass-group="" className="flex h-7 min-w-0 items-center gap-1 rounded-md">
       <span className="ml-1 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
         {entityKey}
       </span>
@@ -322,6 +322,7 @@ function CalendarGlyph({ course }: { course: string }) {
 function IconBadge({ icon: Icon, tint }: { icon: Icon; tint: string }) {
   return (
     <span
+      data-glass-group=""
       className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-(--tint)/15 text-(--tint)"
       // SAFETY: `--tint` only ever receives one of the fixed colours in this file.
       style={{ "--tint": tint } as CSSProperties}

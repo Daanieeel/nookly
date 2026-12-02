@@ -19,6 +19,7 @@ export function Footer({ locale }: { locale: Locale }) {
     {
       title: t.footer.community,
       links: [
+        { href: pathFor(locale, "openSource"), label: t.nav.openSource },
         { href: GITHUB_URL, label: t.footer.source },
         { href: `${GITHUB_URL}/issues`, label: t.footer.issues },
       ],
