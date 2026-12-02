@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
-import { HeroStage, TOUR } from "./stage";
+import { framesFor, HeroStage, TOUR, type Variant } from "./stage";
 
 function show(locale: "en" | "de" = "en") {
   return render(
@@ -42,7 +42,7 @@ describe("HeroStage", () => {
     const { container } = show();
     expect(view(container)).toBe("dashboard");
     // The phone, both iPads and the desktop are all drawn; CSS shows the one that fits.
-    expect(screen.getAllByText("Good morning, Mia.")).toHaveLength(4);
+    expect(screen.getAllByText("Good evening, Maya!")).toHaveLength(4);
   });
 
   it("clicks through the app's features in order, then starts over", WHOLE_TOUR, () => {
@@ -50,6 +50,38 @@ describe("HeroStage", () => {
     for (const stop of TOUR) advanceUntil(container, stop.view);
     expect(view(container)).toBe("dashboard");
     advanceUntil(container, TOUR[0]!.view);
+  });
+
+  it("plays for about twenty seconds on every layout", () => {
+    const variants: Variant[] = ["phone", "tablet", "landscape", "desktop"];
+    for (const variant of variants) {
+      const total = framesFor(variant).reduce((sum, frame) => sum + frame.ms, 0);
+      expect(total, variant).toBeGreaterThan(14_000);
+      expect(total, variant).toBeLessThanOrEqual(22_000);
+    }
+  });
+
+  it("lists the Study Space's modules in the sidebar the way the app does", () => {
+    const { container } = show();
+    const sidebar = container.querySelector('[data-variant="desktop"] aside');
+    const labels = [...(sidebar?.querySelectorAll("[data-glass-group]") ?? [])].map(
+      (row) => row.querySelector(".truncate")?.textContent ?? row.textContent?.trim(),
+    );
+    const modules = labels.slice(labels.indexOf("Study") + 1, labels.indexOf("Study") + 13);
+    expect(modules).toEqual([
+      "Tasks",
+      "Notes",
+      "Jots",
+      "Courses",
+      "Semesters",
+      "Sessions",
+      "Exams",
+      "Grades",
+      "Decks",
+      "Assignments",
+      "Files",
+      "Bookmarks",
+    ]);
   });
 
   it("marks the page it shows as active in the sidebar and the titlebar", () => {
@@ -69,10 +101,12 @@ describe("HeroStage", () => {
   it("opens a recent note from the palette, the way the app's Search does", () => {
     const { container } = show();
     advanceUntil(container, "palette");
-    expect(container.querySelector('[cmdk-item][data-value="recent-NOT-115"]')).not.toBeNull();
+    expect(container.querySelector('[cmdk-item][data-value="recent-NOT-16"]')).not.toBeNull();
     advanceUntil(container, "note");
     expect(container.querySelector("[cmdk-root]")).toBeNull();
-    expect(container.querySelector("[data-breadcrumb]")?.textContent).toContain("NOT-115");
+    expect(container.querySelector("[data-breadcrumb]")?.textContent).toContain(
+      "Sorting algorithms cheat sheet",
+    );
   });
 
   it("moves the macOS arrow on the desktop, and shows the hand over what it clicks", () => {
@@ -157,6 +191,17 @@ describe("HeroStage", () => {
   it("can be pointed at, so its icons move as they do in the app", () => {
     const { container } = show();
     expect(container.querySelector("[data-stage-window]")?.hasAttribute("inert")).toBe(false);
+  });
+
+  it("marks what the drawn pointer rests on as hovered, so its icons move, and lets go when it leaves", () => {
+    const { container } = show();
+    const row = () =>
+      container.querySelector('[data-variant="desktop"] [data-tour-target="tasks"]');
+    expect(row()).not.toHaveAttribute("data-sim-hover");
+    advanceUntil(container, "tasks");
+    expect(row()).toHaveAttribute("data-sim-hover");
+    advanceUntil(container, "palette");
+    expect(row()).not.toHaveAttribute("data-sim-hover");
   });
 
   it("moves a sidebar row's icon while the pointer is anywhere on the row", () => {

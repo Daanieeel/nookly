@@ -7,6 +7,31 @@
    reaches inside `.device`, and the app on the screen lies over the frame, not in it. */
 @import "devices.css/dist/devices.min.css" layer(devices);
 
+/* While an icon moves, the browser draws it on a layer of its own, and the hairline edge of the
+   glass layer behind it (it reaches 5 units past the 24 unit drawing) shows as a thin light box.
+   Cutting the icon a little outside its drawing hides the edge and keeps the motion's overshoot.
+   Icons with light effects glow further out and are left alone, and so are those in the search
+   palette and in buttons, where the cut itself would show as a line. */
+main svg[data-glass-icon]:not(:has(filter), [cmdk-root] *, button *) {
+  clip-path: inset(-16%);
+}
+
+/* The hero's pointer is drawn, so it cannot hover. What it rests on is marked `data-sim-hover`,
+   and its icons perform as `motion.css` has them perform under a real pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-glass-motion] [data-sim-hover] [data-move],
+  [data-glass-motion] [data-sim-hover][data-move] {
+    --glass-on: 1;
+    transition: none;
+    animation: var(--glass-play, none);
+
+    > rect {
+      transition: none;
+      animation: var(--glass-shape, none);
+    }
+  }
+}
+
 @source "../";
 /* The desktop's own component classes that the rebuilt app screens share. */
 @source "../../../../packages/frontend/src/classes.ts";
