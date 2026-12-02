@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  type ComponentType,
   type CSSProperties,
   type ReactNode,
-  Fragment,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -12,66 +10,28 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  BookIcon,
-  CalendarClockIcon,
-  CalendarIcon,
-  CardsIcon,
-  ChartIcon,
-  CheckSquareIcon,
-  FileTimeIcon,
-  DashboardIcon,
-  FeatherIcon,
-  GearIcon,
-  type GlassIcon,
-  GraduationCapIcon,
-  NoteIcon,
-  PinIcon,
-  SearchIcon,
-  SidebarLeftCollapseIcon,
-  SlidersIcon,
-  TrashIcon,
-  IconBook2,
-  IconBriefcase,
-  IconChevronRight,
-  IconHome,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconMenu2,
-  IconPlayerPauseFilled,
-  IconPlayerPlayFilled,
-  IconPlus,
-  IconStack2,
-  IconWifi,
-} from "@/components/icons";
-import { Card } from "@nookly/ui/components/card";
-import { Kbd } from "@nookly/ui/components/kbd";
+import { IconPlayerPauseFilled, IconPlayerPlayFilled } from "@/components/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { cn } from "@nookly/ui/lib/utils";
 import { dictionary } from "@/content";
 import type { Locale } from "@/lib/i18n";
-import { PaletteMock } from "../app/palette";
-import { ArrowCursor, HandCursor } from "./cursors/cursors";
-import { Mascot, PageView, type Stage, type View } from "./stage-views";
+import { Phone, Window } from "./shell";
+import type { Point } from "./pointer";
+import type { View } from "./stage-views";
 
-type Icon = ComponentType<{ size?: number; className?: string }>;
 /// `tablet` is the iPad upright, `landscape` the iPad on its side once the stage is wide
 /// enough for it.
-type Variant = "phone" | "tablet" | "landscape" | "desktop";
-type Point = { x: number; y: number };
+export type Variant = "phone" | "tablet" | "landscape" | "desktop";
 
 /// The tour, in order: each stop is clicked (or tapped) and then shown for `dwell`
-/// milliseconds. `palette` opens search with `⌘K`; `note` then opens the note from its
-/// recents, as the app keeps recents in that palette only. The phone has no `⌘K`, so it
-/// skips both.
+/// milliseconds, about twenty seconds in all. `palette` opens search with `⌘K`; `note` then
+/// opens the note from its recents, as the app keeps recents in that palette only. The phone
+/// has no `⌘K`, so it skips both.
 export const TOUR: { view: View | "palette"; dwell: number }[] = [
   { view: "tasks", dwell: 2600 },
   { view: "palette", dwell: 1800 },
   { view: "note", dwell: 2800 },
   { view: "courses", dwell: 2600 },
-  { view: "moodle", dwell: 2600 },
   { view: "dashboard", dwell: 2600 },
 ];
 
@@ -134,10 +94,6 @@ const IPAD = {
   landscape: { width: 1194, height: 834 },
 };
 
-/// The Space colours the tour's Spaces wear: Studies, and Work in the bottom row.
-const STUDIES = "#3b82f6";
-const WORK = "#06b6d4";
-
 type Frame = {
   ms: number;
   view: View;
@@ -152,7 +108,7 @@ type Frame = {
 /// Every frame of the tour for one layout. The phone and the upright iPad are too narrow
 /// for the sidebar beside the page, so they open it as a drawer before each page. The iPad
 /// on its side keeps it beside the page, as the app does from 1000 points wide.
-function framesFor(variant: Variant): Frame[] {
+export function framesFor(variant: Variant): Frame[] {
   let at: Frame = {
     ms: 2200,
     view: "dashboard",
@@ -167,28 +123,33 @@ function framesFor(variant: Variant): Frame[] {
     at = { ...at, pressed: false, moving: false, ...next };
     frames.push(at);
   };
-  const click = (target: string) => {
-    push({ ms: MOVE, pointer: target, moving: true });
+  const click = (target: string, move = MOVE) => {
+    push({ ms: move, pointer: target, moving: true });
     push({ ms: PRESS, pressed: true });
   };
+  // The drawer layouts spend time opening it before every page, so they hurry through the rest
+  // to keep the whole tour to about twenty seconds.
+  const drawer = variant === "phone" || variant === "tablet";
+  const hurry = drawer ? 0.7 : 1;
   for (const stop of TOUR) {
     if (variant === "phone" && (stop.view === "palette" || stop.view === "note")) continue;
+    const dwell = Math.round(stop.dwell * hurry);
     if (stop.view === "palette") {
       click("search");
-      push({ ms: stop.dwell, palette: true });
+      push({ ms: dwell, palette: true });
       continue;
     }
     if (stop.view === "note") {
       click("recent-note");
-      push({ ms: stop.dwell, view: "note", palette: false });
+      push({ ms: dwell, view: "note", palette: false });
       continue;
     }
-    if (variant === "phone" || variant === "tablet") {
-      click("menu");
+    if (drawer) {
+      click("menu", 800);
       push({ ms: DRAWER, drawer: true });
     }
-    click(stop.view);
-    push({ ms: stop.dwell, view: stop.view, drawer: false });
+    click(stop.view, drawer ? 700 : MOVE);
+    push({ ms: dwell, view: stop.view, drawer: false });
   }
   return frames;
 }
@@ -238,6 +199,9 @@ export function offsetWithin(el: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
+/// What the page lets an icon move inside while the pointer is on it: a group or a button.
+const FAMILY = 'button, a[href], [role="button"], [role="option"], [cmdk-item], [data-glass-group]';
+
 /// The element the pointer heads for. The recent note is a row of the palette, found by
 /// the value it is listed under.
 function findTarget(root: HTMLElement, pointer: string, noteValue: string) {
@@ -259,9 +223,7 @@ function findTarget(root: HTMLElement, pointer: string, noteValue: string) {
 export function HeroStage({ locale }: { locale: Locale }) {
   const t = dictionary(locale).stage;
   const controls = dictionary(locale).hero;
-  const note = dictionary(locale).keyboard.entities[2];
-  const noteTitle = note.title;
-  const noteValue = `recent-${note.key}`;
+  const noteValue = `recent-${t.palette.note.key}`;
   const variant = useVariant();
   const frames = useMemo(() => framesFor(variant), [variant]);
   const [index, setIndex] = useState(0);
@@ -310,6 +272,25 @@ export function HeroStage({ locale }: { locale: Locale }) {
     setPointer({ x: x + target.offsetWidth * 0.5, y: y + target.offsetHeight * 0.55 });
   }, [frame.pointer, frame.palette, variant, noteValue]);
 
+  // The pointer is drawn, so it cannot hover. Where it rests, the target and the groups it sits
+  // in are marked instead, and their icons move as they do under a real pointer (`globals.css`).
+  useEffect(() => {
+    if (reduced || !frame.pointer || frame.moving) return;
+    const root = box.current?.querySelector<HTMLElement>(
+      `[data-variant="${variant}"] [data-pointer-root]`,
+    );
+    const target = root ? findTarget(root, frame.pointer, noteValue) : null;
+    if (!root || !target) return;
+    const family = [target];
+    for (let node = target.parentElement; node && node !== root; node = node.parentElement) {
+      if (node.matches(FAMILY)) family.push(node);
+    }
+    for (const el of family) el.setAttribute("data-sim-hover", "");
+    return () => {
+      for (const el of family) el.removeAttribute("data-sim-hover");
+    };
+  }, [frame.pointer, frame.moving, frame.palette, variant, noteValue, reduced]);
+
   const lean = useRef<HTMLDivElement>(null);
   useLean(lean);
 
@@ -323,7 +304,6 @@ export function HeroStage({ locale }: { locale: Locale }) {
     pointer: variant === here && !reduced ? pointer : null,
     pressed: frame.pressed,
     moving: frame.moving,
-    noteTitle,
   });
   const progress = ((index + 1) / frames.length) * 100;
   const label = paused ? controls.play : controls.pause;
@@ -373,16 +353,16 @@ export function HeroStage({ locale }: { locale: Locale }) {
           className="relative h-[720px] origin-top transform-[rotateX(var(--stage-tilt))_scale(var(--stage-scale))] select-none will-change-transform motion-reduce:transform-none sm:h-[760px] md:aspect-778/560 md:h-auto lg:aspect-auto lg:h-[860px]"
         >
           <div data-variant="desktop" className="hidden h-full lg:block">
-            <Window {...shell("desktop")} touch={false} />
+            <Window {...shell("desktop")} touch={false} layout="desktop" />
           </div>
           <div data-variant="landscape" className="hidden h-full md:block lg:hidden">
             <Ipad kind="landscape">
-              <Window {...shell("landscape")} touch beside />
+              <Window {...shell("landscape")} touch beside layout="landscape" />
             </Ipad>
           </div>
           <div data-variant="tablet" className="hidden h-full sm:block md:hidden">
             <Ipad kind="tablet">
-              <Window {...shell("tablet")} touch />
+              <Window {...shell("tablet")} touch layout="tablet" />
             </Ipad>
           </div>
           <div data-variant="phone" className="h-full sm:hidden">
@@ -509,514 +489,5 @@ function Ipad({ kind, children }: { kind: "tablet" | "landscape"; children: Reac
         {children}
       </div>
     </Device>
-  );
-}
-
-type ShellProps = {
-  view: View;
-  palette: boolean;
-  drawer: boolean;
-  t: Stage;
-  locale: Locale;
-  /// Whether this layout is the one on screen. Only it draws the palette and the pointer.
-  here: boolean;
-  pointer: Point | null;
-  pressed: boolean;
-  moving: boolean;
-  /// The note the tour opens, under the name search lists it by.
-  noteTitle: string;
-};
-
-/// A grey drawing in the bars is a little larger than an icon in the text colour, as it fills
-/// less of its box.
-const BAR_GLASS = "[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5";
-
-/// A small ghost button of the app's bars, with its icon.
-function BarIcon({ icon: Icon, className }: { icon: Icon | GlassIcon; className?: string }) {
-  return (
-    <span
-      data-glass-group=""
-      className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-md text-foreground [&_svg]:size-4",
-        BAR_GLASS,
-        className,
-      )}
-    >
-      <Icon />
-    </span>
-  );
-}
-
-/// The titlebar's path to the page, as the app's `Breadcrumbs` writes it: the pages that
-/// span every Space by name, a module after its Space, a note after its Space with its key.
-function Crumbs({ view, t, note }: { view: View; t: Stage; note: string }) {
-  const crumb = (icon: GlassIcon, label: string, key?: string) => (
-    <span
-      className={cn(
-        "flex min-w-0 items-center gap-1.5 px-1.5 text-sm [&_svg]:size-3.5 [&_svg]:shrink-0",
-        BAR_GLASS,
-      )}
-    >
-      {key && (
-        <span className="shrink-0 font-mono text-xs text-foreground tabular-nums">{key}</span>
-      )}
-      <Glyph icon={icon} />
-      <span className="truncate">{label}</span>
-    </span>
-  );
-  const space = (
-    <>
-      <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-        <IconBook2 size={14} style={{ color: STUDIES }} />
-        {t.space}
-      </span>
-      <IconChevronRight className="size-3 shrink-0 text-muted-foreground/50" />
-    </>
-  );
-  switch (view) {
-    case "dashboard":
-      return crumb(DashboardIcon, t.items.dashboard);
-    case "tasks":
-      return crumb(CheckSquareIcon, t.items.tasks);
-    case "note":
-      return (
-        <>
-          {space}
-          {crumb(NoteIcon, note, "NOT-115")}
-        </>
-      );
-    case "courses":
-      return (
-        <>
-          {space}
-          {crumb(BookIcon, t.modules.courses)}
-        </>
-      );
-    case "moodle":
-      return (
-        <>
-          {space}
-          {crumb(GraduationCapIcon, t.modules.moodle)}
-        </>
-      );
-  }
-}
-
-function Glyph({ icon: Icon }: { icon: GlassIcon }) {
-  return <Icon />;
-}
-
-/// The desktop window, or with `touch` the iPad's screen. The desktop: the titlebar over
-/// everything, then the floating sidebar and the page beside it, as `App` lays them out.
-/// The iPad: the same shell made for fingers, with the status bar instead of the window's
-/// traffic lights and the sidebar over the page, as an upright iPad is too narrow to keep
-/// it beside. With `beside` (the iPad on its side) the sidebar floats beside the page as
-/// on the desktop, at the tablet's own width.
-function Window({
-  touch,
-  beside = !touch,
-  ...props
-}: ShellProps & { touch: boolean; beside?: boolean }) {
-  const { view, drawer, t, locale, pointer, pressed } = props;
-  return (
-    <div
-      data-pointer-root={touch ? undefined : true}
-      className={cn(
-        "relative flex size-full flex-col overflow-hidden bg-background",
-        !touch && "rounded-xl border border-border shadow-2xl",
-      )}
-    >
-      {touch && (
-        <div className="flex h-7 shrink-0 items-center justify-between px-6 pt-1 text-xs font-semibold">
-          <span>
-            9:41 <span className="font-medium">{t.calendar.date}</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <IconWifi size={14} />
-            <Battery />
-          </span>
-        </div>
-      )}
-      <div
-        className={cn(
-          "relative flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-background pr-3",
-          touch ? "pl-2" : "pl-[88px]",
-        )}
-      >
-        {touch ? (
-          <span data-tour-target="menu" data-glass-group="">
-            <BarIcon
-              icon={beside ? IconLayoutSidebarLeftCollapse : IconLayoutSidebarLeftExpand}
-              className="text-muted-foreground"
-            />
-          </span>
-        ) : (
-          <span className="absolute top-1/2 left-3.5 flex -translate-y-1/2 gap-2">
-            <span className="size-3 rounded-full bg-[#ff5f57]" />
-            <span className="size-3 rounded-full bg-[#febc2e]" />
-            <span className="size-3 rounded-full bg-[#28c840]" />
-          </span>
-        )}
-        <span className="flex shrink-0 items-center">
-          <BarIcon icon={ArrowLeftIcon} />
-          <BarIcon icon={ArrowRightIcon} className="opacity-50" />
-        </span>
-        <span data-breadcrumb className="flex min-w-0 items-center gap-1.5">
-          <Crumbs view={view} t={t} note={props.noteTitle} />
-        </span>
-        <span className="min-w-0 flex-1" />
-        <span className="flex shrink-0 items-center text-sm">
-          {!touch && (
-            <>
-              <span className="flex h-8 items-center gap-1.5 px-2.5">
-                {t.commands}
-                <Kbd>⇧⌘P</Kbd>
-              </span>
-              <span className="flex h-8 items-center gap-1.5 px-2.5">
-                {t.quickOpen}
-                <Kbd>⌘P</Kbd>
-              </span>
-            </>
-          )}
-          <span
-            data-tour-target="search"
-            data-glass-group=""
-            className="flex h-8 items-center gap-1.5 px-2.5 [&_svg]:size-4.5"
-          >
-            <SearchIcon />
-            {t.search}
-            <Kbd>⌘K</Kbd>
-          </span>
-          <span
-            data-glass-group=""
-            className="ml-1 flex size-7 items-center justify-center rounded-md bg-secondary text-secondary-foreground"
-          >
-            <GearIcon className="size-4.5" />
-          </span>
-        </span>
-      </div>
-      <div className={cn("relative flex min-h-0 flex-1", beside && "gap-3 px-3 py-2")}>
-        {beside && (
-          <aside
-            className={cn("-my-2 -ml-3 flex shrink-0 flex-col p-2 pr-0.5", touch ? "w-70" : "w-64")}
-          >
-            <SidebarList view={view} t={t} />
-          </aside>
-        )}
-        <div
-          className={cn(
-            "relative min-w-0 flex-1 overflow-hidden bg-card",
-            beside && "-ml-3 rounded-xl border border-sidebar-border shadow-md",
-          )}
-        >
-          <div
-            key={view}
-            className="animate-[fade-up_0.35s_ease-out_both] motion-reduce:animate-none"
-          >
-            <PageView view={view} t={t} locale={locale} />
-          </div>
-        </div>
-        {!beside && (
-          <Drawer open={drawer} className="w-72 p-2">
-            <SidebarList view={view} t={t} />
-          </Drawer>
-        )}
-      </div>
-      <PaletteLayer {...props} />
-      <Pointer at={pointer} pressed={pressed} moving={props.moving} touch={touch} large={touch} />
-    </div>
-  );
-}
-
-/// The sidebar sliding in over the page, with the page dimmed behind it.
-function Drawer({
-  open,
-  className,
-  children,
-}: {
-  open: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <>
-      <div
-        className={cn(
-          "absolute inset-0 z-10 bg-black/25 transition-opacity duration-300",
-          open ? "opacity-100" : "pointer-events-none opacity-0",
-        )}
-      />
-      <aside
-        className={cn(
-          "absolute inset-y-0 left-0 z-20 flex flex-col bg-background shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          open ? "translate-x-0" : "translate-x-[-105%]",
-          className,
-        )}
-      >
-        {children}
-      </aside>
-    </>
-  );
-}
-
-function Battery() {
-  return (
-    <span className="h-2.5 w-5 rounded-xs border border-foreground/60 p-px">
-      <span className="block h-full w-3/4 rounded-[1px] bg-foreground" />
-    </span>
-  );
-}
-
-/// Search over the page, as `⌘K` opens it.
-function PaletteLayer({ palette, here, locale }: ShellProps) {
-  return (
-    <div
-      className={cn(
-        "absolute inset-0 z-30 bg-background/40 transition-opacity duration-300",
-        palette ? "opacity-100" : "pointer-events-none opacity-0",
-      )}
-    >
-      {palette && here && (
-        <div className="mx-auto mt-20 w-[min(560px,90%)] animate-[fade-up_0.3s_ease-out_both] motion-reduce:animate-none">
-          <PaletteMock locale={locale} decorative />
-        </div>
-      )}
-    </div>
-  );
-}
-
-type RowSpec = { icon: GlassIcon; label: string; target?: View };
-
-/// The sidebar as `AppSidebar` draws it: the mascot's card with the day, the customize
-/// button, the pages that span every Space, the active Space's name over its modules,
-/// then the bottom row with the Spaces. The rows the tour visits say so.
-function SidebarList({ view, t }: { view: View; t: Stage }) {
-  const top: RowSpec[] = [
-    { icon: DashboardIcon, label: t.items.dashboard, target: "dashboard" },
-    { icon: CalendarIcon, label: t.items.calendar },
-    { icon: CheckSquareIcon, label: t.items.tasks, target: "tasks" },
-    { icon: FileTimeIcon, label: t.items.assignments },
-    { icon: PinIcon, label: t.items.pinned },
-    { icon: FeatherIcon, label: t.items.jot },
-  ];
-  // The Space's modules, with the drawings `MODULE_GLASS_ICONS` gives them. Tasks is open on its
-  // saved Views, as the row expands in the app.
-  const modules: RowSpec[] = [
-    { icon: CheckSquareIcon, label: t.modules.tasks },
-    { icon: FileTimeIcon, label: t.modules.assignments },
-    { icon: BookIcon, label: t.modules.courses, target: "courses" },
-    { icon: CalendarClockIcon, label: t.modules.exams },
-    { icon: NoteIcon, label: t.modules.notes },
-    { icon: CardsIcon, label: t.modules.decks },
-    { icon: GraduationCapIcon, label: t.modules.moodle, target: "moodle" },
-    { icon: ChartIcon, label: t.modules.grades },
-  ];
-  return (
-    <div className="flex h-full flex-col">
-      <Card className="mb-1 flex-row items-center gap-2 p-2">
-        <span className="relative size-7 shrink-0">
-          <Mascot size={36} className="absolute -top-1 -left-1" />
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5 text-xs">
-          <span className="truncate text-accent-foreground/70">{t.mascot.date}</span>
-          <span className="truncate text-accent-foreground">{t.mascot.stat}</span>
-        </span>
-      </Card>
-      <span className="mb-2 flex justify-end">
-        <BarIcon icon={SlidersIcon} className="text-sidebar-foreground" />
-      </span>
-      <div className="flex flex-col gap-0.5">
-        {top.map((row) => (
-          <Row key={row.label} {...row} active={row.target === view} />
-        ))}
-      </div>
-      <span
-        data-glass-group=""
-        className="mt-3 flex h-7 items-center gap-2 px-2 text-xs font-medium text-sidebar-foreground/70"
-      >
-        <IconBook2 size={14} style={{ color: STUDIES }} />
-        {t.space}
-      </span>
-      <div className="flex flex-col gap-0.5">
-        {modules.map((row, i) => (
-          <Fragment key={row.label}>
-            <Row {...row} active={row.target === view} />
-            {i === 0 && <SavedViews names={t.views} />}
-          </Fragment>
-        ))}
-      </div>
-      <div className="mt-auto flex items-center gap-0.5 pt-4 text-sidebar-foreground">
-        <BarIcon icon={IconPlus} />
-        <span
-          data-glass-group=""
-          className="flex size-7 items-center justify-center rounded-md bg-sidebar-accent"
-        >
-          <IconBook2 size={15} style={{ color: STUDIES }} />
-        </span>
-        <span data-glass-group="" className="flex size-7 items-center justify-center rounded-md">
-          <IconHome size={15} className="text-accent-green" />
-        </span>
-        <span data-glass-group="" className="flex size-7 items-center justify-center rounded-md">
-          <IconBriefcase size={15} style={{ color: WORK }} />
-        </span>
-        <span className="mx-1 ml-auto h-4 w-px shrink-0 bg-sidebar-border" />
-        <BarIcon icon={TrashIcon} />
-        <BarIcon
-          icon={SidebarLeftCollapseIcon}
-          className="[&_svg[data-glass-icon]:not([data-text-icon])]:size-4.75"
-        />
-      </div>
-    </div>
-  );
-}
-
-/// A module's saved Views under its row (`ExpandableModuleChildren`): sub rows with the
-/// View's icon, then the row that makes a new one.
-function SavedViews({ names }: { names: readonly string[] }) {
-  return (
-    <span className="flex flex-col gap-1 py-0.5">
-      {names.map((name) => (
-        <span
-          key={name}
-          data-glass-group=""
-          className="flex h-7 items-center gap-2 rounded-md pr-2 pl-9 text-sm text-sidebar-foreground"
-        >
-          <IconStack2 size={14} className="shrink-0 text-sidebar-accent-foreground" />
-          <span className="truncate">{name}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/// A sidebar row (`SidebarMenuButton`): the icon and the name, filled when it is the page.
-function Row({ icon: Icon, label, target, active }: RowSpec & { active: boolean }) {
-  return (
-    <span
-      data-tour-target={target}
-      data-active={target ? active : undefined}
-      // The row's icon moves while the pointer is anywhere on the row.
-      data-glass-group=""
-      className={cn(
-        "flex h-8 items-center gap-2 rounded-md p-2 text-sm text-sidebar-foreground transition-colors duration-200",
-        active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
-      )}
-    >
-      <Icon className="size-5 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-    </span>
-  );
-}
-
-/// The phone app on the iPhone's screen: the status bar around the Dynamic Island, the
-/// bar with the sidebar button and, on Home, the date and the connection instead of a
-/// name, the page, and the sidebar as a drawer over it.
-function Phone(props: ShellProps) {
-  const { view, drawer, t, locale, pointer, pressed } = props;
-  const title =
-    view === "tasks"
-      ? t.items.tasks
-      : view === "courses"
-        ? t.modules.courses
-        : view === "moodle"
-          ? t.modules.moodle
-          : null;
-  return (
-    <div data-pointer-root className="relative size-full overflow-hidden bg-background">
-      <div className="flex h-14 items-center justify-between px-8 pt-2 text-sm font-semibold">
-        <span>9:41</span>
-        <span className="h-[34px] w-[120px] rounded-full bg-black" />
-        <span className="flex items-center gap-1.5">
-          <IconWifi size={15} />
-          <Battery />
-        </span>
-      </div>
-      <div className="relative flex h-11 items-center px-3">
-        <span
-          data-tour-target="menu"
-          data-glass-group=""
-          className="flex size-10 items-center justify-center rounded-full"
-        >
-          <IconMenu2 size={20} />
-        </span>
-        {title ? null : (
-          <span className="absolute inset-x-16 flex flex-col items-center text-center leading-tight">
-            <span className="truncate text-[15px] font-semibold">{t.calendar.date}</span>
-          </span>
-        )}
-      </div>
-      <div key={view} className="animate-[fade-up_0.35s_ease-out_both] motion-reduce:animate-none">
-        {title && <p className="truncate px-4 pb-2 font-display text-[34px] font-bold">{title}</p>}
-        <div className={cn(view !== "dashboard" && "mx-3 overflow-hidden rounded-2xl bg-card")}>
-          <PageView view={view} t={t} locale={locale} compact />
-        </div>
-      </div>
-      <Drawer open={drawer} className="w-[82%] px-2 pt-16 pb-8">
-        <SidebarList view={view} t={t} />
-      </Drawer>
-      <Pointer at={pointer} pressed={pressed} touch />
-    </div>
-  );
-}
-
-/// The macOS cursors (`cursors/cursors.tsx`): drawn in a 256 unit box at the arrow's size
-/// on screen, each with its hotspot (the arrow's tip, the fingertip) in those units.
-const CURSOR_SIZE = 32;
-const CURSORS = {
-  arrow: { Glyph: ArrowCursor, hotspot: { x: 79, y: 36 } },
-  hand: { Glyph: HandCursor, hotspot: { x: 92, y: 42 } },
-};
-
-/// The macOS cursor on the desktop, a fingertip on the phone and the tablet. The cursor is
-/// the arrow on its way and the pointing hand over what it clicks, as over Nookly's buttons.
-function Pointer({
-  at,
-  pressed,
-  moving = false,
-  touch = false,
-  large = false,
-}: {
-  at: Point | null;
-  pressed: boolean;
-  moving?: boolean;
-  touch?: boolean;
-  /// The iPad is drawn at its size in points and scaled down, so its finger is bigger.
-  large?: boolean;
-}) {
-  const style: CSSProperties = {
-    transform: at
-      ? `translate(${at.x}px, ${at.y}px) scale(${pressed ? 0.82 : 1})`
-      : "translate(50%, 60%)",
-  };
-  const motion = cn(
-    "pointer-events-none absolute top-0 left-0 z-40 transition-[transform,opacity] duration-900 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
-    at ? "opacity-100" : "opacity-0",
-  );
-  if (touch) {
-    return (
-      <span
-        style={style}
-        className={cn(
-          motion,
-          "rounded-full border border-foreground/25 bg-foreground/15 shadow-md",
-          large ? "-mt-7 -ml-7 size-14" : "-mt-5 -ml-5 size-10",
-        )}
-      />
-    );
-  }
-  const shown = at && !moving ? "hand" : "arrow";
-  return (
-    <span data-cursor={shown} style={style} className={motion}>
-      {Object.entries(CURSORS).map(([name, { Glyph, hotspot }]) => (
-        <Glyph
-          key={name}
-          size={CURSOR_SIZE}
-          className={cn("absolute top-0 left-0 max-w-none", name !== shown && "opacity-0")}
-          style={{
-            translate: `${(-hotspot.x * CURSOR_SIZE) / 256}px ${(-hotspot.y * CURSOR_SIZE) / 256}px`,
-          }}
-        />
-      ))}
-    </span>
   );
 }

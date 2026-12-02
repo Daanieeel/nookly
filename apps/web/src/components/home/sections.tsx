@@ -19,10 +19,8 @@ import type { Locale } from "@/lib/i18n";
 import { AppFrame } from "../app/frame";
 import { DevicesMock } from "../app/devices";
 import { MoodleMock } from "../app/moodle";
-import { NotePageMock } from "../app/note-page";
 import { PaletteMock } from "../app/palette";
-import { SemesterMock } from "../app/semester";
-import { TaskListMock } from "../app/task-list";
+import { DesktopCourses, DesktopNote, DesktopTasks } from "../hero/pages-desktop";
 import { TerminalMock } from "../app/terminal";
 import { DownloadButton } from "../download-button";
 import { Hearth } from "../hero/hearth";
@@ -112,29 +110,29 @@ function FeatureCard({
 
 export function Features({ locale }: { locale: Locale }) {
   const t = dictionary(locale).features;
-  const sampleSpace = locale === "de" ? "Studium" : "Studies";
+  const stage = dictionary(locale).stage;
   return (
     <section id="features" className="scroll-mt-20 bg-card pb-24 sm:pb-32">
       <div className={cn(SECTION, "flex flex-col gap-12")}>
         <Heading eyebrow={t.eyebrow} title={t.title} />
         <div className="grid gap-4 md:grid-cols-2">
           <FeatureCard icon={IconChecklist} title={t.tasks.title} body={t.tasks.body}>
-            <AppFrame icon={<IconChecklist />} title={sampleSpace} className="h-[300px]">
-              <TaskListMock locale={locale} />
+            <AppFrame icon={<IconChecklist />} title={stage.modules.tasks} className="h-[300px]">
+              <DesktopTasks t={stage} />
             </AppFrame>
           </FeatureCard>
           <FeatureCard icon={IconNotes} title={t.notes.title} body={t.notes.body}>
-            <AppFrame icon={<IconNotes />} title={sampleSpace} className="h-[300px]">
-              <NotePageMock locale={locale} />
+            <AppFrame icon={<IconNotes />} title={stage.notePage.title} className="h-[300px]">
+              <DesktopNote t={stage} details={false} />
             </AppFrame>
           </FeatureCard>
           <FeatureCard icon={IconBook2} title={t.studies.title} body={t.studies.body}>
-            <AppFrame icon={<IconBook2 />} title={sampleSpace} className="h-[300px]">
-              <SemesterMock locale={locale} />
+            <AppFrame icon={<IconBook2 />} title={stage.modules.courses} className="h-[300px]">
+              <DesktopCourses t={stage} columns={2} />
             </AppFrame>
           </FeatureCard>
           <FeatureCard icon={IconSchool} title={t.moodle.title} body={t.moodle.body}>
-            <AppFrame icon={<IconSchool />} title={sampleSpace} className="h-[300px]">
+            <AppFrame icon={<IconSchool />} title="Moodle" className="h-[300px]">
               <MoodleMock locale={locale} />
             </AppFrame>
           </FeatureCard>

@@ -51,10 +51,19 @@ const SPACE_LOOKS = {
 export function PaletteMock({
   locale,
   decorative = false,
+  entities,
+  space,
+  otherSpace,
 }: {
   locale: Locale;
   /// A picture inside the hero, hidden from assistive technology: the box is out of the tab order.
   decorative?: boolean;
+  /// The pages to list, where they are not the sample's own.
+  entities?: readonly { type: string; key: string; title: string; icon?: string }[];
+  /// The Space those pages are in, drawn as the app draws it.
+  space?: { name: string; color: string; icon: string };
+  /// The second Space the commands offer to go to.
+  otherSpace?: { name: string; color: string; icon: string };
 }) {
   const t = dictionary(locale).keyboard;
   const [query, setQuery] = useState("");
@@ -65,12 +74,12 @@ export function PaletteMock({
   const [selected, setSelected] = useState(NO_ROW);
 
   const spaces = {
-    studies: { ...SPACE_LOOKS.studies, name: t.spaces.studies },
-    private: { ...SPACE_LOOKS.private, name: t.spaces.private },
+    studies: space ?? { ...SPACE_LOOKS.studies, name: t.spaces.studies },
+    private: otherSpace ?? { ...SPACE_LOOKS.private, name: t.spaces.private },
   };
   const text = query.trim().toLowerCase();
   const types = TAB_TYPES[tab] ?? [];
-  const matching = t.entities.filter(
+  const matching = (entities ?? t.entities).filter(
     (entity) =>
       (types.length === 0 || types.includes(entity.type)) &&
       (text === "" || `${entity.title} ${entity.key}`.toLowerCase().includes(text)),
