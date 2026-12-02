@@ -86,6 +86,22 @@ describe("the account dialog", () => {
     expect(useAccountDialog.getState().open).toBe(false);
   });
 
+  it("closes once signed in, even while the first sync is still being prepared", async () => {
+    // The backup before a first sync can take a while: the sign in only settles after it.
+    vi.spyOn(syncRuntime, "signIn").mockImplementation(
+      () =>
+        new Promise(() => {
+          act(() => syncRuntime.store.setState({ user: ADA }));
+        }),
+    );
+    const { user } = open();
+    await user.type(screen.getByLabelText(/Username or email/), "ada");
+    await user.type(screen.getByLabelText(/^Password/), "a long password");
+    await user.click(screen.getByRole("button", { name: "Sign In" }));
+    await waitFor(() => expect(useAccountDialog.getState().open).toBe(false));
+    act(() => syncRuntime.store.setState({ user: null }));
+  });
+
   it("asks what happens to what is on this device in a second step, then signs in", async () => {
     vi.spyOn(syncRuntime, "localDataCount").mockResolvedValue(120);
     const signIn = vi.spyOn(syncRuntime, "signIn").mockResolvedValue(ADA);

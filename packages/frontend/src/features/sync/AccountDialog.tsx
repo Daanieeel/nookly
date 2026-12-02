@@ -25,7 +25,7 @@ import {
   IconServer,
   IconUser,
 } from "#/components/icons.tsx";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { z } from "zod";
 import { FieldError, StatusButtonContent, statusOf } from "#/components/action-feedback.tsx";
 import { FormField, fieldMessage, hasVisibleErrors } from "#/components/form-field.tsx";
@@ -52,7 +52,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/t
 import { GitHubMark, GoogleMark, NotionMark } from "./provider-marks.tsx";
 import { useAccountDialog } from "./account-dialog-store.ts";
 import { LegalLink, LegalLinks } from "./legal-links.tsx";
-import { syncRuntime } from "./sync-instance.ts";
+import { syncRuntime, useSyncState } from "./sync-instance.ts";
 import { TwoFactorStep } from "./TwoFactorStep.tsx";
 
 const errorText = (error: Error | null) => (error ? error.message : null);
@@ -873,6 +873,13 @@ export function AccountDialog() {
   const setMode = useAccountDialog((s) => s.setMode);
   const close = useAccountDialog((s) => s.close);
   const { title, description } = ACCOUNT_COPY[mode];
+  // A sign in only settles once the first sync is ready (its backup comes first), but the
+  // account is signed in before that: the dialog is done then, and the first sync's own
+  // dialog shows the rest.
+  const signedIn = useSyncState((s) => s.user !== null);
+  useEffect(() => {
+    if (open && signedIn) close();
+  }, [open, signedIn, close]);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md grid-cols-1 gap-3 overflow-y-auto">
