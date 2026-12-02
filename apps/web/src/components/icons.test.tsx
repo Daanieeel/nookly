@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
-import { Privacy } from "./home/sections";
+import { Features, Privacy } from "./home/sections";
 import { HeroStage } from "./hero/stage";
 import { IconSun, SiteIconLooks } from "./icons";
 
@@ -84,5 +84,21 @@ describe("the website's icons", () => {
     );
     expect(themes.length).toBeGreaterThanOrEqual(5);
     expect(new Set(themes)).toEqual(new Set(["dark"]));
+  });
+  it("move when hovered, on every page", () => {
+    const read = (file: string) => readFileSync(join(SOURCE, file), "utf8");
+    expect(read("components/root-layout.tsx")).toMatch(/<html[^>]*\sdata-glass-motion[\s>]/);
+    expect(read("app/globals.css")).toContain('@import "@nookly/glass-icons/motion.css";');
+  });
+
+  it("move with the whole card they are on, not only with the icon", () => {
+    const { container } = render(
+      <SiteIconLooks>
+        <Features locale="en" />
+      </SiteIconLooks>,
+    );
+    const cards = [...container.querySelectorAll("article")];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card).toHaveAttribute("data-glass-group");
   });
 });

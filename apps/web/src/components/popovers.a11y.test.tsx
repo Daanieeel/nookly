@@ -4,6 +4,7 @@ import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import { expectNoA11yViolations } from "@/test/axe";
 import { DownloadButton } from "./download-button";
 import { LanguageSwitch } from "./language-switch";
+import { OpenSourceMenu } from "./open-source-menu";
 import { ThemeSwitch } from "./theme-switch";
 
 const asset = (name: string, size: number) => ({
@@ -65,6 +66,26 @@ describe("the site's popovers have no axe violations", () => {
     );
     fireEvent.click(screen.getByRole("button"));
     await screen.findByText("System");
+    await expectNoA11yViolations();
+  });
+  it("the open source menu", async () => {
+    render(
+      <OpenSourceMenu
+        label="Open source"
+        title="Icon packs"
+        packs={[
+          {
+            slug: "glass-icons",
+            href: "/open-source/glass-icons",
+            name: "Glass icons",
+            tagline: "Soft glass icons for React.",
+          },
+        ]}
+        all={{ href: "/open-source", label: "All open source" }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open source" }));
+    await screen.findByRole("link", { name: /Glass icons/ });
     await expectNoA11yViolations();
   });
 });

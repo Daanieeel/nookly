@@ -69,9 +69,7 @@ describe("HeroStage", () => {
   it("opens a recent note from the palette, the way the app's Search does", () => {
     const { container } = show();
     advanceUntil(container, "palette");
-    expect(
-      container.querySelector('[cmdk-item][data-value="Sequences and series"]'),
-    ).not.toBeNull();
+    expect(container.querySelector('[cmdk-item][data-value="recent-NOT-115"]')).not.toBeNull();
     advanceUntil(container, "note");
     expect(container.querySelector("[cmdk-root]")).toBeNull();
     expect(container.querySelector("[data-breadcrumb]")?.textContent).toContain("NOT-115");
@@ -144,10 +142,29 @@ describe("HeroStage", () => {
     expect(screen.getByRole("button", { name: "Play the demo" })).toBeInTheDocument();
   });
 
-  it("keeps the app out of reach of the keyboard and screen readers", () => {
+  it("hides the app from screen readers and keeps it out of the tab order", () => {
     const { container } = show();
     const app = container.querySelector("[data-stage-window]");
-    expect(app?.hasAttribute("inert")).toBe(true);
     expect(app?.getAttribute("aria-hidden")).toBe("true");
+    const tabbable = app?.querySelectorAll(
+      'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    expect([...(tabbable ?? [])]).toEqual([]);
+  });
+
+  // The picture of the app is the part of the page with the most icons, and they move when
+  // pointed at, as in the app. An `inert` page cannot be pointed at.
+  it("can be pointed at, so its icons move as they do in the app", () => {
+    const { container } = show();
+    expect(container.querySelector("[data-stage-window]")?.hasAttribute("inert")).toBe(false);
+  });
+
+  it("moves a sidebar row's icon while the pointer is anywhere on the row", () => {
+    const { container } = show();
+    const rows = [...container.querySelectorAll("[data-stage-window] [data-tour-target]")].filter(
+      (el) => el.querySelector("svg[data-glass-icon]"),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row).toHaveAttribute("data-glass-group");
   });
 });

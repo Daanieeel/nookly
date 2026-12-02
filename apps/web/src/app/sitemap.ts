@@ -1,10 +1,21 @@
 import type { MetadataRoute } from "next";
-import { LOCALES, type Page, pathFor } from "@/lib/i18n";
+import { LOCALES, type Page, packagePage, pathFor } from "@/lib/i18n";
+import { ICON_PACKS } from "@/lib/open-source";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-const PAGES: Page[] = ["home", "download", "status", "imprint", "privacy", "terms", "license"];
+const PAGES: Page[] = [
+  "home",
+  "download",
+  "status",
+  "openSource",
+  ...ICON_PACKS.map((pack) => packagePage(pack.slug)),
+  "imprint",
+  "privacy",
+  "terms",
+  "license",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return PAGES.flatMap((page) =>

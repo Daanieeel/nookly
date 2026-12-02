@@ -1,6 +1,7 @@
 import { IconMenu2 } from "@/components/icons";
 import { dictionary } from "@/content";
-import { type Locale, type Page, pathFor } from "@/lib/i18n";
+import { type Locale, type Page, packagePage, pathFor } from "@/lib/i18n";
+import { ICON_PACKS } from "@/lib/open-source";
 import { starCount } from "@/lib/releases";
 import { DownloadButton } from "./download-button";
 import { GithubStars } from "./github-stars";
@@ -9,6 +10,7 @@ import { LanguageLink, LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Logo } from "./logo";
 import { NavShell, ScrolledOnly } from "./nav-shell";
+import { OpenSourceMenu } from "./open-source-menu";
 
 /// The bar at the top of every page. `page` keeps the language link on the same page.
 export async function Nav({ locale, page }: { locale: Locale; page: Page }) {
@@ -21,6 +23,14 @@ export async function Nav({ locale, page }: { locale: Locale; page: Page }) {
     { href: pathFor(locale, "status"), label: t.status },
     { href: `${home === "/" ? "" : home}/#faq`, label: t.faq },
   ];
+  const source = dictionary(locale).openSource;
+  const packs = ICON_PACKS.map((pack) => ({
+    slug: pack.slug,
+    href: pathFor(locale, packagePage(pack.slug)),
+    name: source.packs[pack.slug].name,
+    tagline: source.packs[pack.slug].tagline,
+  }));
+  const allSource = { href: pathFor(locale, "openSource"), label: source.all };
 
   return (
     <NavShell
@@ -40,6 +50,12 @@ export async function Nav({ locale, page }: { locale: Locale; page: Page }) {
               {link.label}
             </a>
           ))}
+          <OpenSourceMenu
+            label={t.openSource}
+            title={source.packsTitle}
+            packs={packs}
+            all={allSource}
+          />
         </nav>
       }
       actions={
@@ -63,6 +79,19 @@ export async function Nav({ locale, page }: { locale: Locale; page: Page }) {
             </summary>
             <div className="absolute top-10 right-0 flex w-56 flex-col rounded-lg border border-border bg-popover p-1.5 shadow-lg">
               {links.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-accent"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <p className="px-2.5 pt-2 pb-1 text-xs text-muted-foreground">{t.openSource}</p>
+              {[
+                ...packs.map((pack) => ({ href: pack.href, label: pack.name })),
+                { href: allSource.href, label: allSource.label },
+              ].map((link) => (
                 <a
                   key={link.href}
                   href={link.href}

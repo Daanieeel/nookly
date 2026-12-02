@@ -11,7 +11,7 @@ import { ThemeScript } from "./theme-script";
 /// every page says which language it is in.
 export function RootLayout({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-glass-motion suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

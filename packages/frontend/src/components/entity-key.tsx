@@ -10,19 +10,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/t
 import { copyText } from "#/lib/clipboard.ts";
 import { cn } from "@nookly/ui/lib/utils";
 
-/// An entity's `TSK-14` key as quiet monospace text, for list rows and pickers.
-export function EntityKey({ entityKey, className }: { entityKey: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums",
-        className,
-      )}
-    >
-      {entityKey}
-    </span>
-  );
-}
+import { EntityKey } from "#/components/entity-key-label.tsx";
+
+export { EntityKey };
 
 /// The key in a page header, copied on click. The copy icon swaps to a check as the
 /// in place confirmation.
