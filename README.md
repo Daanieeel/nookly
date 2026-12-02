@@ -118,5 +118,6 @@ bun run check
 
 ## License
 
-Nookly is licensed under the [GNU Affero General Public License v3.0](LICENSE). The icon package in
-`packages/glass-icons` is the exception: it is under the [MIT License](packages/glass-icons/LICENSE).
+Nookly is licensed under the [GNU Affero General Public License v3.0](LICENSE). The icon package
+[`@nookly/glass-icons`](https://github.com/Daanieeel/glass-icons) lives in its own repository and
+is under the [MIT License](https://github.com/Daanieeel/glass-icons/blob/main/LICENSE).

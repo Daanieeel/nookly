@@ -1,4 +1,4 @@
-import type { GlassIcon } from "@d_danieeel/glass-icons";
+import type { GlassIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 

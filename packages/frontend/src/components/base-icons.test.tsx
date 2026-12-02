@@ -1,4 +1,4 @@
-import { GlassIconProvider, SparklesIcon } from "@d_danieeel/glass-icons";
+import { GlassIconProvider, SparklesIcon } from "@nookly/glass-icons";
 import { Checkbox } from "@nookly/ui/components/checkbox";
 import { ComingSoon } from "@nookly/ui/components/coming-soon";
 import { Dialog, DialogContent, DialogTitle } from "@nookly/ui/components/dialog";

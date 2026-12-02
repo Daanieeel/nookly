@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { cva, type VariantProps } from "class-variance-authority";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@d_danieeel/glass-icons";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 

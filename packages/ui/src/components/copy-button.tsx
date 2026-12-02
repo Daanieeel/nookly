@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { CheckIcon, CopyIcon } from "@d_danieeel/glass-icons";
+import { CheckIcon, CopyIcon } from "@nookly/glass-icons";
 import { cn } from "@nookly/ui/lib/utils";
 
 interface CopyButtonProps extends Omit<ComponentProps<"button">, "children"> {

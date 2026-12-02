@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { CheckIcon, MinusIcon } from "@d_danieeel/glass-icons";
+import { CheckIcon, MinusIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 

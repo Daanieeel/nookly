@@ -62,7 +62,7 @@ describe("icons in motion", () => {
   });
 
   it("take their motions from the icon package's stylesheet", () => {
-    expect(read("src/styles.css")).toContain('@import "@d_danieeel/glass-icons/motion.css";');
+    expect(read("src/styles.css")).toContain('@import "@nookly/glass-icons/motion.css";');
   });
 
   it("move with the row or card they are in, wherever one lights up as a whole", () => {

@@ -1,5 +1,5 @@
 /// The desktop's icons. Each is named for what it stands for in the app, the same name the
-/// phone's icon for it has, and draws one picture of `@d_danieeel/glass-icons`. Brand logos
+/// phone's icon for it has, and draws one picture of `@nookly/glass-icons`. Brand logos
 /// are the only ones taken from elsewhere.
 
 import {
@@ -302,7 +302,7 @@ import {
   WritingIcon,
   ZoomInIcon,
   ZoomOutIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 import { type ReactNode, memo } from "react";
 
 export type IconProps = Omit<GlassIconProps, "theme" | "tone" | "strength" | "effects" | "stroke">;

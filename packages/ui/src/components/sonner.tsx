@@ -1,4 +1,4 @@
-import { CheckIcon, CircleAlertIcon, CircleInfoIcon, WarningIcon } from "@d_danieeel/glass-icons";
+import { CheckIcon, CircleAlertIcon, CircleInfoIcon, WarningIcon } from "@nookly/glass-icons";
 import type * as React from "react";
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner";
 

@@ -1,4 +1,4 @@
-import { ColumnsIcon } from "@d_danieeel/glass-icons";
+import { ColumnsIcon } from "@nookly/glass-icons";
 import { IconColumnInsertLeft, IconColumnInsertRight } from "#/components/icons.tsx";
 import { useState } from "react";
 import { Button } from "@nookly/ui/components/button";

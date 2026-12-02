@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import type { VariantProps } from "class-variance-authority";
-import { SidebarLeftIcon } from "@d_danieeel/glass-icons";
+import { SidebarLeftIcon } from "@nookly/glass-icons";
 
 import {
   SIDEBAR_GROUP_LABEL_CLASSES,

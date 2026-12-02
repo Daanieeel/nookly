@@ -10,7 +10,7 @@ import {
   IconSettings,
   IconTrash,
 } from "@tabler/icons-react";
-import { SparklesIcon } from "@d_danieeel/glass-icons";
+import { SparklesIcon } from "@nookly/glass-icons";
 import { useState } from "react";
 import {
   AlertDialog,

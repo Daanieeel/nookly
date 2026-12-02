@@ -22,7 +22,7 @@ import {
   type GlassIcon,
   PinIcon,
   TrashIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 import {
   IconAdjustmentsHorizontal,
   IconEye,

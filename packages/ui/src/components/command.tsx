@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
-import { SearchIcon } from "@d_danieeel/glass-icons";
+import { SearchIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 import {

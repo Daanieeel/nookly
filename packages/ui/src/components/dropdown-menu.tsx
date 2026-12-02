@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CheckIcon, ChevronRightIcon, DotIcon } from "@d_danieeel/glass-icons";
+import { CheckIcon, ChevronRightIcon, DotIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 

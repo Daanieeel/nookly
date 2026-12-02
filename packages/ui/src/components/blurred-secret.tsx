@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentProps } from "react";
-import { EyeIcon, EyeOffIcon } from "@d_danieeel/glass-icons";
+import { EyeIcon, EyeOffIcon } from "@nookly/glass-icons";
 
 import { CopyButton } from "@nookly/ui/components/copy-button";
 import { scramble } from "@nookly/ui/lib/scramble";

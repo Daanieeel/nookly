@@ -1,4 +1,4 @@
-import { FolderIcon } from "@d_danieeel/glass-icons";
+import { FolderIcon } from "@nookly/glass-icons";
 import type { CSSProperties } from "react";
 import { renderIconValue } from "#/components/entity-icon.tsx";
 import type { Space } from "#/lib/api/types.ts";

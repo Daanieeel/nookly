@@ -1,5 +1,5 @@
 import * as React from "react";
-import { SearchIcon } from "@d_danieeel/glass-icons";
+import { SearchIcon } from "@nookly/glass-icons";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 
 import { cn } from "@nookly/ui/lib/utils";

@@ -33,7 +33,7 @@ function desktopIcons(files: string[]): Set<string> {
   const own = imported(files, /#\/components\/icons\.tsx/).filter((name) =>
     /^Icon[A-Z]/.test(name),
   );
-  const glass = imported(files, /@d_danieeel\/glass-icons/)
+  const glass = imported(files, /@nookly\/glass-icons/)
     .filter((name) => /^[A-Z]\w+Icon$/.test(name))
     .map((name) => `Icon${name.replace(/Icon$/, "")}`);
   return new Set([...own, ...glass, ...tablerIcons(files)]);

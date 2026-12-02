@@ -3,7 +3,6 @@
     "packages/frontend/src",
     "packages/ui/src",
     "packages/shared/src",
-    "packages/glass-icons/src",
     "apps/desktop/src-tauri/src",
     "apps/server/src",
     "apps/mobile/src",
