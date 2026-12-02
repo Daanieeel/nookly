@@ -1,4 +1,4 @@
-import { FeatherIcon } from "@d_danieeel/glass-icons";
+import { FeatherIcon } from "@nookly/glass-icons";
 import { ShortcutKbd } from "#/components/shortcut-kbd.tsx";
 import { SidebarMenuButton, SidebarMenuItem } from "@nookly/ui/components/sidebar";
 import { useNavStore } from "#/lib/store/nav.ts";

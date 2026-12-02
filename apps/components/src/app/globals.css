@@ -4,7 +4,7 @@
 /* The desktop app's design system as it is: tokens, theme, base layer, fonts. */
 @import "@nookly/ui/styles.css";
 /* The icons perform when hovered, as in the desktop app. */
-@import "@d_danieeel/glass-icons/motion.css";
+@import "@nookly/glass-icons/motion.css";
 
 @source "../";
 /* The desktop's own component classes that the gallery's app components share. */

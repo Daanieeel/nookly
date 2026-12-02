@@ -7,7 +7,7 @@ const config: NextConfig = {
   output: "export",
   trailingSlash: false,
   images: { unoptimized: true },
-  transpilePackages: ["@nookly/ui", "@nookly/frontend", "@d_danieeel/glass-icons"],
+  transpilePackages: ["@nookly/ui", "@nookly/frontend", "@nookly/glass-icons"],
   // `bun run typecheck` checks the types; TypeScript 7 has no API for Next to call.
   typescript: { ignoreBuildErrors: true },
   poweredByHeader: false,

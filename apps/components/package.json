@@ -11,8 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@d_danieeel/glass-icons": "workspace:*",
     "@nookly/frontend": "workspace:*",
+    "@nookly/glass-icons": "^0.2.0",
     "@nookly/ui": "workspace:*",
     "@tabler/icons-react": "^3.53.0",
     "@tabler/icons-react-native": "3.53.0",

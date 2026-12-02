@@ -4,7 +4,7 @@
 /// sidebar and titlebar use, for the pictures of the app. Brand logos are the only ones taken
 /// from elsewhere.
 
-import { type GlassTheme, GlassIconProvider } from "@d_danieeel/glass-icons";
+import { type GlassTheme, GlassIconProvider } from "@nookly/glass-icons";
 import { type ReactNode, useSyncExternalStore } from "react";
 
 export {
@@ -28,7 +28,7 @@ export {
   SidebarLeftCollapseIcon,
   SlidersIcon,
   TrashIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 export {
   type Icon,
   IconAlertTriangle,

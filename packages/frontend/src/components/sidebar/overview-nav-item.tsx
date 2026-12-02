@@ -7,7 +7,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { GlassIcon } from "@d_danieeel/glass-icons";
+import type { GlassIcon } from "@nookly/glass-icons";
 import { IconChevronRight, IconPlus } from "#/components/icons.tsx";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";

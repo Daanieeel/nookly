@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassIconProvider } from "@d_danieeel/glass-icons";
+import { GlassIconProvider } from "@nookly/glass-icons";
 import Link from "next/link";
 import { memo, useState } from "react";
 import { Button } from "@nookly/ui/components/button";

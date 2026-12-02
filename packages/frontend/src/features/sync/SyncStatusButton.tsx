@@ -9,7 +9,7 @@ import {
   CloudXIcon,
   type GlassIcon,
   WarningIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 import { IconLoader2 } from "#/components/icons.tsx";
 import { Button } from "@nookly/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";

@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
-import { ChevronRightIcon } from "@d_danieeel/glass-icons";
+import { ChevronRightIcon } from "@nookly/glass-icons";
 
 import { cn } from "@nookly/ui/lib/utils";
 

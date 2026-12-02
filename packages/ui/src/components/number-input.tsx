@@ -1,4 +1,4 @@
-import { MinusIcon, PlusIcon } from "@d_danieeel/glass-icons";
+import { MinusIcon, PlusIcon } from "@nookly/glass-icons";
 import { useState } from "react";
 import { cn } from "@nookly/ui/lib/utils";
 

@@ -1,4 +1,4 @@
-import { GlassIconProvider } from "@d_danieeel/glass-icons";
+import { GlassIconProvider } from "@nookly/glass-icons";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SpaceIcon } from "#/components/sidebar/space-icon.tsx";

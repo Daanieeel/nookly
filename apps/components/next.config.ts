@@ -9,7 +9,7 @@ const config: NextConfig = {
   output: "export",
   images: { unoptimized: true },
   transpilePackages: [
-    "@d_danieeel/glass-icons",
+    "@nookly/glass-icons",
     "@nookly/ui",
     "@nookly/frontend",
     "@tabler/icons-react-native",

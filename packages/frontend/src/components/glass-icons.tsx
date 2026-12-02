@@ -17,7 +17,7 @@ import {
   PotIcon,
   ScreenIcon,
   StackIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 import type { ReactNode } from "react";
 import { EntityIcon } from "#/components/entity-icon.tsx";
 import type { Entity } from "#/lib/api/types.ts";

@@ -6,7 +6,7 @@ import {
   IconUpload,
   IconX,
 } from "#/components/icons.tsx";
-import { FileImportIcon } from "@d_danieeel/glass-icons";
+import { FileImportIcon } from "@nookly/glass-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { type ClipboardEvent, type DragEvent, useState } from "react";

@@ -8,7 +8,7 @@ import {
   PinIcon,
   SearchIcon,
   TrashIcon,
-} from "@d_danieeel/glass-icons";
+} from "@nookly/glass-icons";
 import { IconChevronRight } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useEscapeBack } from "#/hooks/use-escape-back.ts";

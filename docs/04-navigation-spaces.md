@@ -54,7 +54,7 @@ Icons work like Notion: each item can have its own user-chosen icon (an emoji or
 
 When no icon is chosen, the item falls back to its entity type's default icon, rendered in a **neutral, muted** color and never in the Space accent color. The one exception is a Space's own icon, which uses the Space accent color (see above).
 
-The desktop draws its own icons from [`@d_danieeel/glass-icons`](../packages/glass-icons): one glass picture at every size, with its light effects left out below 24 pixels. The sidebar's rows (20px) and the titlebar (18px) are grey, except for the Space folder and a sync state that needs a look; elsewhere an icon takes the colour of the text around it (see the [decisions log](06-decisions-log.md#the-desktop-draws-its-own-icons)).
+The desktop draws its own icons from [`@nookly/glass-icons`](https://github.com/Daanieeel/glass-icons): one glass picture at every size, with its light effects left out below 24 pixels. The sidebar's rows (20px) and the titlebar (18px) are grey, except for the Space folder and a sync state that needs a look; elsewhere an icon takes the colour of the text around it (see the [decisions log](06-decisions-log.md#the-desktop-draws-its-own-icons)).
 
 ## Tabs
 
