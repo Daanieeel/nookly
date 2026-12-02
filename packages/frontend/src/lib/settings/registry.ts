@@ -207,6 +207,7 @@ export const SETTINGS = {
   "calendar.todayIntensity": define(SHARED_SETTINGS["calendar.todayIntensity"]),
   "calendar.snapMinutes": define(SHARED_SETTINGS["calendar.snapMinutes"]),
   "notes.formatCodeOnPaste": define(SHARED_SETTINGS["notes.formatCodeOnPaste"]),
+  "notes.codeWrap": define(SHARED_SETTINGS["notes.codeWrap"]),
   "notes.latexMacros": define(SHARED_SETTINGS["notes.latexMacros"]),
   "notes.vimMode": define(SHARED_SETTINGS["notes.vimMode"]),
   "notes.spellcheck": define({

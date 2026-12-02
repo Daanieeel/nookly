@@ -7,6 +7,7 @@ const root = document.documentElement;
 beforeEach(() => {
   settings.reset("notes.editorFont");
   settings.reset("notes.editorFontSize");
+  settings.reset("notes.codeWrap");
   applyPageTypography();
 });
 
@@ -26,5 +27,16 @@ describe("the typography of pages", () => {
   it("scales text from the default size of 14", () => {
     settings.set("notes.editorFontSize", 21);
     expect(root.style.getPropertyValue("--page-scale")).toBe("1.5");
+  });
+
+  it("scrolls long code lines sideways by default", () => {
+    expect(root.dataset.codeWrap).toBeUndefined();
+  });
+
+  it("wraps long code lines while the setting is on, and follows it as it changes", () => {
+    settings.set("notes.codeWrap", true);
+    expect(root.dataset.codeWrap).toBe("true");
+    settings.set("notes.codeWrap", false);
+    expect(root.dataset.codeWrap).toBeUndefined();
   });
 });

@@ -283,7 +283,7 @@ ${PLACEHOLDER_CSS}
 .pm li.task[data-checked="true"]::before { background: var(--primary); border-color: var(--primary); }
 .pm li.task[data-checked="true"] { color: var(--muted); }
 .pm blockquote { margin: 0 0 .6em; padding-left: .9em; border-left: 3px solid var(--border); color: var(--muted); }
-.pm pre { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; background: color-mix(in srgb, var(--fg) 7%, transparent); overflow-x: auto; font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+.pm pre { margin: 0 0 .6em; padding: .7em .8em; border-radius: 8px; background: color-mix(in srgb, var(--fg) 7%, transparent); overflow-x: auto; font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: var(--code-wrap, pre); overflow-wrap: anywhere; }
 .pm code { font: .9em ui-monospace, Menlo, monospace; background: color-mix(in srgb, var(--fg) 8%, transparent); padding: .1em .3em; border-radius: 4px; }
 .pm pre code { background: none; padding: 0; }
 .pm a { color: var(--primary); }

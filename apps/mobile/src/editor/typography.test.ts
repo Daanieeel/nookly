@@ -19,6 +19,16 @@ describe("a page's font and size on the phone", () => {
   });
 });
 
+describe("wrapping long code lines on the phone", () => {
+  it("scrolls them sideways by default, as the desktop does", () => {
+    expect(pageTypographyCss("default", 14, 1, false)).not.toContain("--code-wrap");
+  });
+
+  it("wraps them while the setting is on", () => {
+    expect(pageTypographyCss("default", 14, 1, true)).toContain("--code-wrap: pre-wrap;");
+  });
+});
+
 describe("an empty page's placeholder", () => {
   // The bug: the placeholder was a `::before` on the page's empty line, inside the text
   // being edited. WebKit then drew no caret on a tap and dropped what was typed, so an

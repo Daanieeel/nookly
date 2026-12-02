@@ -279,6 +279,16 @@ export const SHARED_SETTINGS = {
     default: false,
     schema: z.boolean(),
   },
+  "notes.codeWrap": {
+    id: "notes.codeWrap",
+    category: "notes",
+    title: "Wrap long lines in code",
+    description:
+      "Long lines in code blocks continue on the next line instead of scrolling sideways.",
+    synonyms: ["soft wrap", "word wrap", "line wrap", "overflow", "scroll", "code block", "notes"],
+    default: false,
+    schema: z.boolean(),
+  },
   "notes.latexMacros": {
     id: "notes.latexMacros",
     category: "notes",

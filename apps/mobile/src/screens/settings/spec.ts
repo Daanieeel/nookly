@@ -167,6 +167,7 @@ export const SETTING_UI = {
     control: { kind: "codeLanguage" },
   },
   "notes.formatCodeOnPaste": { section: "Code", page: "editor", control: { kind: "switch" } },
+  "notes.codeWrap": { section: "Code", page: "editor", control: { kind: "switch" } },
   "notes.editorFont": {
     section: "Text",
     page: "editor",

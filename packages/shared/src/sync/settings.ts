@@ -20,6 +20,7 @@ export const SYNCED_SETTINGS = [
   "calendar.snapMinutes",
   "notes.defaultCodeLanguage",
   "notes.formatCodeOnPaste",
+  "notes.codeWrap",
   "notes.latexMacros",
   "notes.arrowLigatures",
   "notes.editorFont",

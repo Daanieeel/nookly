@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.1 (2026-12-02)
+
+### Added
+
+- Added a setting to wrap long lines in code blocks. It is off by default, so long lines scroll sideways.
+
 ## 1.3.0 (2026-12-01)
 
 ### Added

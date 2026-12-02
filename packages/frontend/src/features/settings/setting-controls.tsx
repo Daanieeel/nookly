@@ -239,7 +239,11 @@ export function SwitchControl({
 }: {
   settingId: Extract<
     SettingId,
-    "notes.arrowLigatures" | "notes.formatCodeOnPaste" | "notes.spellcheck" | "notes.vimMode"
+    | "notes.arrowLigatures"
+    | "notes.codeWrap"
+    | "notes.formatCodeOnPaste"
+    | "notes.spellcheck"
+    | "notes.vimMode"
   >;
   label: string;
 }) {
