@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.3 (2026-12-02)
+
+### Fixed
+
+- Fixed the sign in and sign up window staying open after you signed in, while your first sync was getting ready.
+
 ## 1.3.2 (2026-12-02)
 
 ### Added
