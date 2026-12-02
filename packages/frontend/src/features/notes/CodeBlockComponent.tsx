@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import { CopyButton } from "@nookly/ui/components/copy-button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@nookly/ui/components/tooltip";
 import { notify } from "#/components/notify.tsx";
+import { useSetting } from "#/lib/settings/settings.ts";
 import { resolveLanguageEntry } from "./code-languages";
 import { canFormat } from "./format-code";
 import { formatCodeBlock } from "./format-code-block";
@@ -24,6 +25,9 @@ export function CodeBlockComponent({ node, updateAttributes, editor, getPos }: R
   // The copy button only exists while the pointer is over the block, so a page of
   // code blocks doesn't mount a tooltip per block up front.
   const [hovered, setHovered] = useState(false);
+  // `styles.css` wraps or scrolls the code by this class, with `!important`: tiptap sets
+  // `pre-wrap` on the code inline and on every `pre` in a stylesheet outside any layer.
+  const [wrap] = useSetting("notes.codeWrap");
 
   const format = async () => {
     const pos = getPos();
@@ -70,7 +74,7 @@ export function CodeBlockComponent({ node, updateAttributes, editor, getPos }: R
         </div>
       )}
       <pre className="code-block-body">
-        <NodeViewContent<"div"> as="div" />
+        <NodeViewContent<"div"> as="div" className={wrap ? "code-wrap" : undefined} />
       </pre>
     </NodeViewWrapper>
   );

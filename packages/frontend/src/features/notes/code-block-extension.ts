@@ -6,7 +6,7 @@ import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { CodeBlockComponent } from "./CodeBlockComponent";
-import { settings } from "#/lib/settings/settings.ts";
+import { settings, subscribeSetting } from "#/lib/settings/settings.ts";
 import { formatCodeBlock } from "./format-code-block";
 import { ensureLanguage, highlightSpans, isLanguageLoaded, type TokenSpan } from "./highlighter";
 
@@ -262,6 +262,7 @@ export const CodeBlockWithHeader = CodeBlock.extend<
         defaultLanguage: this.options.defaultLanguage ?? "plaintext",
       }),
       AutoCloseBrackets(this.name),
+      LineNumbersPlugin(this.name),
     ];
   },
   addNodeView() {
@@ -275,6 +276,71 @@ export const CodeBlockWithHeader = CodeBlock.extend<
     };
   },
 });
+
+/// With the `notes.codeLineNumbers` setting on, a number at the start of every line of a code
+/// block. They are widget decorations, so they are never part of the code or of a copy. The
+/// block gets a gutter as wide as its biggest number (`--code-gutter`, read in `styles.css`),
+/// and a number hangs into it, so a line that wraps continues right of the gutter.
+function LineNumbersPlugin(name: string) {
+  const key = new PluginKey<DecorationSet>("codeLineNumbers");
+
+  function numberOf(pos: number, line: number, gutter: number) {
+    return Decoration.widget(
+      pos,
+      () => {
+        const element = document.createElement("span");
+        element.className = "code-line-number";
+        element.setAttribute("contenteditable", "false");
+        element.setAttribute("aria-hidden", "true");
+        element.style.width = `${gutter}ch`;
+        element.style.marginLeft = `-${gutter}ch`;
+        element.textContent = String(line);
+        return element;
+      },
+      { side: -1, key: `line-${line}-${gutter}`, ignoreSelection: true },
+    );
+  }
+
+  function build(doc: ProseMirrorNode): DecorationSet {
+    if (!settings.get("notes.codeLineNumbers")) return DecorationSet.empty;
+    const decorations: Decoration[] = [];
+    doc.descendants((node, pos) => {
+      if (node.type.name !== name) return true;
+      const lines = node.textContent.split("\n");
+      const gutter = Math.max(2, String(lines.length).length) + 1.5;
+      decorations.push(
+        Decoration.node(pos, pos + node.nodeSize, { style: `--code-gutter: ${gutter}ch` }),
+      );
+      let offset = pos + 1;
+      lines.forEach((line, index) => {
+        decorations.push(numberOf(offset, index + 1, gutter));
+        offset += line.length + 1;
+      });
+      return false;
+    });
+    return DecorationSet.create(doc, decorations);
+  }
+
+  return new Plugin({
+    key,
+    state: {
+      init: (_, { doc }) => build(doc),
+      apply: (transaction, decorationSet, _oldState, newState) =>
+        transaction.docChanged || transaction.getMeta(key) === "refresh"
+          ? build(newState.doc)
+          : decorationSet,
+    },
+    props: {
+      decorations: (state) => key.getState(state),
+    },
+    view(editorView) {
+      const unsubscribe = subscribeSetting("notes.codeLineNumbers", () =>
+        editorView.dispatch(editorView.state.tr.setMeta(key, "refresh")),
+      );
+      return { destroy: unsubscribe };
+    },
+  });
+}
 
 const CLOSERS = new Map([
   ["(", ")"],

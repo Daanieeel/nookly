@@ -2,6 +2,16 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.2 (2026-12-02)
+
+### Added
+
+- Code blocks now show line numbers. You can turn them off in Settings.
+
+### Fixed
+
+- Fixed code blocks wrapping long lines whatever the setting said. They now scroll sideways unless you turn on wrapping.
+
 ## 1.3.1 (2026-12-02)
 
 ### Added

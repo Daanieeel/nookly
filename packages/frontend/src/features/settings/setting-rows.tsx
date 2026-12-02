@@ -167,6 +167,10 @@ const SETTING_UI = {
     section: "Code",
     control: <SwitchControl settingId="notes.codeWrap" label="Wrap long lines in code" />,
   },
+  "notes.codeLineNumbers": {
+    section: "Code",
+    control: <SwitchControl settingId="notes.codeLineNumbers" label="Line numbers in code" />,
+  },
   "notes.editorFont": { section: "Text", control: <PageFontControl /> },
   // The live sample takes the width of the page, under the row's title.
   "notes.editorFontSize": {

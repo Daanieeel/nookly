@@ -191,9 +191,29 @@
     tab-size: 4;
     overflow-x: auto;
   }
-  :root[data-code-wrap="true"] .tiptap-content pre.code-block-body {
-    white-space: pre-wrap;
+  /* Long lines in code: they scroll sideways, or wrap with the Wrap long lines setting (the
+     `code-wrap` class of `CodeBlockComponent`). `!important` because tiptap sets `pre-wrap` on the
+     code inline. */
+  .tiptap-content pre.code-block-body > [data-node-view-content] {
+    white-space: pre !important;
+  }
+  .tiptap-content pre.code-block-body > [data-node-view-content].code-wrap {
+    white-space: pre-wrap !important;
     overflow-wrap: anywhere;
+  }
+  /* Line numbers (`LineNumbersPlugin`): the block sets `--code-gutter`, the code makes room
+     for it and each number hangs into it, so a wrapped line continues right of the gutter. */
+  .tiptap-content pre.code-block-body > [data-node-view-content] {
+    padding-left: var(--code-gutter, 0);
+  }
+  .tiptap-content .code-line-number {
+    display: inline-block;
+    box-sizing: border-box;
+    padding-right: 1.5ch;
+    text-align: right;
+    color: var(--muted-foreground);
+    user-select: none;
+    pointer-events: none;
   }
   /* Checklist (`TaskList`): the checkbox sits where a bullet would, and a done
      item recedes rather than disappears. */

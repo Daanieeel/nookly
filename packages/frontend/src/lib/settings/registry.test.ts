@@ -48,7 +48,10 @@ describe("settings registry", () => {
       const def = definitionOf(id);
       for (const junk of [null, 42.5, {}, [], false, ""]) {
         if (
-          (id === "backup.auto" || id === "notes.arrowLigatures" || id === "notes.spellcheck") &&
+          (id === "backup.auto" ||
+            id === "notes.arrowLigatures" ||
+            id === "notes.codeLineNumbers" ||
+            id === "notes.spellcheck") &&
           junk === false
         ) {
           continue;

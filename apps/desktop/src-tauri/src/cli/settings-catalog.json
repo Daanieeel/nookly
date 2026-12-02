@@ -758,6 +758,17 @@
     }
   },
   {
+    "id": "notes.codeLineNumbers",
+    "category": "notes",
+    "title": "Line numbers in code",
+    "description": "Number the lines of code blocks in pages. The numbers are never part of the code.",
+    "default": true,
+    "synced": false,
+    "schema": {
+      "type": "boolean"
+    }
+  },
+  {
     "id": "notes.latexMacros",
     "category": "notes",
     "title": "LaTeX macros",

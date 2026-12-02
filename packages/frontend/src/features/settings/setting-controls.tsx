@@ -240,6 +240,7 @@ export function SwitchControl({
   settingId: Extract<
     SettingId,
     | "notes.arrowLigatures"
+    | "notes.codeLineNumbers"
     | "notes.codeWrap"
     | "notes.formatCodeOnPaste"
     | "notes.spellcheck"
