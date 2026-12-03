@@ -38,6 +38,16 @@ function Pill({
   );
 }
 
+/// A fact Nookly found out by itself: shaped like the other chips, but nothing to click.
+export function InfoPill({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <span className="inline-flex h-6 max-w-48 shrink-0 items-center gap-1.5 rounded-md border border-foreground/10 px-1.5 text-xs text-muted-foreground">
+      {icon}
+      <span className="truncate text-foreground">{label}</span>
+    </span>
+  );
+}
+
 /// A longer answer (steps to reproduce, the proposed solution) typed in a popover.
 export function TextPill({
   icon,

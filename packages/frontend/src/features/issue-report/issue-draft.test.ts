@@ -24,9 +24,6 @@ const bug: IssueDraft = {
   solution: "",
   alternatives: "",
   areas: [],
-  version: "",
-  os: "",
-  osVersion: "",
   extra: "",
 };
 
@@ -39,9 +36,6 @@ const feature: IssueDraft = {
   solution: "A darker calendar theme.",
   alternatives: "Lowering the screen brightness.",
   areas: ["Calendar", "Settings"],
-  version: "",
-  os: "",
-  osVersion: "",
   extra: "",
 };
 
@@ -65,12 +59,15 @@ describe("issueUrl", () => {
     });
   });
 
-  it("sends what the person changed in place of what Nookly knows", () => {
-    const draft = { ...bug, version: "1.2.0", os: "Windows", osVersion: "11 24H2", extra: "Log" };
-    const { query } = params(issueUrl(draft, { version: "1.3.4", os: "macOS" }));
-    expect(query.get("version")).toBe("1.2.0");
-    expect(query.get("os")).toBe("Windows");
-    expect(query.get("os-version")).toBe("11 24H2");
+  it("sends the system and its version, and the context the person added", () => {
+    const { query } = params(
+      issueUrl(
+        { ...bug, extra: "Log" },
+        { version: "1.3.4", os: "macOS", osVersion: "macOS 15.1" },
+      ),
+    );
+    expect(query.get("os")).toBe("macOS");
+    expect(query.get("os-version")).toBe("macOS 15.1");
     expect(query.get("extra")).toBe("Log");
   });
 

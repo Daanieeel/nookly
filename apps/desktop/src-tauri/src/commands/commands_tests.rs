@@ -28,6 +28,7 @@ macro_rules! ipc_commands {
 // to the Wry runtime and so cannot run on the mock runtime).
 ipc_commands![
     logging::log_frontend,
+    system_info::system_info,
     spaces::create_space,
     spaces::list_spaces,
     spaces::update_space,
@@ -4448,6 +4449,15 @@ fn log_commands_write_and_make_the_folder() {
     let dir = crate::commands::logging::ensure_log_dir(&h.dir.path().join("data")).unwrap();
     assert!(dir.is_dir());
     assert_eq!(dir, h.dir.path().join("data").join("logs"));
+}
+
+#[test]
+fn system_info_names_this_system() {
+    let h = Harness::new();
+    let info = h.ok("system_info", json!({}));
+    assert!(["macOS", "Windows", "Linux"].contains(&info["os"].as_str().unwrap()));
+    // The version is read from the system, so it is a string or null, never missing.
+    assert!(info["osVersion"].is_string() || info["osVersion"].is_null());
 }
 
 #[test]

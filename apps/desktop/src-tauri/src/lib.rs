@@ -23,6 +23,7 @@ mod moodle;
 mod spelling;
 mod store_guard;
 mod sync;
+mod system_info;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// The default menu minus "Close Window": its Cmd+W would close the whole app, and
@@ -346,6 +347,7 @@ fn command_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send +
         commands::ai_apps::list_ai_apps,
         commands::ai_apps::open_agent_dir_in,
         commands::settings_file::open_settings_file,
+        commands::system_info::system_info,
         commands::crash_report::latest_crash_report,
         commands::crash_report::dismiss_crash_report,
         commands::logging::log_frontend,

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useRef, useState } from "react";
 import { FieldError } from "#/components/action-feedback.tsx";
@@ -11,7 +12,6 @@ import {
   IconChecklist,
   IconCircleCheck,
   IconDeviceDesktop,
-  IconDeviceLaptop,
   IconDatabase,
   IconDots,
   IconFeather,
@@ -30,17 +30,18 @@ import {
   type Icon,
 } from "#/components/icons.tsx";
 import { NewEntityDialog } from "#/components/new-entity-dialog.tsx";
+import { systemInfo } from "#/lib/api/system-info.ts";
+import { qk } from "#/lib/query-keys.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { useAppVersion } from "#/lib/updater.ts";
 import { Button } from "@nookly/ui/components/button";
 import { DialogDescription, DialogTitle } from "@nookly/ui/components/dialog";
 import { cn } from "@nookly/ui/lib/utils";
-import { ChoicePill, TextPill } from "./IssuePills.tsx";
+import { ChoicePill, InfoPill, TextPill } from "./IssuePills.tsx";
 import {
   AREAS,
   DATA_AFFECTED,
   EMPTY_DRAFT,
-  OPERATING_SYSTEMS,
   type IssueDraft,
   type IssueKind,
   detectOs,
@@ -102,7 +103,14 @@ export function NewIssueDialog() {
   const open = useNavStore((s) => s.newIssueOpen);
   const setOpen = useNavStore((s) => s.setNewIssueOpen);
   const version = useAppVersion();
-  const system = detectOs(navigator.userAgent);
+  const { data: detected } = useQuery({
+    queryKey: qk.systemInfo,
+    queryFn: systemInfo,
+    staleTime: Infinity,
+    retry: false,
+  });
+  // The webview's own guess stands in until the system has answered, or when it cannot.
+  const system = detected ?? { os: detectOs(navigator.userAgent), osVersion: null };
   const titleRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<IssueDraft>(EMPTY_DRAFT);
   const [attempted, setAttempted] = useState(false);
@@ -128,7 +136,7 @@ export function NewIssueDialog() {
   function submit() {
     setAttempted(true);
     if (missing) return;
-    const url = issueUrl(draft, { version, os: system });
+    const url = issueUrl(draft, { version, os: system.os, osVersion: system.osVersion });
     openUrl(url).then(
       () => handleOpenChange(false),
       () => setFailed(true),
@@ -211,27 +219,21 @@ export function NewIssueDialog() {
               invalid={shown?.field === "dataAffected"}
             />
             <TextPill
+              icon={<IconPaperclip size={14} className="shrink-0" />}
+              label="Logs or other context"
+              placeholder="Paste any relevant output or other context."
+              value={draft.extra}
+              onChange={(extra) => set({ extra })}
+            />
+            {/* A line break: what Nookly found out by itself wraps onto the next line. */}
+            <div className="h-0 basis-full" />
+            <InfoPill
               icon={<IconTag size={14} className="shrink-0" />}
-              label="Nookly version"
-              summary={`Nookly ${draft.version.trim() || version}`}
-              placeholder="e.g. 1.3.4"
-              value={draft.version || version || ""}
-              onChange={(next) => set({ version: next })}
+              label={`Nookly ${version ?? ""}`.trim()}
             />
-            <ChoicePill
+            <InfoPill
               icon={<IconDeviceDesktop size={14} className="shrink-0" />}
-              label="Operating system"
-              options={OPERATING_SYSTEMS}
-              selected={[draft.os || system]}
-              onChange={([os]) => set({ os: os ?? "" })}
-            />
-            <TextPill
-              icon={<IconDeviceLaptop size={14} className="shrink-0" />}
-              label="OS version"
-              summary={draft.osVersion.trim()}
-              placeholder="e.g. macOS 15.1"
-              value={draft.osVersion}
-              onChange={(osVersion) => set({ osVersion })}
+              label={system.osVersion ?? system.os}
             />
           </>
         ) : (
@@ -263,17 +265,6 @@ export function NewIssueDialog() {
             />
           </>
         )}
-        <TextPill
-          icon={<IconPaperclip size={14} className="shrink-0" />}
-          label={bug ? "Logs or other context" : "Additional context"}
-          placeholder={
-            bug
-              ? "Paste any relevant output or other context."
-              : "Links or anything else that helps."
-          }
-          value={draft.extra}
-          onChange={(extra) => set({ extra })}
-        />
       </div>
 
       <div className="flex items-center gap-3 border-t border-border px-4 py-3">

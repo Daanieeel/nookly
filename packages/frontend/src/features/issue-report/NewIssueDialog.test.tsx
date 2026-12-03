@@ -15,6 +15,7 @@ function openedUrl(): URL {
 function setup() {
   mockCommand("plugin:opener|open_url", null);
   mockCommand("plugin:app|version", "1.3.4");
+  mockCommand("system_info", { os: "macOS", osVersion: "macOS 15.1" });
   useNavStore.getState().setNewIssueOpen(true);
   return renderWithProviders(<NewIssueDialog />);
 }
@@ -51,21 +52,16 @@ describe("NewIssueDialog", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Change Data affected" }));
     await user.click(screen.getByRole("button", { name: "No" }));
-    // The version and system Nookly runs on are filled in, and can be changed.
-    expect(await screen.findByRole("button", { name: "Change Nookly version" })).toHaveTextContent(
-      "Nookly 1.3.4",
-    );
-    await user.click(screen.getByRole("button", { name: "Change Operating system" }));
-    await user.click(screen.getByRole("button", { name: "Windows" }));
-    await user.click(screen.getByRole("button", { name: "Change OS version" }));
-    await user.type(screen.getByRole("textbox", { name: /OS version/ }), "11 24H2");
-    await user.keyboard("{Escape}");
+    // The version and system are found out by Nookly, shown but not editable.
+    expect(await screen.findByText("Nookly 1.3.4")).toBeVisible();
+    expect(await screen.findByText("macOS 15.1")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Nookly 1.3.4/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Continue on GitHub" }));
 
     await waitFor(() => expect(callsOf("plugin:opener|open_url")).toHaveLength(1));
     const url = openedUrl();
-    expect(url.searchParams.get("os")).toBe("Windows");
-    expect(url.searchParams.get("os-version")).toBe("11 24H2");
+    expect(url.searchParams.get("os")).toBe("macOS");
+    expect(url.searchParams.get("os-version")).toBe("macOS 15.1");
     expect(url.searchParams.get("template")).toBe("bug_report.yml");
     expect(url.searchParams.get("title")).toBe("Notes do not open");
     expect(url.searchParams.get("what-happened")).toBe("An error shows.");

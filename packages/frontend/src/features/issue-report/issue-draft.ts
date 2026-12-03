@@ -36,10 +36,6 @@ export interface IssueDraft {
   solution: string;
   alternatives: string;
   areas: string[];
-  /// Left empty, the version and system Nookly runs on are used.
-  version: string;
-  os: string;
-  osVersion: string;
   /// "Screenshots, logs or other context" on a bug, "Additional context" on a feature.
   extra: string;
 }
@@ -55,9 +51,6 @@ export const EMPTY_DRAFT: IssueDraft = {
   solution: "",
   alternatives: "",
   areas: [],
-  version: "",
-  os: "",
-  osVersion: "",
   extra: "",
 };
 
@@ -65,6 +58,8 @@ export const EMPTY_DRAFT: IssueDraft = {
 export interface IssueContext {
   version?: string;
   os: string;
+  /// Such as `macOS 15.1`.
+  osVersion?: string | null;
 }
 
 export type IssueField = "title" | "body" | "steps" | "dataAffected" | "solution";
@@ -87,9 +82,9 @@ export function issueUrl(draft: IssueDraft, context: IssueContext): string {
           "what-happened": draft.body.trim(),
           steps: draft.steps.trim(),
           "data-affected": draft.dataAffected ?? undefined,
-          version: draft.version.trim() || context.version,
-          os: draft.os || context.os,
-          "os-version": draft.osVersion.trim(),
+          version: context.version,
+          os: context.os,
+          "os-version": context.osVersion ?? undefined,
           extra: draft.extra.trim(),
         }
       : {
