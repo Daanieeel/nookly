@@ -6,7 +6,8 @@
       "highlights": [],
       "more": {
         "Fixed": [
-          "Fixed a new task from the plus of a board column not starting in that column's status."
+          "Fixed a new task from the plus of a board column not starting in that column's status.",
+          "Fixed the What's new window showing a band of the wrong colour behind the button at the bottom."
         ]
       }
     },

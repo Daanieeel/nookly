@@ -197,6 +197,17 @@ describe("WhatsNewDialog", () => {
     expect(dialog).toHaveClass("max-w-2xl");
   });
 
+  it("fills the whole footer with its own background, the button centred in it", async () => {
+    open("0.31.10");
+    const button = await screen.findByRole("button", { name: "See full changelog" });
+    const footer = button.parentElement;
+    if (!footer) throw new Error("the footer is missing");
+    // The footer is the dialog's direct child, so no padded wrapper leaves a band of the
+    // dialog behind it, and it cancels the negative margins made for padded dialogs.
+    expect(footer.parentElement).toBe(screen.getByRole("dialog"));
+    expect(footer).toHaveClass("m-0");
+  });
+
   it("lists the highlights as compact rows in one column, not as big cards", async () => {
     open("0.31.10");
     const row = (await screen.findByText("Import a page")).closest("li");

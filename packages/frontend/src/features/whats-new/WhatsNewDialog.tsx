@@ -185,19 +185,15 @@ export function WhatsNewDialog({ notes, changelog }: { notes?: WhatsNewFile; cha
             <ReleaseBody release={first} />
           )}
         </div>
-        <div className="border-t border-border px-6 py-4">
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                void openUrl(CHANGELOG_URL).catch(ignoreError("opening the changelog"))
-              }
-            >
-              <IconExternalLink size={14} />
-              See full changelog
-            </Button>
-          </DialogFooter>
-        </div>
+        <DialogFooter className="m-0 items-center px-6 py-4">
+          <Button
+            variant="secondary"
+            onClick={() => void openUrl(CHANGELOG_URL).catch(ignoreError("opening the changelog"))}
+          >
+            <IconExternalLink size={14} />
+            See full changelog
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -7,6 +7,7 @@ All notable changes to Nookly are listed here.
 ### Fixed
 
 - Fixed a new task from the plus of a board column not starting in that column's status.
+- Fixed the What's new window showing a band of the wrong colour behind the button at the bottom.
 
 ## 1.3.3 (2026-12-02)
 
