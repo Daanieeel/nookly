@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useState } from "react";
-import { IconCheck } from "#/components/icons.tsx";
+import { type Icon, IconCheck } from "#/components/icons.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import { cn } from "@nookly/ui/lib/utils";
 import { PROPERTY_PILL } from "#/features/tasks/task-properties.tsx";
@@ -74,6 +74,7 @@ export function ChoicePill({
   options,
   selected,
   onChange,
+  icons,
   multiple = false,
   invalid = false,
 }: {
@@ -82,6 +83,8 @@ export function ChoicePill({
   options: readonly string[];
   selected: string[];
   onChange: (selected: string[]) => void;
+  /// An icon for each option, drawn before its name.
+  icons?: Record<string, Icon>;
   multiple?: boolean;
   invalid?: boolean;
 }) {
@@ -116,18 +119,22 @@ export function ChoicePill({
         />
       </PopoverTrigger>
       <PopoverContent className="max-h-72 w-52 overflow-y-auto p-1">
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={selected.includes(option)}
-            onClick={() => toggle(option)}
-            className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent"
-          >
-            <span className="flex-1">{option}</span>
-            {selected.includes(option) && <IconCheck size={14} />}
-          </button>
-        ))}
+        {options.map((option) => {
+          const OptionIcon = icons?.[option];
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={selected.includes(option)}
+              onClick={() => toggle(option)}
+              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent"
+            >
+              {OptionIcon && <OptionIcon size={16} className="shrink-0 text-foreground" />}
+              <span className="flex-1">{option}</span>
+              {selected.includes(option) && <IconCheck size={14} />}
+            </button>
+          );
+        })}
       </PopoverContent>
     </Popover>
   );

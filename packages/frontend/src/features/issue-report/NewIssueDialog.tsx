@@ -4,12 +4,24 @@ import { FieldError } from "#/components/action-feedback.tsx";
 import {
   IconAlertTriangle,
   IconBrandGithub,
+  IconBookmark,
   IconBulb,
+  IconCalendar,
+  IconCards,
+  IconChecklist,
   IconChevronRight,
   IconDatabase,
+  IconDots,
+  IconFeather,
+  IconFile,
   IconLayoutGrid,
+  IconLayoutSidebar,
   IconListNumbers,
+  IconMarkdown,
+  IconNotes,
   IconRoute,
+  IconSettings,
+  IconTerminal2,
   type Icon,
 } from "#/components/icons.tsx";
 import { NewEntityDialog } from "#/components/new-entity-dialog.tsx";
@@ -37,10 +49,27 @@ import {
   missingField,
 } from "./issue-draft.ts";
 
-const KINDS: { kind: IssueKind; label: string; icon: Icon }[] = [
-  { kind: "bug", label: "Bug report", icon: IconAlertTriangle },
-  { kind: "feature", label: "Feature request", icon: IconBulb },
+/// A bug reads red and a feature green, in the picker and in the list.
+const KINDS: { kind: IssueKind; label: string; icon: Icon; tone: string }[] = [
+  { kind: "bug", label: "Bug report", icon: IconAlertTriangle, tone: "text-destructive" },
+  { kind: "feature", label: "Feature request", icon: IconBulb, tone: "text-positive" },
 ];
+
+/// The icons the app gives the same things elsewhere: a module's icon for its area.
+const AREA_ICONS = {
+  Bookmarks: IconBookmark,
+  Calendar: IconCalendar,
+  CLI: IconTerminal2,
+  "Exams and decks": IconCards,
+  Files: IconFile,
+  Jots: IconFeather,
+  "Markdown editor": IconMarkdown,
+  "Navigation and UI": IconLayoutSidebar,
+  Notes: IconNotes,
+  Settings: IconSettings,
+  Tasks: IconChecklist,
+  Other: IconDots,
+} satisfies Record<(typeof AREAS)[number], Icon>;
 
 const TEXT_INPUT =
   "w-full bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground/60";
@@ -58,6 +87,7 @@ export function NewIssueDialog() {
   const [failed, setFailed] = useState(false);
 
   const bug = draft.kind === "bug";
+  const current = KINDS.find((k) => k.kind === draft.kind) ?? KINDS[0];
   const missing = missingField(draft);
   const shown = attempted ? missing : null;
   const set = (change: Partial<IssueDraft>) => {
@@ -99,13 +129,16 @@ export function NewIssueDialog() {
             if (picked) set({ kind: picked.kind });
           }}
         >
-          <SelectTrigger className="w-auto" aria-label="Type">
+          <SelectTrigger
+            className={cn("w-auto", current.tone, "[&_svg]:text-current [&_svg]:opacity-100")}
+            aria-label="Type"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {KINDS.map(({ kind, label, icon: KindIcon }) => (
-              <SelectItem key={kind} value={kind}>
-                <KindIcon size={16} />
+            {KINDS.map(({ kind, label, icon: KindIcon, tone }) => (
+              <SelectItem key={kind} value={kind} className={tone}>
+                <KindIcon size={16} className="text-current" />
                 {label}
               </SelectItem>
             ))}
@@ -186,6 +219,7 @@ export function NewIssueDialog() {
               icon={<IconLayoutGrid size={14} className="shrink-0" />}
               label="Area"
               options={AREAS}
+              icons={AREA_ICONS}
               selected={draft.areas}
               onChange={(areas) => set({ areas })}
               multiple
