@@ -2,6 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useRef, useState } from "react";
 import { FieldError } from "#/components/action-feedback.tsx";
 import {
+  IconAlertTriangle,
   IconBrandGithub,
   IconBulb,
   IconChevronRight,
@@ -9,6 +10,7 @@ import {
   IconLayoutGrid,
   IconListNumbers,
   IconRoute,
+  type Icon,
 } from "#/components/icons.tsx";
 import { NewEntityDialog } from "#/components/new-entity-dialog.tsx";
 import { useNavStore } from "#/lib/store/nav.ts";
@@ -35,9 +37,9 @@ import {
   missingField,
 } from "./issue-draft.ts";
 
-const KINDS: { kind: IssueKind; label: string }[] = [
-  { kind: "bug", label: "Bug report" },
-  { kind: "feature", label: "Feature request" },
+const KINDS: { kind: IssueKind; label: string; icon: Icon }[] = [
+  { kind: "bug", label: "Bug report", icon: IconAlertTriangle },
+  { kind: "feature", label: "Feature request", icon: IconBulb },
 ];
 
 const TEXT_INPUT =
@@ -89,7 +91,7 @@ export function NewIssueDialog() {
       titleRef={titleRef}
       onSubmit={submit}
     >
-      <div className="flex items-center gap-1.5 px-4 pt-4 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 px-4 pt-4 text-sm text-muted-foreground">
         <Select
           value={draft.kind}
           onValueChange={(value) => {
@@ -97,20 +99,21 @@ export function NewIssueDialog() {
             if (picked) set({ kind: picked.kind });
           }}
         >
-          <SelectTrigger size="sm" className="h-6 w-auto gap-1.5" aria-label="Type">
+          <SelectTrigger className="w-auto" aria-label="Type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {KINDS.map(({ kind, label }) => (
+            {KINDS.map(({ kind, label, icon: KindIcon }) => (
               <SelectItem key={kind} value={kind}>
+                <KindIcon size={16} />
                 {label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <IconChevronRight size={12} />
+        <IconChevronRight size={14} />
         <span className="text-foreground">
-          <DialogTitle className="text-xs font-normal">New GitHub issue</DialogTitle>
+          <DialogTitle className="text-sm font-normal">New GitHub issue</DialogTitle>
         </span>
         <DialogDescription className="sr-only">
           Write what you found or what you would like, then continue on GitHub to send it.
