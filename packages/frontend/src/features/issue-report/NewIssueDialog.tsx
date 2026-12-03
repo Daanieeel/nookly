@@ -87,7 +87,6 @@ export function NewIssueDialog() {
   const [failed, setFailed] = useState(false);
 
   const bug = draft.kind === "bug";
-  const current = KINDS.find((k) => k.kind === draft.kind) ?? KINDS[0];
   const missing = missingField(draft);
   const shown = attempted ? missing : null;
   const set = (change: Partial<IssueDraft>) => {
@@ -129,17 +128,17 @@ export function NewIssueDialog() {
             if (picked) set({ kind: picked.kind });
           }}
         >
-          <SelectTrigger
-            className={cn("w-auto", current.tone, "[&_svg]:text-current [&_svg]:opacity-100")}
-            aria-label="Type"
-          >
+          <SelectTrigger className="w-auto" aria-label="Type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {KINDS.map(({ kind, label, icon: KindIcon, tone }) => (
-              <SelectItem key={kind} value={kind} className={tone}>
-                <KindIcon size={16} className="text-current" />
-                {label}
+              <SelectItem key={kind} value={kind}>
+                {/* The colour sits on this wrapper, as the primitives take no colour of their own. */}
+                <span className={cn("flex items-center gap-2", tone)}>
+                  <KindIcon size={16} className="text-current" />
+                  {label}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>
