@@ -40,6 +40,39 @@ describe.each(PACKS)("the $slug browser", ({ slug, families, count }) => {
   );
 
   it(
+    "draws only the rows near the screen once the grid has a width, and more as it scrolls",
+    () => {
+      // jsdom has no layout: give the grid a width and the page a height and a scroll.
+      const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+      let top = 0;
+      const rect = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(() => DOMRect.fromRect({ y: top }));
+      vi.stubGlobal("innerHeight", 800);
+      vi.stubGlobal("requestAnimationFrame", (run: () => void) => (run(), 1));
+      try {
+        const { container } = show();
+        const drawn = () => tiles(container);
+        expect(drawn().length).toBeGreaterThan(0);
+        expect(drawn().length).toBeLessThan(count / 2);
+        const first = drawn()[0];
+
+        top = -3000;
+        act(() => {
+          window.dispatchEvent(new Event("scroll"));
+        });
+        expect(drawn()[0]).not.toBe(first);
+        expect(drawn().length).toBeLessThan(count / 2);
+      } finally {
+        width.mockRestore();
+        rect.mockRestore();
+        vi.unstubAllGlobals();
+      }
+    },
+    SLOW,
+  );
+
+  it(
     "finds icons by the words in their names",
     () => {
       const { container } = show();

@@ -14,6 +14,7 @@ import { Button } from "@nookly/ui/components/button";
 import { IconInput } from "@nookly/ui/components/icon-input";
 import { Tabs, TabsList, TabsTrigger } from "@nookly/ui/components/tabs";
 import { cn } from "@nookly/ui/lib/utils";
+import { useWindowedGrid } from "./use-windowed-grid";
 import type { Dictionary } from "@/content";
 import { CheckIcon, CopyIcon, SearchIcon } from "@/components/icons";
 
@@ -116,6 +117,7 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
   const current = all.find((icon) => icon.name === picked) ?? null;
   const surface = SURFACES[adapter.surface(chosen)];
   const tint = adapter.tint?.(chosen);
+  const grid = useWindowedGrid(shown.length);
 
   return (
     <div className="flex flex-col gap-5">
@@ -175,21 +177,31 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
               {text.empty(deferred.trim())}
             </p>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1">
+            <ul
+              ref={grid.ref}
+              className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1"
+              style={{
+                gridTemplateColumns: grid.cols ? `repeat(${grid.cols}, minmax(0, 1fr))` : undefined,
+                paddingTop: grid.padTop,
+                paddingBottom: grid.padBottom,
+              }}
+            >
               {adapter.wrap(
                 chosen,
-                shown.map(({ name, Icon }) => (
-                  <Tile
-                    key={name}
-                    name={name}
-                    Icon={Icon}
-                    size={size}
-                    tint={tint}
-                    className={name === picked ? surface.picked : surface.tile}
-                    pressed={name === picked}
-                    onPick={setPicked}
-                  />
-                )),
+                shown
+                  .slice(grid.from, grid.to)
+                  .map(({ name, Icon }) => (
+                    <Tile
+                      key={name}
+                      name={name}
+                      Icon={Icon}
+                      size={size}
+                      tint={tint}
+                      className={name === picked ? surface.picked : surface.tile}
+                      pressed={name === picked}
+                      onPick={setPicked}
+                    />
+                  )),
                 false,
               )}
             </ul>
@@ -230,13 +242,13 @@ const Tile = memo(function Tile({
   onPick: (name: string) => void;
 }) {
   return (
-    <li className="contain-[layout_paint] [content-visibility:auto] [contain-intrinsic-size:auto_6.5rem]">
+    <li className="contain-[layout_paint] [content-visibility:auto] [contain-intrinsic-size:auto_104px]">
       <button
         type="button"
         onClick={() => onPick(name)}
         aria-pressed={pressed}
         className={cn(
-          "flex h-26 w-full flex-col items-center justify-center gap-2.5 rounded-xl px-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "flex h-[104px] w-full flex-col items-center justify-center gap-2.5 rounded-xl px-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           className,
         )}
       >
@@ -365,6 +377,8 @@ function Inspector({
             ref={stage}
             // The big picture moves while the pointer is anywhere on its stage.
             data-glass-group=""
+            data-pebble-group=""
+            data-duotone-group=""
             style={{ color: tint }}
             className={cn(
               "flex h-40 items-center justify-center rounded-xl border border-border",

@@ -16,6 +16,32 @@ main svg[data-glass-icon]:not(:has(filter), [cmdk-root] *, button *) {
   clip-path: inset(-16%);
 }
 
+/* The three packs each ship a hover rule for every `[data-move]`, whichever icon it belongs to,
+   and each plays its own `--<pack>-play`, which is `none` on another pack's icons. Where two
+   rules match one icon, the one that loads last would stop the motion. So an icon hands what it
+   plays on to the other packs' names too, and every rule that wins plays the right motion. */
+[data-glass-icon] [data-move],
+[data-glass-icon][data-move] {
+  --pebble-play: var(--glass-play);
+  --pebble-shape: var(--glass-shape);
+  --duotone-play: var(--glass-play);
+  --duotone-shape: var(--glass-shape);
+}
+[data-pebble-icon] [data-move],
+[data-pebble-icon][data-move] {
+  --glass-play: var(--pebble-play);
+  --glass-shape: var(--pebble-shape);
+  --duotone-play: var(--pebble-play);
+  --duotone-shape: var(--pebble-shape);
+}
+[data-duotone-icon] [data-move],
+[data-duotone-icon][data-move] {
+  --glass-play: var(--duotone-play);
+  --glass-shape: var(--duotone-shape);
+  --pebble-play: var(--duotone-play);
+  --pebble-shape: var(--duotone-shape);
+}
+
 /* The hero's pointer is drawn, so it cannot hover. What it rests on is marked `data-sim-hover`,
    and its icons perform as `motion.css` has them perform under a real pointer. */
 @media (prefers-reduced-motion: no-preference) {
