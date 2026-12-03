@@ -46,6 +46,7 @@ export function TextPill({
   onChange,
   invalid = false,
   placeholder,
+  summary,
 }: {
   icon: ReactNode;
   label: string;
@@ -53,13 +54,15 @@ export function TextPill({
   onChange: (value: string) => void;
   invalid?: boolean;
   placeholder?: string;
+  /// What the pill reads once it holds an answer, in place of its label.
+  summary?: string;
 }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Pill
           icon={icon}
-          label={label}
+          label={value.trim() !== "" && summary ? summary : label}
           filled={value.trim() !== ""}
           invalid={invalid}
           aria-label={`Change ${label}`}

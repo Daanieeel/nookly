@@ -36,7 +36,15 @@ export interface IssueDraft {
   solution: string;
   alternatives: string;
   areas: string[];
+  /// Left empty, the version and system Nookly runs on are used.
+  version: string;
+  os: string;
+  osVersion: string;
+  /// "Screenshots, logs or other context" on a bug, "Additional context" on a feature.
+  extra: string;
 }
+
+export const OPERATING_SYSTEMS = ["macOS", "Windows", "Linux"] as const;
 
 export const EMPTY_DRAFT: IssueDraft = {
   kind: "bug",
@@ -47,6 +55,10 @@ export const EMPTY_DRAFT: IssueDraft = {
   solution: "",
   alternatives: "",
   areas: [],
+  version: "",
+  os: "",
+  osVersion: "",
+  extra: "",
 };
 
 /// What Nookly already knows, so the person does not have to look it up.
@@ -75,8 +87,10 @@ export function issueUrl(draft: IssueDraft, context: IssueContext): string {
           "what-happened": draft.body.trim(),
           steps: draft.steps.trim(),
           "data-affected": draft.dataAffected ?? undefined,
-          version: context.version,
-          os: context.os,
+          version: draft.version.trim() || context.version,
+          os: draft.os || context.os,
+          "os-version": draft.osVersion.trim(),
+          extra: draft.extra.trim(),
         }
       : {
           template: "feature_request.yml",
@@ -84,7 +98,8 @@ export function issueUrl(draft: IssueDraft, context: IssueContext): string {
           problem: draft.body.trim(),
           solution: draft.solution.trim(),
           alternatives: draft.alternatives.trim(),
-          module: draft.areas.join(","),
+          module: draft.areas.join(", "),
+          extra: draft.extra.trim(),
         };
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(fields)) {

@@ -6,6 +6,7 @@ import {
   DATA_AFFECTED,
   type IssueDraft,
   MAX_URL_LENGTH,
+  OPERATING_SYSTEMS,
   detectOs,
   issueUrl,
   missingField,
@@ -23,6 +24,10 @@ const bug: IssueDraft = {
   solution: "",
   alternatives: "",
   areas: [],
+  version: "",
+  os: "",
+  osVersion: "",
+  extra: "",
 };
 
 const feature: IssueDraft = {
@@ -34,6 +39,10 @@ const feature: IssueDraft = {
   solution: "A darker calendar theme.",
   alternatives: "Lowering the screen brightness.",
   areas: ["Calendar", "Settings"],
+  version: "",
+  os: "",
+  osVersion: "",
+  extra: "",
 };
 
 function params(url: string) {
@@ -56,6 +65,15 @@ describe("issueUrl", () => {
     });
   });
 
+  it("sends what the person changed in place of what Nookly knows", () => {
+    const draft = { ...bug, version: "1.2.0", os: "Windows", osVersion: "11 24H2", extra: "Log" };
+    const { query } = params(issueUrl(draft, { version: "1.3.4", os: "macOS" }));
+    expect(query.get("version")).toBe("1.2.0");
+    expect(query.get("os")).toBe("Windows");
+    expect(query.get("os-version")).toBe("11 24H2");
+    expect(query.get("extra")).toBe("Log");
+  });
+
   it("opens the feature request form, areas joined for the multiple choice", () => {
     const { query } = params(issueUrl(feature, { version: "1.3.4", os: "macOS" }));
     expect(Object.fromEntries(query)).toEqual({
@@ -64,7 +82,7 @@ describe("issueUrl", () => {
       problem: "The calendar is too bright at night.",
       solution: "A darker calendar theme.",
       alternatives: "Lowering the screen brightness.",
-      module: "Calendar,Settings",
+      module: "Calendar, Settings",
     });
   });
 
@@ -108,16 +126,27 @@ describe("detectOs", () => {
 describe("the GitHub issue forms", () => {
   it("still have the fields and options the dialog fills in", () => {
     const bugForm = template("bug_report.yml");
-    for (const id of ["what-happened", "steps", "data-affected", "version", "os"]) {
+    for (const id of [
+      "what-happened",
+      "steps",
+      "data-affected",
+      "version",
+      "os",
+      "os-version",
+      "extra",
+    ]) {
       expect(bugForm).toContain(`id: ${id}`);
     }
-    for (const option of DATA_AFFECTED) expect(bugForm).toContain(`- "${option}"`);
-    for (const os of ["macOS", "Windows", "Linux"]) expect(bugForm).toContain(`- ${os}`);
+    // GitHub cannot fill a dropdown from a link, so these are text fields that name the options.
+    expect(bugForm).not.toContain("type: dropdown");
+    for (const option of DATA_AFFECTED) expect(bugForm).toContain(option);
+    for (const os of OPERATING_SYSTEMS) expect(bugForm).toContain(os);
 
     const featureForm = template("feature_request.yml");
-    for (const id of ["problem", "solution", "alternatives", "module"]) {
+    expect(featureForm).not.toContain("type: dropdown");
+    for (const id of ["problem", "solution", "alternatives", "module", "extra"]) {
       expect(featureForm).toContain(`id: ${id}`);
     }
-    for (const area of AREAS) expect(featureForm).toContain(`- ${area}`);
+    for (const area of AREAS) expect(featureForm).toContain(area);
   });
 });

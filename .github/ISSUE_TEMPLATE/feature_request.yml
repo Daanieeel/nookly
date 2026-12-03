@@ -21,25 +21,14 @@ body:
     attributes:
       label: Alternatives considered
       description: Other approaches or workarounds you have tried.
-  - type: dropdown
+  # A text field rather than a dropdown: GitHub cannot fill a dropdown from a link, and
+  # Nookly's Report an Issue dialog fills this in for the person.
+  - type: input
     id: module
     attributes:
       label: Area
-      description: You can select more than one area.
-      multiple: true
-      options:
-        - Bookmarks
-        - Calendar
-        - CLI
-        - Exams and decks
-        - Files
-        - Jots
-        - Markdown editor
-        - Navigation and UI
-        - Notes
-        - Settings
-        - Tasks
-        - Other
+      description: "One or more of: Bookmarks, Calendar, CLI, Exams and decks, Files, Jots, Markdown editor, Navigation and UI, Notes, Settings, Tasks, Other."
+      placeholder: e.g. Notes, Calendar
   - type: textarea
     id: extra
     attributes:

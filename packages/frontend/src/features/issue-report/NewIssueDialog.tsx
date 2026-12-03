@@ -10,6 +10,8 @@ import {
   IconCards,
   IconChecklist,
   IconCircleCheck,
+  IconDeviceDesktop,
+  IconDeviceLaptop,
   IconDatabase,
   IconDots,
   IconFeather,
@@ -20,8 +22,10 @@ import {
   IconListNumbers,
   IconMarkdown,
   IconNotes,
+  IconPaperclip,
   IconRoute,
   IconSettings,
+  IconTag,
   IconTerminal2,
   type Icon,
 } from "#/components/icons.tsx";
@@ -36,6 +40,7 @@ import {
   AREAS,
   DATA_AFFECTED,
   EMPTY_DRAFT,
+  OPERATING_SYSTEMS,
   type IssueDraft,
   type IssueKind,
   detectOs,
@@ -97,6 +102,7 @@ export function NewIssueDialog() {
   const open = useNavStore((s) => s.newIssueOpen);
   const setOpen = useNavStore((s) => s.setNewIssueOpen);
   const version = useAppVersion();
+  const system = detectOs(navigator.userAgent);
   const titleRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<IssueDraft>(EMPTY_DRAFT);
   const [attempted, setAttempted] = useState(false);
@@ -122,7 +128,7 @@ export function NewIssueDialog() {
   function submit() {
     setAttempted(true);
     if (missing) return;
-    const url = issueUrl(draft, { version, os: detectOs(navigator.userAgent) });
+    const url = issueUrl(draft, { version, os: system });
     openUrl(url).then(
       () => handleOpenChange(false),
       () => setFailed(true),
@@ -204,6 +210,29 @@ export function NewIssueDialog() {
               onChange={([dataAffected]) => set({ dataAffected: dataAffected ?? null })}
               invalid={shown?.field === "dataAffected"}
             />
+            <TextPill
+              icon={<IconTag size={14} className="shrink-0" />}
+              label="Nookly version"
+              summary={`Nookly ${draft.version.trim() || version}`}
+              placeholder="e.g. 1.3.4"
+              value={draft.version || version || ""}
+              onChange={(next) => set({ version: next })}
+            />
+            <ChoicePill
+              icon={<IconDeviceDesktop size={14} className="shrink-0" />}
+              label="Operating system"
+              options={OPERATING_SYSTEMS}
+              selected={[draft.os || system]}
+              onChange={([os]) => set({ os: os ?? "" })}
+            />
+            <TextPill
+              icon={<IconDeviceLaptop size={14} className="shrink-0" />}
+              label="OS version"
+              summary={draft.osVersion.trim()}
+              placeholder="e.g. macOS 15.1"
+              value={draft.osVersion}
+              onChange={(osVersion) => set({ osVersion })}
+            />
           </>
         ) : (
           <>
@@ -234,6 +263,17 @@ export function NewIssueDialog() {
             />
           </>
         )}
+        <TextPill
+          icon={<IconPaperclip size={14} className="shrink-0" />}
+          label={bug ? "Logs or other context" : "Additional context"}
+          placeholder={
+            bug
+              ? "Paste any relevant output or other context."
+              : "Links or anything else that helps."
+          }
+          value={draft.extra}
+          onChange={(extra) => set({ extra })}
+        />
       </div>
 
       <div className="flex items-center gap-3 border-t border-border px-4 py-3">
