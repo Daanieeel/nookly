@@ -3,6 +3,7 @@
 import {
   type ComponentType,
   type ReactNode,
+  memo,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -46,10 +47,13 @@ export interface PackAdapter {
   sizes: number[];
   initialSize: number;
   options: BrowserOption[];
-  /// Draws the icons inside with the chosen options.
-  wrap: (options: Record<string, string>, children: ReactNode) => ReactNode;
+  /// Draws the icons inside with the chosen options. `detail` is the one big picture, which
+  /// may be drawn richer than the hundreds of tiles in the grid.
+  wrap: (options: Record<string, string>, children: ReactNode, detail: boolean) => ReactNode;
   /// The ground the icons are drawn for: the page's own, or a fixed light or dark one.
   surface: (options: Record<string, string>) => "auto" | "light" | "dark";
+  /// A CSS color for the icons, for the packs that draw in the color around them.
+  tint?: (options: Record<string, string>) => string | undefined;
 }
 
 type Text = Dictionary["openSource"]["browser"];
@@ -99,16 +103,19 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
       ),
     [adapter],
   );
-  const tokens = deferred.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = all.filter(
-    (icon) =>
-      (family === "all" || icon.family === family) &&
-      tokens.every(
-        (token) => icon.words.includes(token) || icon.name.toLowerCase().includes(token),
-      ),
-  );
+  const shown = useMemo(() => {
+    const tokens = deferred.toLowerCase().split(/\s+/).filter(Boolean);
+    return all.filter(
+      (icon) =>
+        (family === "all" || icon.family === family) &&
+        tokens.every(
+          (token) => icon.words.includes(token) || icon.name.toLowerCase().includes(token),
+        ),
+    );
+  }, [all, deferred, family]);
   const current = all.find((icon) => icon.name === picked) ?? null;
   const surface = SURFACES[adapter.surface(chosen)];
+  const tint = adapter.tint?.(chosen);
 
   return (
     <div className="flex flex-col gap-5">
@@ -172,28 +179,18 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
               {adapter.wrap(
                 chosen,
                 shown.map(({ name, Icon }) => (
-                  <li
+                  <Tile
                     key={name}
-                    className="contain-[layout_paint] [content-visibility:auto] [contain-intrinsic-size:auto_6.5rem]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setPicked(name)}
-                      aria-pressed={name === picked}
-                      className={cn(
-                        "flex h-26 w-full flex-col items-center justify-center gap-2.5 rounded-xl px-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        name === picked ? surface.picked : surface.tile,
-                      )}
-                    >
-                      <span className="flex h-12 items-center justify-center">
-                        <Icon size={size} />
-                      </span>
-                      <span className="w-full truncate text-center text-xs opacity-70">
-                        {name.replace(/Icon$/, "")}
-                      </span>
-                    </button>
-                  </li>
+                    name={name}
+                    Icon={Icon}
+                    size={size}
+                    tint={tint}
+                    className={name === picked ? surface.picked : surface.tile}
+                    pressed={name === picked}
+                    onPick={setPicked}
+                  />
                 )),
+                false,
               )}
             </ul>
           )}
@@ -204,6 +201,7 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
           text={text}
           chosen={chosen}
           surface={surface}
+          tint={tint}
           name={current?.name ?? null}
           Icon={current?.Icon ?? null}
           size={size}
@@ -212,6 +210,46 @@ export function IconBrowser({ adapter, text }: { adapter: PackAdapter; text: Tex
     </div>
   );
 }
+
+/// One icon of the grid. Picking one draws only the two tiles that change, not hundreds.
+const Tile = memo(function Tile({
+  name,
+  Icon,
+  size,
+  tint,
+  className,
+  pressed,
+  onPick,
+}: {
+  name: string;
+  Icon: BrowserIcon["Icon"];
+  size: number;
+  tint: string | undefined;
+  className: string;
+  pressed: boolean;
+  onPick: (name: string) => void;
+}) {
+  return (
+    <li className="contain-[layout_paint] [content-visibility:auto] [contain-intrinsic-size:auto_6.5rem]">
+      <button
+        type="button"
+        onClick={() => onPick(name)}
+        aria-pressed={pressed}
+        className={cn(
+          "flex h-26 w-full flex-col items-center justify-center gap-2.5 rounded-xl px-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          className,
+        )}
+      >
+        <span className="flex h-12 items-center justify-center" style={{ color: tint }}>
+          <Icon size={size} />
+        </span>
+        <span className="w-full truncate text-center text-xs opacity-70">
+          {name.replace(/Icon$/, "")}
+        </span>
+      </button>
+    </li>
+  );
+});
 
 function Segmented({
   label,
@@ -272,6 +310,7 @@ function Inspector({
   text,
   chosen,
   surface,
+  tint,
   name,
   Icon,
   size,
@@ -280,6 +319,7 @@ function Inspector({
   text: Text;
   chosen: Record<string, string>;
   surface: (typeof SURFACES)[keyof typeof SURFACES];
+  tint: string | undefined;
   name: string | null;
   Icon: BrowserIcon["Icon"] | null;
   size: number;
@@ -304,7 +344,8 @@ function Inspector({
     const drawn = stage.current?.querySelector("svg")?.cloneNode(true);
     if (!(drawn instanceof SVGElement)) return null;
     for (const attribute of [...drawn.attributes]) {
-      if (attribute.name.startsWith("data-glass")) drawn.removeAttribute(attribute.name);
+      if (/^data-(glass|pebble|duotone)/.test(attribute.name))
+        drawn.removeAttribute(attribute.name);
     }
     return drawn.outerHTML;
   }
@@ -324,13 +365,14 @@ function Inspector({
             ref={stage}
             // The big picture moves while the pointer is anywhere on its stage.
             data-glass-group=""
+            style={{ color: tint }}
             className={cn(
               "flex h-40 items-center justify-center rounded-xl border border-border",
               surface.grid,
               surface.text,
             )}
           >
-            {adapter.wrap(chosen, <Icon size={96} />)}
+            {adapter.wrap(chosen, <Icon size={96} />, true)}
           </div>
           <div className="flex flex-col gap-1">
             <h2 className="font-mono text-sm font-medium break-all">{name}</h2>

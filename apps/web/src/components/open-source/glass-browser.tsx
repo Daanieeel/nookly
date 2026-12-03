@@ -7,23 +7,31 @@ import { usePageTheme } from "@/components/icons";
 import type { Locale } from "@/lib/i18n";
 import { ICON_PACKS } from "@/lib/open-source";
 import { GLASS_FAMILIES } from "./glass-families";
-import { type BrowserFamily, IconBrowser, type PackAdapter } from "./icon-browser";
+import { IconBrowser, type PackAdapter } from "./icon-browser";
+import { browserFamilies } from "./browser-families";
 
-/// The glass, drawn on the surface and in the colors the visitor picks. The size still
-/// decides the light effects, as it does in an app.
+/// The glass, drawn on the surface and in the colors the visitor picks. The light effects are
+/// blur filters, which the browser paints again for every icon on every scroll: the one big
+/// picture has them, the three hundred small ones in the grid do not.
 function GlassLooks({
   surface,
   tone,
+  detail,
   children,
 }: {
   surface: string;
   tone: string;
+  detail: boolean;
   children: ReactNode;
 }) {
   const page = usePageTheme();
   const theme: GlassTheme = surface === "auto" ? page : surface === "dark" ? "dark" : "light";
   return (
-    <GlassIconProvider theme={theme} tone={tone === "color" ? "color" : "neutral"}>
+    <GlassIconProvider
+      theme={theme}
+      tone={tone === "color" ? "color" : "neutral"}
+      effects={detail ? undefined : false}
+    >
       {children}
     </GlassIconProvider>
   );
@@ -33,14 +41,9 @@ function GlassLooks({
 export function GlassBrowser({ locale }: { locale: Locale }) {
   const text = dictionary(locale).openSource.browser;
   const adapter = useMemo<PackAdapter>(() => {
-    const families: BrowserFamily[] = GLASS_FAMILIES.map((family) => ({
-      id: family.id,
-      label: text.families[family.id],
-      icons: Object.entries(family.drawings).map(([name, Icon]) => ({ name, Icon })),
-    }));
     return {
       module: ICON_PACKS[0].npm,
-      families,
+      families: browserFamilies(GLASS_FAMILIES, text),
       sizes: [16, 20, 24, 32, 48],
       initialSize: 32,
       options: [
@@ -64,8 +67,12 @@ export function GlassBrowser({ locale }: { locale: Locale }) {
           ],
         },
       ],
-      wrap: (options, children) => (
-        <GlassLooks surface={options.surface ?? "auto"} tone={options.tone ?? "neutral"}>
+      wrap: (options, children, detail) => (
+        <GlassLooks
+          surface={options.surface ?? "auto"}
+          tone={options.tone ?? "neutral"}
+          detail={detail}
+        >
           {children}
         </GlassLooks>
       ),

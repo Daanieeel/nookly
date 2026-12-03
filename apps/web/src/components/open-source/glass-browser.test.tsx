@@ -34,6 +34,19 @@ describe("the glass icon browser", () => {
   );
 
   it(
+    "draws the grid without blur filters, which the browser repaints for every icon on every scroll, and the big picture with them",
+    () => {
+      const { container } = show();
+      expect(container.querySelectorAll("ul filter")).toHaveLength(0);
+      fireEvent.click(
+        within(container.querySelector("ul")!).getByRole("button", { name: /^Trash$/ }),
+      );
+      expect(container.querySelector("aside filter")).not.toBeNull();
+    },
+    SLOW,
+  );
+
+  it(
     "finds icons by the words in their names, in any order or case",
     () => {
       const { container } = show();

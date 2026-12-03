@@ -305,6 +305,18 @@ export const de: Dictionary = {
     copy: "Kopieren",
     copied: "Kopiert",
     packs: {
+      "pebble-icons": {
+        name: "Pebble Icons",
+        tagline: "Weiche, feste Icons für React.",
+        description:
+          "Glatte, runde Formen in einer Farbe, wie vom Wasser geschliffene Steine, mit einer dünnen Lücke zwischen den Ebenen. Schlichtes SVG, das die Farbe des Textes um sich übernimmt und auf jedem Untergrund funktioniert. Dieselben 309 Bilder wie die Duotone Icons.",
+      },
+      "duotone-icons": {
+        name: "Duotone Icons",
+        tagline: "Weiche Umriss Icons für React.",
+        description:
+          "Ein runder Umriss um eine leicht getönte Füllung, in einer Farbe. Ruhig genug für Listen, Menüs und dichte Werkzeugleisten. Schlichtes SVG, das die Farbe des Textes um sich übernimmt. Dieselben 309 Bilder wie die Pebble Icons.",
+      },
       "glass-icons": {
         name: "Glass Icons",
         tagline: "Weiche Glas Icons für React.",
@@ -333,6 +345,8 @@ export const de: Dictionary = {
       surfaces: { auto: "Seite", light: "Hell", dark: "Dunkel" },
       tone: "Farbe",
       tones: { neutral: "Grau", color: "Bunt" },
+      color: "Farbe",
+      colors: { text: "Text", blue: "Blau", green: "Grün", red: "Rot" },
       empty: (query: string) => `Kein Icon passt zu „${query}“.`,
       results: (n: number) => (n === 1 ? "1 Icon" : `${n} Icons`),
       pick: "Wähle ein Icon, um zu sehen, wie du es nutzt.",
