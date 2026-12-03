@@ -94,7 +94,7 @@ export function ChoicePill({
   onChange: (selected: string[]) => void;
   /// An icon for each option, drawn before its name.
   icons?: Record<string, Icon>;
-  /// A text colour for each option, on its row and on the pill once it is picked.
+  /// A colour for each option: on its icon in the list, and on the whole pill once it is picked.
   tones?: Record<string, string>;
   /// What the pill reads once an option is picked, where the option alone would not say enough.
   pillLabels?: Record<string, string>;
@@ -143,12 +143,14 @@ export function ChoicePill({
               type="button"
               aria-pressed={selected.includes(option)}
               onClick={() => toggle(option)}
-              className={cn(
-                "flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent",
-                tones?.[option],
-              )}
+              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent"
             >
-              {OptionIcon && <OptionIcon size={16} className="shrink-0 text-current" />}
+              {OptionIcon && (
+                <OptionIcon
+                  size={16}
+                  className={cn("shrink-0", tones?.[option] ?? "text-foreground")}
+                />
+              )}
               <span className="flex-1">{option}</span>
               {selected.includes(option) && <IconCheck size={14} />}
             </button>
