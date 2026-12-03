@@ -29,7 +29,7 @@ function GlassLooks({
   return (
     <GlassIconProvider
       theme={theme}
-      tone={tone === "color" ? "color" : "neutral"}
+      tone={tone === "color" || tone === "brand" ? tone : "neutral"}
       effects={detail ? undefined : false}
     >
       {children}
@@ -64,6 +64,7 @@ export function GlassBrowser({ locale }: { locale: Locale }) {
           values: [
             { value: "neutral", label: text.tones.neutral },
             { value: "color", label: text.tones.color },
+            { value: "brand", label: text.tones.brand },
           ],
         },
       ],

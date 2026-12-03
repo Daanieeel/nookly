@@ -309,13 +309,13 @@ export const de: Dictionary = {
         name: "Pebble Icons",
         tagline: "Weiche, feste Icons für React.",
         description:
-          "Glatte, runde Formen in einer Farbe, wie vom Wasser geschliffene Steine, mit einer dünnen Lücke zwischen den Ebenen. Schlichtes SVG, das die Farbe des Textes um sich übernimmt und auf jedem Untergrund funktioniert. Dieselben 309 Bilder wie die Duotone Icons.",
+          "Glatte, runde Formen in einer Farbe, wie vom Wasser geschliffene Steine, mit einer dünnen Lücke zwischen den Ebenen. Schlichtes SVG, das die Farbe des Textes um sich übernimmt und auf jedem Untergrund funktioniert. Dieselben 312 Bilder wie die Duotone Icons.",
       },
       "duotone-icons": {
         name: "Duotone Icons",
         tagline: "Weiche Umriss Icons für React.",
         description:
-          "Ein runder Umriss um eine leicht getönte Füllung, in einer Farbe. Ruhig genug für Listen, Menüs und dichte Werkzeugleisten. Schlichtes SVG, das die Farbe des Textes um sich übernimmt. Dieselben 309 Bilder wie die Pebble Icons.",
+          "Ein runder Umriss um eine leicht getönte Füllung, in einer Farbe. Ruhig genug für Listen, Menüs und dichte Werkzeugleisten. Schlichtes SVG, das die Farbe des Textes um sich übernimmt. Dieselben 312 Bilder wie die Pebble Icons.",
       },
       "glass-icons": {
         name: "Glass Icons",
@@ -339,12 +339,13 @@ export const de: Dictionary = {
         interface: "Oberfläche",
         symbols: "Symbole",
         world: "Welt",
+        brands: "Marken",
       },
       size: "Größe",
       surface: "Untergrund",
       surfaces: { auto: "Seite", light: "Hell", dark: "Dunkel" },
       tone: "Farbe",
-      tones: { neutral: "Grau", color: "Bunt" },
+      tones: { neutral: "Grau", color: "Bunt", brand: "Marke" },
       color: "Farbe",
       colors: { text: "Text", blue: "Blau", green: "Grün", red: "Rot" },
       empty: (query: string) => `Kein Icon passt zu „${query}“.`,
