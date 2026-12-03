@@ -227,6 +227,7 @@ export function NewIssueDialog() {
               label="Area"
               options={AREAS}
               icons={AREA_ICONS}
+              searchable
               selected={draft.areas}
               onChange={(areas) => set({ areas })}
               multiple

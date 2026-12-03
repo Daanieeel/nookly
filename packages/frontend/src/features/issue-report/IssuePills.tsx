@@ -1,8 +1,13 @@
+import { Command } from "cmdk";
 import { type ComponentProps, type ReactNode, useState } from "react";
+import { accentInsensitiveFilter } from "#/lib/command-filter.ts";
 import { type Icon, IconCheck } from "#/components/icons.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@nookly/ui/components/popover";
 import { cn } from "@nookly/ui/lib/utils";
 import { PROPERTY_PILL } from "#/features/tasks/task-properties.tsx";
+
+const ROW =
+  "flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent data-[selected=true]:bg-accent";
 
 /// The pill under the body of the issue dialog: its icon and label, in the foreground once
 /// it holds an answer, red when it still needs one.
@@ -85,6 +90,7 @@ export function ChoicePill({
   tones,
   pillLabels,
   multiple = false,
+  searchable = false,
   invalid = false,
 }: {
   icon: ReactNode;
@@ -99,6 +105,8 @@ export function ChoicePill({
   /// What the pill reads once an option is picked, where the option alone would not say enough.
   pillLabels?: Record<string, string>;
   multiple?: boolean;
+  /// A search field above the list, for a list too long to scan.
+  searchable?: boolean;
   invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -111,6 +119,19 @@ export function ChoicePill({
     }
     onChange(
       selected.includes(option) ? selected.filter((o) => o !== option) : [...selected, option],
+    );
+  }
+
+  function rowContent(option: string) {
+    const OptionIcon = icons?.[option];
+    return (
+      <>
+        {OptionIcon && (
+          <OptionIcon size={16} className={cn("shrink-0", tones?.[option] ?? "text-foreground")} />
+        )}
+        <span className="min-w-0 flex-1 truncate">{option}</span>
+        {selected.includes(option) && <IconCheck size={14} className="shrink-0" />}
+      </>
     );
   }
 
@@ -134,29 +155,46 @@ export function ChoicePill({
           aria-label={`Change ${label}`}
         />
       </PopoverTrigger>
-      <PopoverContent className="max-h-72 w-52 overflow-y-auto p-1">
-        {options.map((option) => {
-          const OptionIcon = icons?.[option];
-          return (
+      {searchable ? (
+        <PopoverContent className="w-64 p-0">
+          <Command filter={accentInsensitiveFilter} className="flex flex-col">
+            <Command.Input
+              placeholder={`Search ${label.toLowerCase()}…`}
+              className="h-9 border-b border-border bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
+            />
+            <Command.List className="max-h-64 overflow-y-auto p-1">
+              <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">
+                No matches.
+              </Command.Empty>
+              {options.map((option) => (
+                <Command.Item
+                  key={option}
+                  value={option}
+                  onSelect={() => toggle(option)}
+                  aria-checked={selected.includes(option)}
+                  className={ROW}
+                >
+                  {rowContent(option)}
+                </Command.Item>
+              ))}
+            </Command.List>
+          </Command>
+        </PopoverContent>
+      ) : (
+        <PopoverContent className="max-h-72 w-52 overflow-y-auto p-1">
+          {options.map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={selected.includes(option)}
               onClick={() => toggle(option)}
-              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent"
+              className={ROW}
             >
-              {OptionIcon && (
-                <OptionIcon
-                  size={16}
-                  className={cn("shrink-0", tones?.[option] ?? "text-foreground")}
-                />
-              )}
-              <span className="flex-1">{option}</span>
-              {selected.includes(option) && <IconCheck size={14} />}
+              {rowContent(option)}
             </button>
-          );
-        })}
-      </PopoverContent>
+          ))}
+        </PopoverContent>
+      )}
     </Popover>
   );
 }

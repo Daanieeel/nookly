@@ -76,8 +76,11 @@ describe("NewIssueDialog", () => {
     await user.type(screen.getByRole("textbox", { name: /Proposed solution/ }), "A dark theme.");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Change Area" }));
-    await user.click(screen.getByRole("button", { name: "Calendar" }));
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.type(screen.getByPlaceholderText("Search area…"), "cal");
+    expect(screen.queryByRole("option", { name: "Notes" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Calendar" }));
+    await user.clear(screen.getByPlaceholderText("Search area…"));
+    await user.click(screen.getByRole("option", { name: "Settings" }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Continue on GitHub" }));
 
