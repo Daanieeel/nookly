@@ -19,7 +19,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@nookly/frontend": "workspace:*",
-        "@nookly/glass-icons": "^0.2.0",
+        "@nookly/glass-icons": "^0.3.0",
         "@nookly/ui": "workspace:*",
         "@tabler/icons-react": "^3.53.0",
         "@tabler/icons-react-native": "3.53.0",
@@ -50,7 +50,7 @@
     },
     "apps/desktop": {
       "name": "@nookly/desktop",
-      "version": "1.3.3",
+      "version": "1.3.4",
       "dependencies": {
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
@@ -191,10 +191,10 @@
       "dependencies": {
         "@blobatar/react": "2.7.0",
         "@fontsource/nanum-pen-script": "^5.3.0",
-        "@nookly/duotone-icons": "0.2.1",
+        "@nookly/duotone-icons": "0.3.0",
         "@nookly/frontend": "workspace:*",
-        "@nookly/glass-icons": "^0.2.0",
-        "@nookly/pebble-icons": "0.2.1",
+        "@nookly/glass-icons": "^0.3.0",
+        "@nookly/pebble-icons": "0.3.0",
         "@nookly/ui": "workspace:*",
         "blobatar": "2.7.0",
         "devices.css": "0.2.0",
@@ -239,7 +239,7 @@
         "@expo-google-fonts/inter": "0.4.2",
         "@expo-google-fonts/noto-sans-math": "0.4.2",
         "@expo-google-fonts/source-code-pro": "0.4.2",
-        "@nookly/glass-icons": "^0.2.0",
+        "@nookly/glass-icons": "^0.3.0",
         "@nookly/shared": "workspace:*",
         "@nookly/ui": "workspace:*",
         "@radix-ui/react-dialog": "^1.2.0",
@@ -373,7 +373,7 @@
       "dependencies": {
         "@fontsource-variable/inter": "^5.3.0",
         "@fontsource-variable/inter-tight": "^5.3.0",
-        "@nookly/glass-icons": "^0.2.0",
+        "@nookly/glass-icons": "^0.3.0",
         "@radix-ui/react-alert-dialog": "^1.1.24",
         "@radix-ui/react-checkbox": "^1.3.12",
         "@radix-ui/react-collapsible": "^1.1.21",
@@ -1072,15 +1072,15 @@
 
     "@nookly/desktop": ["@nookly/desktop@workspace:apps/desktop"],
 
-    "@nookly/duotone-icons": ["@nookly/duotone-icons@0.2.1", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-yaDVrPr+A4cLQdNCkRvbtyCpehafTtw/BmGp/MXc6MgdgHCz5JtwWyHE3GeIDRpFUTPrWOJ5frm4j/oAQfi6nw=="],
+    "@nookly/duotone-icons": ["@nookly/duotone-icons@0.3.0", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-9MdhwbIvOjr7BL7wvxDKtImoxVKELfUZ6YLPyixyFq3FR3Qp5MMp2vn/fBQKxYWv039coTiGJoptH79J3S9Y2A=="],
 
     "@nookly/frontend": ["@nookly/frontend@workspace:packages/frontend"],
 
-    "@nookly/glass-icons": ["@nookly/glass-icons@0.2.0", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-uURJ/2KCEkjRQRYc+Ld9H0Qe2cNoZd5xiFg91b+ZqVB2HP1AdcppnIg6ppgsB9aS1BD7JJKEel+4vhUsNJoegw=="],
+    "@nookly/glass-icons": ["@nookly/glass-icons@0.3.0", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-Vut46BFB8f1GfeWJMkD7dUKHnJl4PyaZvcPKfhHPH2i50ssZ9o/k6ZlakFRdlnXWdBnncqarIi1A04uHjNgdVg=="],
 
     "@nookly/mobile": ["@nookly/mobile@workspace:apps/mobile"],
 
-    "@nookly/pebble-icons": ["@nookly/pebble-icons@0.2.1", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-fe5wjujqaPE5Qq8PW8c6Oj9DXAGz0E7mJWnGbvKMAwzWpBVRU4KIg9ZDGqR8yNq3DbZDjV7eMkTfQ8lpQn7urQ=="],
+    "@nookly/pebble-icons": ["@nookly/pebble-icons@0.3.0", "", { "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-MbBACi1bf/sJ1fni3XPZzDrQ6zbsbgylqt7gVSYEGqvwMMaLVNcciged+Lrjzir5zrHy/ypkJtspDciYlTbRdQ=="],
 
     "@nookly/server": ["@nookly/server@workspace:apps/server"],
 
