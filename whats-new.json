@@ -1,8 +1,8 @@
 {
   "versions": [
     {
-      "version": "1.3.5",
-      "date": "2026-12-03",
+      "version": "1.3.6",
+      "date": "2026-12-04",
       "highlights": [
         {
           "title": "Report a problem or an idea",
@@ -12,6 +12,16 @@
         }
       ],
       "more": {}
+    },
+    {
+      "version": "1.3.5",
+      "date": "2026-12-04",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed code blocks turning a typed quote into a curly quote, which broke the code and its highlighting."
+        ]
+      }
     },
     {
       "version": "1.3.4",
