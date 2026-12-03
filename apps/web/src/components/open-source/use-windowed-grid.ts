@@ -5,8 +5,9 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 const TILE = 104;
 const GAP = 4;
 const ROW = TILE + GAP;
-/// Rows drawn beyond the screen on both sides, so a quick scroll never shows an empty grid.
-const OVERSCAN = 4;
+/// Rows drawn beyond the screen on both sides: very many, so a quick scroll or a jump with the
+/// keyboard never shows an empty grid, and the tabbing through tiles reaches a long way.
+const OVERSCAN = 15;
 
 interface View {
   cols: number;

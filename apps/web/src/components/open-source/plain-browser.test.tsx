@@ -54,7 +54,7 @@ describe.each(PACKS)("the $slug browser", ({ slug, families, count }) => {
         const { container } = show();
         const drawn = () => tiles(container);
         expect(drawn().length).toBeGreaterThan(0);
-        expect(drawn().length).toBeLessThan(count / 2);
+        expect(drawn().length).toBeLessThan(count);
         const first = drawn()[0];
 
         top = -3000;
@@ -62,7 +62,7 @@ describe.each(PACKS)("the $slug browser", ({ slug, families, count }) => {
           window.dispatchEvent(new Event("scroll"));
         });
         expect(drawn()[0]).not.toBe(first);
-        expect(drawn().length).toBeLessThan(count / 2);
+        expect(drawn().length).toBeLessThan(count);
       } finally {
         width.mockRestore();
         rect.mockRestore();
