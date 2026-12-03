@@ -9,11 +9,13 @@ import {
   IconCalendar,
   IconCards,
   IconChecklist,
+  IconCircleCheck,
   IconDatabase,
   IconDots,
   IconFeather,
   IconFile,
   IconLayoutGrid,
+  IconInfoCircle,
   IconLayoutSidebar,
   IconListNumbers,
   IconMarkdown,
@@ -41,21 +43,33 @@ import {
   missingField,
 } from "./issue-draft.ts";
 
-/// The type switch: a bug reads red and a feature green once picked.
-const KINDS: { kind: IssueKind; label: string; icon: Icon; active: string }[] = [
-  {
-    kind: "bug",
-    label: "Bug report",
-    icon: IconAlertTriangle,
-    active: "border-destructive/30 bg-destructive/10 text-destructive",
-  },
-  {
-    kind: "feature",
-    label: "Feature request",
-    icon: IconBulb,
-    active: "border-positive/30 bg-positive/10 text-positive",
-  },
-];
+/// The type chip: a bug reads red and a feature green.
+const KIND_LABELS = { bug: "Bug report", feature: "Feature request" } satisfies Record<
+  IssueKind,
+  string
+>;
+const KIND_OPTIONS = [KIND_LABELS.bug, KIND_LABELS.feature];
+const KIND_ICONS = {
+  [KIND_LABELS.bug]: IconAlertTriangle,
+  [KIND_LABELS.feature]: IconBulb,
+};
+const KIND_TONES = {
+  [KIND_LABELS.bug]: "text-destructive",
+  [KIND_LABELS.feature]: "text-positive",
+};
+
+/// What "data affected" looks like: no harm reads green, harm red, unknown amber.
+const DATA_ICONS = {
+  No: IconCircleCheck,
+  Yes: IconAlertTriangle,
+  "Not sure": IconInfoCircle,
+};
+const DATA_TONES = { No: "text-positive", Yes: "text-destructive", "Not sure": "text-caution" };
+const DATA_PILL_LABELS = {
+  No: "No data affected",
+  Yes: "Data affected",
+  "Not sure": "Data affected?",
+};
 
 /// The icons the app gives the same things elsewhere: a module's icon for its area.
 const AREA_ICONS = {
@@ -122,7 +136,7 @@ export function NewIssueDialog() {
       titleRef={titleRef}
       onSubmit={submit}
     >
-      <div className="flex items-center gap-3 px-4 pt-4 pr-12">
+      <div className="px-4 pt-4 pr-12">
         <DialogTitle className="flex items-center gap-2 text-sm font-medium">
           <IconBrandGithub size={16} className="text-muted-foreground" />
           New GitHub issue
@@ -130,26 +144,6 @@ export function NewIssueDialog() {
         <DialogDescription className="sr-only">
           Write what you found or what you would like, then continue on GitHub to send it.
         </DialogDescription>
-        <fieldset className="m-0 ml-auto flex items-center gap-1 border-0 p-0">
-          <legend className="sr-only">Type</legend>
-          {KINDS.map(({ kind, label, icon: KindIcon, active }) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={draft.kind === kind}
-              onClick={() => set({ kind })}
-              className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
-                draft.kind === kind
-                  ? active
-                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <KindIcon size={14} className="shrink-0" />
-              {label}
-            </button>
-          ))}
-        </fieldset>
       </div>
 
       <input
@@ -178,6 +172,17 @@ export function NewIssueDialog() {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-4">
+        <ChoicePill
+          icon={<IconAlertTriangle size={14} className="shrink-0" />}
+          label="Type"
+          options={KIND_OPTIONS}
+          selected={[KIND_LABELS[draft.kind]]}
+          onChange={([picked]) => {
+            if (picked) set({ kind: picked === KIND_LABELS.feature ? "feature" : "bug" });
+          }}
+          icons={KIND_ICONS}
+          tones={KIND_TONES}
+        />
         {bug ? (
           <>
             <TextPill
@@ -192,6 +197,9 @@ export function NewIssueDialog() {
               icon={<IconDatabase size={14} className="shrink-0" />}
               label="Data affected"
               options={DATA_AFFECTED}
+              icons={DATA_ICONS}
+              tones={DATA_TONES}
+              pillLabels={DATA_PILL_LABELS}
               selected={draft.dataAffected ? [draft.dataAffected] : []}
               onChange={([dataAffected]) => set({ dataAffected: dataAffected ?? null })}
               invalid={shown?.field === "dataAffected"}

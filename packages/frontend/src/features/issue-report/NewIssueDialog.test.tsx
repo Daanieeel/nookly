@@ -66,6 +66,7 @@ describe("NewIssueDialog", () => {
 
   it("switches to the feature request questions", async () => {
     const { user } = setup();
+    await user.click(await screen.findByRole("button", { name: "Change Type" }));
     await user.click(await screen.findByRole("button", { name: "Feature request" }));
     expect(screen.queryByRole("button", { name: "Change Steps to reproduce" })).toBeNull();
 

@@ -11,17 +11,24 @@ function Pill({
   label,
   filled,
   invalid,
+  tone,
   ...props
 }: ComponentProps<"button"> & {
   icon: ReactNode;
   label: string;
   filled: boolean;
   invalid: boolean;
+  /// A text colour for the whole pill, in place of the muted grey.
+  tone?: string;
 }) {
   return (
-    <button {...props} type="button" className={cn(PROPERTY_PILL, invalid && "border-destructive")}>
+    <button
+      {...props}
+      type="button"
+      className={cn(PROPERTY_PILL, tone, invalid && "border-destructive")}
+    >
       {icon}
-      <span className={cn("truncate", filled && "text-foreground")}>{label}</span>
+      <span className={cn("truncate", filled && !tone && "text-foreground")}>{label}</span>
     </button>
   );
 }
@@ -75,6 +82,8 @@ export function ChoicePill({
   selected,
   onChange,
   icons,
+  tones,
+  pillLabels,
   multiple = false,
   invalid = false,
 }: {
@@ -85,6 +94,10 @@ export function ChoicePill({
   onChange: (selected: string[]) => void;
   /// An icon for each option, drawn before its name.
   icons?: Record<string, Icon>;
+  /// A text colour for each option, on its row and on the pill once it is picked.
+  tones?: Record<string, string>;
+  /// What the pill reads once an option is picked, where the option alone would not say enough.
+  pillLabels?: Record<string, string>;
   multiple?: boolean;
   invalid?: boolean;
 }) {
@@ -101,20 +114,23 @@ export function ChoicePill({
     );
   }
 
+  const only = !multiple ? selected[0] : undefined;
+  const PickedIcon = only ? icons?.[only] : undefined;
   const shown =
     selected.length === 0
       ? label
       : selected.length > 2
         ? `${selected.length} areas`
-        : selected.join(", ");
+        : selected.map((option) => pillLabels?.[option] ?? option).join(", ");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Pill
-          icon={icon}
+          icon={PickedIcon ? <PickedIcon size={14} className="shrink-0 text-current" /> : icon}
           label={shown}
           filled={selected.length > 0}
           invalid={invalid}
+          tone={only ? tones?.[only] : undefined}
           aria-label={`Change ${label}`}
         />
       </PopoverTrigger>
@@ -127,9 +143,12 @@ export function ChoicePill({
               type="button"
               aria-pressed={selected.includes(option)}
               onClick={() => toggle(option)}
-              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent"
+              className={cn(
+                "flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui hover:bg-accent",
+                tones?.[option],
+              )}
             >
-              {OptionIcon && <OptionIcon size={16} className="shrink-0 text-foreground" />}
+              {OptionIcon && <OptionIcon size={16} className="shrink-0 text-current" />}
               <span className="flex-1">{option}</span>
               {selected.includes(option) && <IconCheck size={14} />}
             </button>
