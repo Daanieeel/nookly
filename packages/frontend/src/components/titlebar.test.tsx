@@ -66,6 +66,25 @@ describe("Titlebar spacing", () => {
   });
 });
 
+describe("Titlebar report an issue button", () => {
+  beforeEach(() => {
+    mockWindows("main");
+    mockCommand("plugin:window|is_fullscreen", false);
+    useNavStore.setState(useNavStore.getInitialState());
+  });
+
+  it("sits left of Settings and opens the Report an issue dialog", async () => {
+    const { user } = renderWithProviders(<Titlebar />);
+    const report = await screen.findByRole("button", { name: "Report an Issue" });
+    const settings = screen.getByRole("button", { name: "Settings" });
+    expect(
+      report.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(report);
+    expect(useNavStore.getState().newIssueOpen).toBe(true);
+  });
+});
+
 describe("Titlebar split button", () => {
   beforeEach(() => {
     mockWindows("main");

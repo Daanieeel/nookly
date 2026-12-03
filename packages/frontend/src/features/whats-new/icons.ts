@@ -1,4 +1,5 @@
 import {
+  IconAlertTriangle,
   IconBell,
   IconCards,
   IconChartLine,
@@ -30,6 +31,7 @@ import {
 /// The icons a highlight in `whats-new.json` can name. Anything else shows the sparkles,
 /// and a test fails for a name that is missing here, so a typo is caught before release.
 const ICONS = new Map<string, AppIcon>([
+  ["alert-triangle", IconAlertTriangle],
   ["bell", IconBell],
   ["cards", IconCards],
   ["chart-line", IconChartLine],

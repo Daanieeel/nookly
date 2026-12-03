@@ -8,6 +8,7 @@ import {
   PinIcon,
   SearchIcon,
   TrashIcon,
+  WarningIcon,
 } from "@nookly/glass-icons";
 import { IconChevronRight } from "#/components/icons.tsx";
 import { useQuery } from "@tanstack/react-query";
@@ -187,6 +188,26 @@ function SettingsButton() {
         Settings
         <ShortcutKbd name="settings" />
       </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/// Opens the dialog that reports a bug or suggests a feature as a GitHub issue.
+function ReportIssueButton() {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="secondary"
+          size="iconSm"
+          className="ml-1 shrink-0 [&_svg[data-glass-icon]:not([data-text-icon])]:size-4.5"
+          aria-label="Report an Issue"
+          onClick={() => useNavStore.getState().setNewIssueOpen(true)}
+        >
+          <WarningIcon />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Report an Issue</TooltipContent>
     </Tooltip>
   );
 }
@@ -382,6 +403,7 @@ function TitlebarRow() {
         <SyncStatusButton />
         <SplitButton />
         <ImportButton />
+        <ReportIssueButton />
         <SettingsButton />
       </div>
     </div>

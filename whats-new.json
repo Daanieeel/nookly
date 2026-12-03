@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "1.3.4",
+      "date": "2026-12-03",
+      "highlights": [
+        {
+          "title": "Report a problem or an idea",
+          "description": "Use the warning button in the title bar to write up a bug or a feature request. Nookly opens GitHub with everything filled in, ready for you to send.",
+          "icon": "alert-triangle",
+          "tag": "New"
+        }
+      ],
+      "more": {}
+    },
+    {
       "version": "1.3.3",
       "date": "2026-12-02",
       "highlights": [],

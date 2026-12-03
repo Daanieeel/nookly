@@ -134,6 +134,7 @@ const NO_OVERLAY = {
   whatsNewOpen: false,
   newTask: null,
   newAssignmentOpen: false,
+  newIssueOpen: false,
   bookmarkSheetId: null,
 };
 
@@ -344,6 +345,8 @@ export function createNavActions(
       set(quickJotOpen ? { ...NO_OVERLAY, quickJotOpen } : { quickJotOpen }),
     setNewAssignmentOpen: (newAssignmentOpen) =>
       set(newAssignmentOpen ? { ...NO_OVERLAY, newAssignmentOpen } : { newAssignmentOpen }),
+    setNewIssueOpen: (newIssueOpen) =>
+      set(newIssueOpen ? { ...NO_OVERLAY, newIssueOpen } : { newIssueOpen }),
     setNewTask: (newTask) => set(newTask ? { ...NO_OVERLAY, newTask } : { newTask }),
     clearFocusBlock: () => set({ focusBlock: null }),
     setSidebarCollapsed: (sidebarCollapsed) => {

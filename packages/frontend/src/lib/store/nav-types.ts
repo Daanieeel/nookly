@@ -116,6 +116,8 @@ export interface NavState {
   quickJotOpen: boolean;
   /// The open Quick assignment dialog, which starts in the course of the session running now.
   newAssignmentOpen: boolean;
+  /// The open Report an issue dialog.
+  newIssueOpen: boolean;
   /// The open New task dialog: the Space it creates in and the title it starts with.
   newTask: { spaceId: string; title: string } | null;
   /// The session the open Quick Jot writes into; null for a plain Jot.
@@ -164,6 +166,7 @@ export interface NavState {
   setWhatsNewOpen: (open: boolean, history?: boolean) => void;
   setQuickJotOpen: (open: boolean) => void;
   setNewAssignmentOpen: (open: boolean) => void;
+  setNewIssueOpen: (open: boolean) => void;
   setNewTask: (draft: { spaceId: string; title: string } | null) => void;
   clearFocusBlock: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
