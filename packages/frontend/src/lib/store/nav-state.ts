@@ -151,6 +151,7 @@ export const initialNavState: NavData = {
   whatsNewHistory: false,
   quickJotOpen: false,
   newAssignmentOpen: false,
+  newIssueOpen: false,
   newTask: null,
   focusBlock: null,
   focusBlockGroupId: null,

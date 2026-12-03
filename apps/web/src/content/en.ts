@@ -321,13 +321,13 @@ export const en = {
         name: "Pebble icons",
         tagline: "Soft solid icons for React.",
         description:
-          "Smooth, rounded shapes in one color, like stones worn by water, with a thin gap between the layers. Plain SVG that takes the color of the text around it, and works on any surface. The same 309 pictures as the duotone icons.",
+          "Smooth, rounded shapes in one color, like stones worn by water, with a thin gap between the layers. Plain SVG that takes the color of the text around it, and works on any surface. The same 312 pictures as the duotone icons.",
       },
       "duotone-icons": {
         name: "Duotone icons",
         tagline: "Soft outlined icons for React.",
         description:
-          "A rounded outline round a lightly tinted fill, in one color. Quiet enough for lists, menus and dense toolbars. Plain SVG that takes the color of the text around it. The same 309 pictures as the pebble icons.",
+          "A rounded outline round a lightly tinted fill, in one color. Quiet enough for lists, menus and dense toolbars. Plain SVG that takes the color of the text around it. The same 312 pictures as the pebble icons.",
       },
     },
     browser: {
@@ -345,12 +345,13 @@ export const en = {
         interface: "Interface",
         symbols: "Symbols",
         world: "World",
+        brands: "Brands",
       },
       size: "Size",
       surface: "Surface",
       surfaces: { auto: "Page", light: "Light", dark: "Dark" },
       tone: "Color",
-      tones: { neutral: "Grey", color: "Color" },
+      tones: { neutral: "Grey", color: "Color", brand: "Brand" },
       color: "Color",
       colors: { text: "Text", blue: "Blue", green: "Green", red: "Red" },
       empty: (query: string) => `No icon matches “${query}”.`,

@@ -33,6 +33,7 @@ pub mod settings_file;
 pub mod spaces;
 pub mod spell;
 pub mod sync;
+pub mod system_info;
 pub mod tasks;
 pub mod unlock;
 pub mod views;

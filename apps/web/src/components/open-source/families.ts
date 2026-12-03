@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-/// Every icon pack here is sorted into the same nine families, named as the packages export
+/// Every icon pack here is sorted into the same ten families, named as the packages export
 /// them by `icons/<family>`.
 export const FAMILY_IDS = [
   "core",
@@ -12,6 +12,7 @@ export const FAMILY_IDS = [
   "interface",
   "symbols",
   "world",
+  "brands",
 ] as const;
 
 export type FamilyId = (typeof FAMILY_IDS)[number];

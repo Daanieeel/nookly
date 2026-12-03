@@ -1,4 +1,5 @@
 import * as arrows from "@nookly/pebble-icons/icons/arrows";
+import * as brands from "@nookly/pebble-icons/icons/brands";
 import * as calendar from "@nookly/pebble-icons/icons/calendar";
 import * as core from "@nookly/pebble-icons/icons/core";
 import * as devices from "@nookly/pebble-icons/icons/devices";
@@ -19,6 +20,7 @@ export const PEBBLE_FAMILIES: Families = {
   interface: interfaceIcons,
   symbols,
   world,
+  brands,
 };
 
 export const PEBBLE_ICON_COUNT = countIcons(PEBBLE_FAMILIES);

@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.6 (2026-12-04)
+
+### Added
+
+- A new warning button in the title bar lets you report a bug or suggest a feature. Write it up in Nookly and it opens GitHub with everything filled in, ready for you to send.
+
 ## 1.3.5 (2026-12-04)
 
 ### Fixed

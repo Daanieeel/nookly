@@ -19,14 +19,14 @@ body:
         3. See the problem
     validations:
       required: true
-  - type: dropdown
+  # Text fields rather than dropdowns: GitHub cannot fill a dropdown from a link, and
+  # Nookly's Report an Issue dialog fills these in for the person.
+  - type: input
     id: data-affected
     attributes:
       label: Was any of your data lost, changed or corrupted?
-      options:
-        - "No"
-        - "Yes"
-        - "Not sure"
+      description: Answer No, Yes or Not sure.
+      placeholder: e.g. No
     validations:
       required: true
   - type: input
@@ -37,14 +37,12 @@ body:
       placeholder: e.g. 0.1.0
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: os
     attributes:
       label: Operating system
-      options:
-        - macOS
-        - Windows
-        - Linux
+      description: macOS, Windows or Linux.
+      placeholder: e.g. macOS
     validations:
       required: true
   - type: input

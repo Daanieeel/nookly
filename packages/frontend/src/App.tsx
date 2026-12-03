@@ -18,6 +18,7 @@ import { QuickJotDialog } from "#/features/notes/QuickJot.tsx";
 import { CrashReportDialog } from "#/features/crash-report/CrashReportDialog.tsx";
 import { ImportDialog } from "#/features/notes/ImportDialog.tsx";
 import { SpellcheckPrompt } from "#/features/spellcheck/SpellcheckPrompt.tsx";
+import { NewIssueDialog } from "#/features/issue-report/NewIssueDialog.tsx";
 import { NewTaskDialog } from "#/features/tasks/NewTaskDialog.tsx";
 import { useAutoBackup } from "#/features/backup/backup-run.ts";
 import { useSyncBootstrap } from "#/features/sync/sync-instance.ts";
@@ -248,6 +249,9 @@ function Shell() {
       </OnFirstOpen>
       <OnFirstOpen isOpen={(s) => s.whatsNewOpen}>
         <WhatsNewDialog />
+      </OnFirstOpen>
+      <OnFirstOpen isOpen={(s) => s.newIssueOpen}>
+        <NewIssueDialog />
       </OnFirstOpen>
       <CrashReportDialog />
       <SpellcheckPrompt />
