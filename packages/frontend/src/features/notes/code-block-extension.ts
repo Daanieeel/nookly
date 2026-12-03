@@ -352,11 +352,22 @@ const CLOSERS = new Map([
 ]);
 const QUOTES = new Set(['"', "'", "`"]);
 const WORD_CHAR = /[\p{L}\p{N}_]/u;
+/// What the system rewrites as you type outside code: macOS turns `"` and `'` into curly
+/// quotes and `--` into a dash. Typed here, they are put in by the editor itself, so the
+/// browser never gets to change them.
+const SYSTEM_REWRITTEN = new Set(['"', "'", "-"]);
+
+function typeLiteral(view: EditorView, from: number, to: number, text: string): true {
+  view.dispatch(view.state.tr.insertText(text, from, to));
+  return true;
+}
 
 /// Typing an opening bracket or quote in a code block adds its partner, typing the partner
 /// right before an identical one steps over it, and Backspace between an empty pair removes
 /// both. Typing over a selection wraps it instead. Quotes only pair next to non-word text,
-/// so an apostrophe in `don't` stays a single character.
+/// so an apostrophe in `don't` stays a single character. A quote or hyphen that pairs with
+/// nothing is still inserted here, as typed, so the system cannot turn it into a curly quote
+/// or a dash.
 function AutoCloseBrackets(name: string) {
   return new Plugin({
     props: {
@@ -372,7 +383,8 @@ function AutoCloseBrackets(name: string) {
           view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, to + 1)));
           return true;
         }
-        if (close === undefined) return false;
+        if (close === undefined)
+          return SYSTEM_REWRITTEN.has(text) && typeLiteral(view, from, to, text);
         if (from !== to) {
           const tr = state.tr.insertText(text + state.doc.textBetween(from, to) + close, from, to);
           tr.setSelection(TextSelection.create(tr.doc, from + 1, to + 1));
@@ -384,7 +396,7 @@ function AutoCloseBrackets(name: string) {
             ? WORD_CHAR.test(before) || WORD_CHAR.test(after)
             : after !== "" && !/[\s)\]}>,;:.]/.test(after)
         ) {
-          return false;
+          return SYSTEM_REWRITTEN.has(text) && typeLiteral(view, from, to, text);
         }
         const tr = state.tr.insertText(text + close, from, to);
         tr.setSelection(TextSelection.create(tr.doc, from + 1));

@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.3.5 (2026-12-04)
+
+### Fixed
+
+- Fixed code blocks turning a typed quote into a curly quote, which broke the code and its highlighting.
+
 ## 1.3.4 (2026-12-03)
 
 ### Fixed
