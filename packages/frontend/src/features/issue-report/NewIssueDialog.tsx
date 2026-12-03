@@ -108,7 +108,7 @@ function SystemLogo({ os }: { os: string }) {
   if (!Logo) return <IconDeviceDesktop size={14} className="shrink-0" />;
   return (
     <Logo
-      size={16}
+      size={14}
       theme={dark ? "dark" : "light"}
       tone="brand"
       effects={false}
