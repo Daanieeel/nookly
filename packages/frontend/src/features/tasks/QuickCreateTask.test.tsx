@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEntity, makeSpace, makeTask, STATUSES } from "#/test/fixtures.ts";
 import { renderWithProviders } from "#/test/render.tsx";
@@ -206,6 +207,41 @@ describe("QuickCreateTask related picker", () => {
     };
     setup({}, data);
     expect(screen.getByRole("button", { name: "Change Status" })).toHaveTextContent("Backlog");
+  });
+
+  it("keeps the status of the draft when the page around it renders again", async () => {
+    // TanStack Form puts the options of every render back as the form's defaults, so
+    // an opening that reset to other values lost them on the next render, and a task
+    // made from a board column's "+" landed in Backlog (#358).
+    mockCommand("list_entities", []);
+    mockCommand("list_spaces", []);
+    mockCommand("create_task", makeTask({}, { id: "task-new" }));
+    mockCommand("update_task_status", null);
+    mockCommand("list_tasks", []);
+    mockCommand("list_tasks_all", []);
+    const onCreated = vi.fn();
+    const draft = { statusId: "doing" };
+    let renderAgain = () => {};
+    function Page() {
+      const [, setTick] = useState(0);
+      renderAgain = () => setTick((n) => n + 1);
+      return (
+        <TasksDataContext.Provider value={DATA}>
+          <QuickCreateTask open draft={draft} onOpenChange={() => {}} onCreated={onCreated} />
+        </TasksDataContext.Provider>
+      );
+    }
+    const { user } = renderWithProviders(<Page />);
+    act(() => renderAgain());
+    expect(screen.getByRole("button", { name: "Change Status" })).toHaveTextContent("In Progress");
+    await user.type(screen.getByRole("textbox", { name: "Task title" }), "Read chapter");
+    act(() => renderAgain());
+    expect(screen.getByRole("textbox", { name: "Task title" })).toHaveValue("Read chapter");
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(callsOf("update_task_status")).toEqual([
+      expect.objectContaining({ entityId: "task-new", statusId: "doing" }),
+    ]);
   });
 
   it.each(["Change Status", "Change Labels", "Change Due Date", "Change Related"])(
