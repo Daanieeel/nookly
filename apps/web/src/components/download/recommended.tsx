@@ -41,7 +41,7 @@ export function Recommended({ locale }: { locale: Locale }) {
         {match ? (
           <div key="match" className="flex animate-[fade-up_0.4s_ease-out_both] flex-col gap-4">
             <span className="flex size-12 items-center justify-center rounded-xl border border-white/10 bg-white/10">
-              <BrandIcon brand={BRAND_OF[match.id]} size={24} className="text-white" />
+              <BrandIcon brand={BRAND_OF[match.id]} size={24} theme="dark" />
             </span>
             <span className="flex flex-col gap-1">
               <span className="text-xs font-medium text-[#ffb27a]">{t.downloads.recommended}</span>

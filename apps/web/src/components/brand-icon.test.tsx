@@ -2,37 +2,41 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BrandIcon } from "./brand-icon";
 
-/// Every colour a mark is painted with, from its fill attributes.
-function fills(container: HTMLElement) {
+function iconOf(container: HTMLElement) {
+  const svg = container.querySelector("svg");
+  if (!svg) throw new Error("no icon was drawn");
+  return svg;
+}
+
+/// Every colour a glass logo is painted with.
+function colours(svg: SVGElement) {
   return new Set(
-    [...container.querySelectorAll("[fill]")]
-      .map((el) => el.getAttribute("fill")?.toLowerCase())
-      .filter((fill): fill is string => Boolean(fill)),
+    [...svg.querySelectorAll("[fill], [stop-color]")]
+      .flatMap((el) => [el.getAttribute("fill"), el.getAttribute("stop-color")])
+      .filter((value): value is string => Boolean(value) && !value?.startsWith("url("))
+      .map((value) => value.toLowerCase()),
   );
 }
 
 describe("BrandIcon", () => {
-  // Tux used to be one flat yellow shape, eyes and body included.
-  it("draws Linux as the penguin it is, not a flat yellow shape", () => {
-    const { container } = render(<BrandIcon brand="linux" />);
-    const colours = fills(container);
-    expect(colours.size).toBeGreaterThanOrEqual(3);
-    expect(colours).toContain("#fcc624");
-    expect(colours).toContain("#ffffff");
-    expect([...colours].some((c) => c.startsWith("#1"))).toBe(true);
-  });
-
-  // The Windows mark was only blue.
-  it("draws Windows in its four colours", () => {
-    const { container } = render(<BrandIcon brand="windows" />);
-    expect(fills(container)).toEqual(new Set(["#f25022", "#7fba00", "#00a4ef", "#ffb900"]));
-  });
-
-  it("draws Linux and Windows in the text colour when it is not coloured", () => {
-    for (const brand of ["linux", "windows"] as const) {
-      const { container } = render(<BrandIcon brand={brand} colored={false} />);
-      expect(fills(container)).toEqual(new Set(["currentcolor"]));
+  it("draws the three systems with the icon pack's glass logos", () => {
+    for (const brand of ["windows", "linux", "apple"] as const) {
+      const { container } = render(<BrandIcon brand={brand} />);
+      expect(iconOf(container).hasAttribute("data-glass-icon")).toBe(true);
     }
+  });
+
+  it("paints a logo in its brand colours, and in the text colour when it is not coloured", () => {
+    const brand = render(<BrandIcon brand="windows" />);
+    const mono = render(<BrandIcon brand="windows" colored={false} />);
+    expect(colours(iconOf(brand.container))).not.toEqual(colours(iconOf(mono.container)));
+    expect(colours(iconOf(mono.container))).toContain("currentcolor");
+  });
+
+  it("gives Apple's logo, which has no colour, a light and a dark surface", () => {
+    const light = render(<BrandIcon brand="apple" theme="light" />);
+    const dark = render(<BrandIcon brand="apple" theme="dark" />);
+    expect(light.container.innerHTML).not.toBe(dark.container.innerHTML);
   });
 
   it("keeps the other marks in their brand colour", () => {
