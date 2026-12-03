@@ -2,11 +2,17 @@
 
 All notable changes to Nookly are listed here.
 
-## 1.3.4 (2026-12-03)
+## 1.3.5 (2026-12-03)
 
 ### Added
 
 - A new warning button in the title bar lets you report a bug or suggest a feature. Write it up in Nookly and it opens GitHub with everything filled in, ready for you to send.
+
+## 1.3.4 (2026-12-03)
+
+### Fixed
+
+- Fixed a new task from the plus of a board column not starting in that column's status.
 
 ## 1.3.3 (2026-12-02)
 
