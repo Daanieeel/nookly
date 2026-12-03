@@ -107,20 +107,30 @@ export function QuickCreateTask({
   const newLabel = useCreateLabel(spaceId);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  // Each opening starts from the draft of whatever opened it.
+  // Each opening starts from the draft of whatever opened it. The form keeps its own
+  // defaults: the form re-applies them whenever the page renders again, which would
+  // otherwise undo the draft (and anything typed) in the middle of the dialog.
   useEffect(() => {
     if (!open) return;
-    form.reset({
-      title: draft.title ?? "",
-      // Backlog unless whatever opened it says otherwise; without one, the first status.
-      statusId:
-        draft.statusId ??
-        (statuses.find((s) => kindOf(s.id) === "backlog") ?? sortStatuses(statuses)[0])?.id,
-      labelIds: draft.labelIds ?? [],
-      dueDate: null,
-      related: draft.related ?? null,
-      body: [],
-    });
+    form.reset(
+      {
+        title: draft.title ?? "",
+        statusId: draft.statusId,
+        labelIds: draft.labelIds ?? [],
+        dueDate: null,
+        related: draft.related ?? null,
+        body: [],
+      },
+      { keepDefaultValues: true },
+    );
+  }, [open, draft, form]);
+
+  // Backlog unless whatever opened it says otherwise; without one, the first status.
+  // Waits for the statuses to load, without touching what the opening or the user set.
+  useEffect(() => {
+    if (!open || form.state.values.statusId) return;
+    const first = statuses.find((s) => kindOf(s.id) === "backlog") ?? sortStatuses(statuses)[0];
+    if (first) form.setFieldValue("statusId", first.id);
   }, [open, draft, statuses, kindOf, form]);
 
   const create = useMutation({
