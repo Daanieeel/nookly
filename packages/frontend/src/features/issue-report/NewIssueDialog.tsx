@@ -9,7 +9,6 @@ import {
   IconCalendar,
   IconCards,
   IconChecklist,
-  IconChevronRight,
   IconDatabase,
   IconDots,
   IconFeather,
@@ -29,13 +28,6 @@ import { useNavStore } from "#/lib/store/nav.ts";
 import { useAppVersion } from "#/lib/updater.ts";
 import { Button } from "@nookly/ui/components/button";
 import { DialogDescription, DialogTitle } from "@nookly/ui/components/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@nookly/ui/components/select";
 import { cn } from "@nookly/ui/lib/utils";
 import { ChoicePill, TextPill } from "./IssuePills.tsx";
 import {
@@ -49,10 +41,20 @@ import {
   missingField,
 } from "./issue-draft.ts";
 
-/// A bug reads red and a feature green, in the picker and in the list.
-const KINDS: { kind: IssueKind; label: string; icon: Icon; tone: string }[] = [
-  { kind: "bug", label: "Bug report", icon: IconAlertTriangle, tone: "text-destructive" },
-  { kind: "feature", label: "Feature request", icon: IconBulb, tone: "text-positive" },
+/// The type switch: a bug reads red and a feature green once picked.
+const KINDS: { kind: IssueKind; label: string; icon: Icon; active: string }[] = [
+  {
+    kind: "bug",
+    label: "Bug report",
+    icon: IconAlertTriangle,
+    active: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+  {
+    kind: "feature",
+    label: "Feature request",
+    icon: IconBulb,
+    active: "border-positive/30 bg-positive/10 text-positive",
+  },
 ];
 
 /// The icons the app gives the same things elsewhere: a module's icon for its area.
@@ -120,36 +122,34 @@ export function NewIssueDialog() {
       titleRef={titleRef}
       onSubmit={submit}
     >
-      <div className="flex items-center gap-2 px-4 pt-4 text-sm text-muted-foreground">
-        <Select
-          value={draft.kind}
-          onValueChange={(value) => {
-            const picked = KINDS.find((k) => k.kind === value);
-            if (picked) set({ kind: picked.kind });
-          }}
-        >
-          <SelectTrigger className="w-auto" aria-label="Type">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {KINDS.map(({ kind, label, icon: KindIcon, tone }) => (
-              <SelectItem key={kind} value={kind}>
-                {/* The colour sits on this wrapper, as the primitives take no colour of their own. */}
-                <span className={cn("flex items-center gap-2", tone)}>
-                  <KindIcon size={16} className="text-current" />
-                  {label}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <IconChevronRight size={14} />
-        <span className="text-foreground">
-          <DialogTitle className="text-sm font-normal">New GitHub issue</DialogTitle>
-        </span>
+      <div className="flex items-center gap-3 px-4 pt-4 pr-12">
+        <DialogTitle className="flex items-center gap-2 text-sm font-medium">
+          <IconBrandGithub size={16} className="text-muted-foreground" />
+          New GitHub issue
+        </DialogTitle>
         <DialogDescription className="sr-only">
           Write what you found or what you would like, then continue on GitHub to send it.
         </DialogDescription>
+        <fieldset className="m-0 ml-auto flex items-center gap-1 border-0 p-0">
+          <legend className="sr-only">Type</legend>
+          {KINDS.map(({ kind, label, icon: KindIcon, active }) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={draft.kind === kind}
+              onClick={() => set({ kind })}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                draft.kind === kind
+                  ? active
+                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              <KindIcon size={14} className="shrink-0" />
+              {label}
+            </button>
+          ))}
+        </fieldset>
       </div>
 
       <input
