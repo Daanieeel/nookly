@@ -16,6 +16,8 @@ describe("the open source packages", () => {
 
   it("are found by their slug, and only by it", () => {
     expect(packBySlug("glass-icons")?.npm).toBe("@nookly/glass-icons");
+    expect(packBySlug("pebble-icons")?.npm).toBe("@nookly/pebble-icons");
+    expect(packBySlug("duotone-icons")?.npm).toBe("@nookly/duotone-icons");
     expect(packBySlug("nothing")).toBeUndefined();
   });
 

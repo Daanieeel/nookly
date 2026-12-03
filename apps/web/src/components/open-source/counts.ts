@@ -5,4 +5,6 @@ import type { PackSlug } from "@/lib/open-source";
 /// release of the package changes it.
 export const ICON_COUNT = {
   "glass-icons": 309,
+  "pebble-icons": 309,
+  "duotone-icons": 309,
 } satisfies Record<PackSlug, number>;

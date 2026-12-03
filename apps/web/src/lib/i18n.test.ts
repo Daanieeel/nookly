@@ -7,5 +7,7 @@ describe("the addresses of the open source pages", () => {
     expect(pathFor("de", "openSource")).toBe("/de/open-source");
     expect(pathFor("en", packagePage("glass-icons"))).toBe("/open-source/glass-icons");
     expect(pathFor("de", packagePage("glass-icons"))).toBe("/de/open-source/glass-icons");
+    expect(pathFor("en", packagePage("pebble-icons"))).toBe("/open-source/pebble-icons");
+    expect(pathFor("de", packagePage("duotone-icons"))).toBe("/de/open-source/duotone-icons");
   });
 });

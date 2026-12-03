@@ -7,22 +7,18 @@ import * as editor from "@nookly/glass-icons/icons/editor";
 import * as interfaceIcons from "@nookly/glass-icons/icons/interface";
 import * as symbols from "@nookly/glass-icons/icons/symbols";
 import * as world from "@nookly/glass-icons/icons/world";
+import { type Families, countIcons } from "./families";
 
-/// Every drawing of the package, by the family it is exported in. A plain module, so the
-/// pages can count the icons while the browser draws them.
-export const GLASS_FAMILIES = [
-  { id: "core", drawings: core },
-  { id: "arrows", drawings: arrows },
-  { id: "calendar", drawings: calendar },
-  { id: "devices", drawings: devices },
-  { id: "documents", drawings: documents },
-  { id: "editor", drawings: editor },
-  { id: "interface", drawings: interfaceIcons },
-  { id: "symbols", drawings: symbols },
-  { id: "world", drawings: world },
-] as const;
+export const GLASS_FAMILIES: Families = {
+  core,
+  arrows,
+  calendar,
+  devices,
+  documents,
+  editor,
+  interface: interfaceIcons,
+  symbols,
+  world,
+};
 
-export const GLASS_ICON_COUNT = GLASS_FAMILIES.reduce(
-  (total, family) => total + Object.keys(family.drawings).length,
-  0,
-);
+export const GLASS_ICON_COUNT = countIcons(GLASS_FAMILIES);

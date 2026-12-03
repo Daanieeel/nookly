@@ -16,6 +16,16 @@ export const ICON_PACKS = [
     npm: "@nookly/glass-icons",
     github: "https://github.com/Daanieeel/glass-icons",
   },
+  {
+    slug: "pebble-icons",
+    npm: "@nookly/pebble-icons",
+    github: "https://github.com/Daanieeel/nookly-icons/tree/main/pebble-icons",
+  },
+  {
+    slug: "duotone-icons",
+    npm: "@nookly/duotone-icons",
+    github: "https://github.com/Daanieeel/nookly-icons/tree/main/duotone-icons",
+  },
 ] as const satisfies readonly IconPack[];
 
 export type PackSlug = (typeof ICON_PACKS)[number]["slug"];
