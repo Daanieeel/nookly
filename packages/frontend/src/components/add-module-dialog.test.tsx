@@ -8,9 +8,14 @@ import { renderWithProviders } from "#/test/render.tsx";
 import { callsOf, mockCommand, mockCommandWith } from "#/test/tauri.ts";
 
 const space = makeSpace({ id: "space-1", name: "Uni", color: "#3b82f6" });
+const home = makeSpace({ id: "space-2", name: "Home", color: "#22c55e" });
 
 beforeEach(() => {
-  mockCommand("list_space_modules", ["notes", "tasks"]);
+  mockCommand("list_spaces", [space, home]);
+  mockCommandWith("list_space_modules", (args) =>
+    // SAFETY: `list_space_modules` is only ever invoked with `{ spaceId }`.
+    (args as { spaceId: string }).spaceId === "space-2" ? ["recipes"] : ["notes", "tasks"],
+  );
   mockCommand("add_space_module", null);
   useNavStore.setState({ view: { kind: "dashboard" }, activeSpaceId: null });
 });
@@ -91,6 +96,56 @@ describe("the module gallery", () => {
     setup();
     await dialog();
     expect(screen.getByRole("searchbox", { name: "Search modules" })).toHaveFocus();
+  });
+});
+
+describe("the Space the module goes to", () => {
+  async function pickHome() {
+    const view = setup();
+    await dialog();
+    await view.user.click(screen.getByRole("button", { name: "Space to add to" }));
+    await view.user.click(await screen.findByRole("option", { name: "Home" }));
+    return view;
+  }
+
+  it("starts on the Space it was opened for, and can be pointed at another", async () => {
+    const { user } = setup();
+    await dialog();
+    const field = screen.getByRole("button", { name: "Space to add to" });
+    expect(field).toHaveTextContent("Uni");
+    await user.click(field);
+    expect(await screen.findByRole("option", { name: "Home" })).toBeInTheDocument();
+  });
+
+  it("shows what the chosen Space has already", async () => {
+    await pickHome();
+    await vi.waitFor(async () =>
+      expect(within(await card("Recipes")).getByText("Added")).toBeInTheDocument(),
+    );
+    expect(
+      within(await card("Notes")).getByRole("button", { name: "Add Notes to Home" }),
+    ).toBeEnabled();
+  });
+
+  it("adds to the chosen Space", async () => {
+    const { user } = await pickHome();
+    await vi.waitFor(async () =>
+      expect(within(await card("Recipes")).getByText("Added")).toBeInTheDocument(),
+    );
+    await user.click(
+      within(await card("Notes")).getByRole("button", { name: "Add Notes to Home" }),
+    );
+    await vi.waitFor(() =>
+      expect(callsOf("add_space_module")).toContainEqual({
+        spaceId: "space-2",
+        moduleKey: "notes",
+      }),
+    );
+    expect(useNavStore.getState().view).toEqual({
+      kind: "module",
+      spaceId: "space-2",
+      module: "notes",
+    });
   });
 });
 

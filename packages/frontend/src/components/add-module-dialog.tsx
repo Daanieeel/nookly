@@ -1,9 +1,12 @@
-import { type CSSProperties, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { statusOf, useCloseAfterSuccess } from "#/components/action-feedback.tsx";
 import { ModuleCard, ModuleDetail, type ModuleOffer } from "#/components/add-module-cards.tsx";
 import { IconSearch } from "#/components/icons.tsx";
+import { SelectField } from "#/components/select-field.tsx";
 import { SpaceIcon } from "#/components/sidebar/space-icon.tsx";
 import { useSpaceModules } from "#/components/sidebar/use-space-modules.ts";
+import { listSpaces } from "#/lib/api/spaces.ts";
 import type { Space } from "#/lib/api/types.ts";
 import {
   MODULE_DESCRIPTIONS,
@@ -14,6 +17,7 @@ import {
   MODULE_SECTIONS,
   sectionModules,
 } from "#/lib/modules.ts";
+import { qk } from "#/lib/query-keys.ts";
 import type { ModuleKey } from "#/lib/store/nav.ts";
 import { foldText } from "#/lib/text-search.ts";
 import {
@@ -64,8 +68,12 @@ export function AddModuleDialog({
   );
 }
 
-function AddModuleContent({ space, close }: { space: Space; close: () => void }) {
-  const { usedKeys, addModule } = useSpaceModules(space);
+function AddModuleContent({ space: opener, close }: { space: Space; close: () => void }) {
+  // Opens on the Space shown, and can be pointed at any other.
+  const [targetId, setTargetId] = useState(opener.id);
+  const { data: spaces = [] } = useQuery({ queryKey: qk.spaces, queryFn: listSpaces });
+  const space = spaces.find((s) => s.id === targetId) ?? opener;
+  const { usedKeys, addModule, loading } = useSpaceModules(space);
   useCloseAfterSuccess(addModule, close);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<Category>(ALL);
@@ -73,8 +81,8 @@ function AddModuleContent({ space, close }: { space: Space; close: () => void })
 
   const offerOf = (moduleKey: ModuleKey): ModuleOffer => ({
     moduleKey,
-    color: space.color,
     spaceName: space.name,
+    loading,
     added: usedKeys.includes(moduleKey),
     status: addModule.variables === moduleKey ? statusOf(addModule) : "idle",
     onAdd: () => {
@@ -99,20 +107,32 @@ function AddModuleContent({ space, close }: { space: Space; close: () => void })
           setOpened(null);
         }
       }}
-      // The pictures and the checks take the color of the Space the module goes to.
-      // SAFETY: `--space-color` only ever receives `space.color`, a plain hex string —
-      // `CSSProperties` just doesn't model custom properties.
-      style={{ "--space-color": space.color } as CSSProperties}
     >
       <div className="flex min-h-0 flex-col md:flex-row">
         <aside className="flex shrink-0 flex-col gap-4 border-b bg-muted/40 p-4 md:w-56 md:border-r md:border-b-0 md:p-5">
           <div className="flex flex-col gap-1">
             <DialogTitle>Add a module</DialogTitle>
-            <DialogDescription className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0">to</span>
-              <SpaceIcon space={space} size={14} />
-              <span className="truncate font-medium text-foreground">{space.name}</span>
+            <DialogDescription className="sr-only">
+              Pick a module to add to {space.name}.
             </DialogDescription>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">Add to</span>
+            <SelectField
+              aria-label="Space to add to"
+              value={space.id}
+              onChange={(id) => {
+                setTargetId(id);
+                setOpened(null);
+              }}
+              searchable={spaces.length > 6}
+              searchPlaceholder="Search Spaces…"
+              options={(spaces.length > 0 ? spaces : [opener]).map((s) => ({
+                value: s.id,
+                label: s.name,
+                icon: <SpaceIcon space={s} size={14} />,
+              }))}
+            />
           </div>
           <nav
             aria-label="Categories"

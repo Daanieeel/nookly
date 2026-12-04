@@ -6,7 +6,7 @@ All notable changes to Nookly are listed here.
 
 ### Added
 
-- Adding a module now opens a gallery: browse modules as cards in sections, search by what a module does, open one to see what you get, and add it right from there. Modules a Space already has show as added.
+- Adding a module now opens a gallery: browse modules as cards that each look like the module itself, search by what a module does, open one to see what you get, and add it to any of your Spaces right from there. Modules a Space already has show as added.
 
 ### Fixed
 

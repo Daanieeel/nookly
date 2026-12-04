@@ -1138,51 +1138,21 @@
 }
 
 /* Bottom right notch (--notch square, --notch-r rounded inner corner) cut out of a thumbnail. */
-/* The module gallery (`add-module-cards.tsx`): a module's picture is lit in the color of the
-   Space it would go to (`--space-color`), from one of six places picked by its key. */
+/* The module gallery (`add-module-cards.tsx`): a module's picture sits on a wash of its own
+   color (`--module-color`, set by the card). */
 @layer components {
   .module-art {
     background:
       radial-gradient(
-        circle at var(--art-x, 50%) var(--art-y, 45%),
-        color-mix(in oklab, var(--space-color) 30%, transparent),
-        transparent 70%
+        circle at 50% 40%,
+        color-mix(in oklab, var(--module-color) 26%, transparent),
+        transparent 75%
       ),
       color-mix(in oklab, var(--muted) 40%, transparent);
   }
-  .module-art[data-light="0"] {
-    --art-x: 30%;
-    --art-y: 35%;
-  }
-  .module-art[data-light="1"] {
-    --art-x: 70%;
-    --art-y: 35%;
-  }
-  .module-art[data-light="2"] {
-    --art-x: 50%;
-    --art-y: 25%;
-  }
-  .module-art[data-light="3"] {
-    --art-x: 35%;
-    --art-y: 65%;
-  }
-  .module-art[data-light="4"] {
-    --art-x: 65%;
-    --art-y: 65%;
-  }
-  .module-art[data-light="5"] {
-    --art-x: 50%;
-    --art-y: 50%;
-  }
-  .module-art-ring {
-    border-color: color-mix(in oklab, var(--space-color) 16%, transparent);
-  }
-  .module-art-ring-far {
-    border-color: color-mix(in oklab, var(--space-color) 9%, transparent);
-  }
   .module-tint {
-    background: color-mix(in oklab, var(--space-color) 16%, transparent);
-    color: var(--space-color);
+    background: color-mix(in oklab, var(--module-color) 16%, transparent);
+    color: var(--module-color);
   }
 }
 

@@ -122,6 +122,26 @@ export const MODULE_FEATURES = {
   ],
 } satisfies Record<ModuleKey, [string, string, string]>;
 
+/// A color of its own for each module, which its picture and its checks in the module gallery
+/// are drawn in, so no two cards look alike.
+export const MODULE_COLORS = {
+  tasks: "#3b82f6",
+  notes: "#f59e0b",
+  jots: "#eab308",
+  courses: "#8b5cf6",
+  semesters: "#a855f7",
+  sessions: "#06b6d4",
+  calendar: "#ef4444",
+  exams: "#f43f5e",
+  decks: "#ec4899",
+  assignments: "#6366f1",
+  files: "#64748b",
+  bookmarks: "#14b8a6",
+  recipes: "#65a30d",
+  grades: "#22c55e",
+  moodle: "#f97316",
+} satisfies Record<ModuleKey, string>;
+
 export const MODULE_ICONS = {
   tasks: IconChecklist,
   notes: IconNotes,

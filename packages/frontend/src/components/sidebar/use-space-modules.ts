@@ -13,7 +13,7 @@ export function useSpaceModules(space: Space | null) {
   const queryClient = useQueryClient();
   const setView = useNavStore((s) => s.setView);
   const spaceId = space?.id ?? "";
-  const { data: added = [] } = useQuery({
+  const { data: added = [], isPending } = useQuery({
     queryKey: qk.spaceModules(spaceId),
     queryFn: () => listSpaceModules(spaceId),
     enabled: space !== null,
@@ -37,5 +37,7 @@ export function useSpaceModules(space: Space | null) {
     },
   });
 
-  return { usedKeys, unusedKeys, addModule };
+  /// Whether the list is still being read, as it is for a Space not looked at before.
+  const loading = space !== null && isPending;
+  return { usedKeys, unusedKeys, addModule, loading };
 }
