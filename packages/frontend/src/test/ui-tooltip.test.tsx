@@ -34,8 +34,7 @@ function hover(name: string, x = 0) {
 
 function leave(name: string, x = 0) {
   fireEvent.pointerLeave(screen.getByRole("button", { name }));
-  // Radix watches the pointer after it leaves, to tell a move onto the tip from one away.
-  fireEvent.pointerMove(document.body, { clientX: x, clientY: 500 });
+  fireEvent.pointerMove(document.body, { clientX: x, clientY: 0 });
 }
 
 function wait(ms: number) {
@@ -77,6 +76,14 @@ describe("Tooltip delay", () => {
     leave("First");
     wait(1000);
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("closes as soon as the pointer leaves, so the one beside it can open", () => {
+    renderPair();
+    hover("First");
+    wait(500);
+    fireEvent.pointerLeave(screen.getByRole("button", { name: "First" }));
+    expect(screen.queryByText("First tip")).toBeNull();
   });
 
   it("opens a tooltip next to the last one at once", () => {

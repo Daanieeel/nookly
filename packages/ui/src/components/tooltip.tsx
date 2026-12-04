@@ -31,6 +31,10 @@ function TooltipProvider({
 /// Opens at once when it is close to the tooltip that closed last (see `tooltip-proximity`).
 function Tooltip({
   delayDuration,
+  // A tooltip is only a label: it closes as soon as the pointer leaves its trigger. Radix keeps it
+  // open while the pointer crosses onto it, which also blocks the next trigger beside it from
+  // opening in the meantime.
+  disableHoverableContent = true,
   onOpenChange,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
@@ -42,6 +46,7 @@ function Tooltip({
   return (
     <TooltipPrimitive.Root
       delayDuration={delayDuration ?? (instant ? 0 : undefined)}
+      disableHoverableContent={disableHoverableContent}
       onOpenChange={(open) => {
         if (!open) markTooltipClosed();
         onOpenChange?.(open);
