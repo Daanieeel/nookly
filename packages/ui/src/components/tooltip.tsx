@@ -3,7 +3,26 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@nookly/ui/lib/utils";
 
-const TooltipProvider = TooltipPrimitive.Provider;
+/// A tooltip opens after the pointer rests on its trigger for this long, so one never pops up
+/// while the pointer is only passing by.
+const TOOLTIP_DELAY_MS = 400;
+/// Once a tooltip has been shown, the next one opens at once for this long after it closes, so
+/// moving along a row of buttons does not make each wait again.
+const TOOLTIP_SKIP_DELAY_MS = 600;
+
+function TooltipProvider({
+  delayDuration = TOOLTIP_DELAY_MS,
+  skipDelayDuration = TOOLTIP_SKIP_DELAY_MS,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+  return (
+    <TooltipPrimitive.Provider
+      delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
+      {...props}
+    />
+  );
+}
 const Tooltip = TooltipPrimitive.Root;
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
