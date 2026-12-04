@@ -2,6 +2,16 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.4.0 (2026-12-04)
+
+### Added
+
+- Adding a module is easier: modules are sorted into sections, you can search by what a module does, and the list says which Space you are adding to.
+
+### Fixed
+
+- Fixed the Space behind the module list sliding to another Space when you swiped on the list.
+
 ## 1.3.6 (2026-12-04)
 
 ### Added

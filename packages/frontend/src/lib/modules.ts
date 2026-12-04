@@ -60,6 +60,43 @@ export const MODULE_ICONS = {
   moodle: IconSchool,
 } satisfies Record<ModuleKey, AppIcon>;
 
+/// The sections the module picker sorts modules into, in the order it shows them. A new module
+/// has to pick one in `MODULE_SECTION_OF`, so the picker never lists it loose.
+export const MODULE_SECTIONS = [
+  { key: "plan", label: "Write and plan" },
+  { key: "study", label: "Study" },
+  { key: "collect", label: "Collect" },
+] as const;
+
+export type ModuleSection = (typeof MODULE_SECTIONS)[number]["key"];
+
+export const MODULE_SECTION_OF = {
+  notes: "plan",
+  jots: "plan",
+  tasks: "plan",
+  calendar: "plan",
+  courses: "study",
+  semesters: "study",
+  sessions: "study",
+  assignments: "study",
+  exams: "study",
+  decks: "study",
+  grades: "study",
+  moodle: "study",
+  files: "collect",
+  bookmarks: "collect",
+  recipes: "collect",
+} satisfies Record<ModuleKey, ModuleSection>;
+
+/// `keys` sorted into the sections of the picker, each in the order it was given, and without
+/// the sections that have none of them.
+export function sectionModules(keys: ModuleKey[]) {
+  return MODULE_SECTIONS.map((section) => ({
+    ...section,
+    keys: keys.filter((key) => MODULE_SECTION_OF[key] === section.key),
+  })).filter((section) => section.keys.length > 0);
+}
+
 import { MODULE_ENTITY_TYPES } from "@nookly/shared/modules";
 
 export { MODULE_ENTITY_TYPES };

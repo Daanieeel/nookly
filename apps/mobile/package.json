@@ -64,8 +64,8 @@
     "prosemirror-tables": "1.8.5",
     "prosemirror-transform": "1.12.7",
     "prosemirror-view": "1.44.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-css": "3.1.0-rc.1",
     "react-native-drawer-layout": "4.2.13",
@@ -86,7 +86,7 @@
   "devDependencies": {
     "@react-native/jest-preset": "0.88.1",
     "@tailwindcss/postcss": "^4.3.3",
-    "@testing-library/react-native": "14.1.0",
+    "@testing-library/react-native": "13.3.3",
     "@types/jest": "30.0.0",
     "@types/katex": "0.16.8",
     "@types/react": "~19.3.0",
@@ -94,7 +94,7 @@
     "jest-expo": "~58.0.16",
     "lightningcss": "1.33.0",
     "postcss": "^8.5.34",
-    "react-test-renderer": "19.3.1",
+    "react-test-renderer": "19.3.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3"
   }

@@ -258,6 +258,9 @@ export function useSpacePager({
   const onWheel = useCallback((event: React.WheelEvent) => {
     const state = live.current;
     const { deltaX, deltaY } = event;
+    // A menu or picker opened from the sidebar sits elsewhere in the page, but React still hands
+    // its events up to the sidebar. A swipe there is the menu's, not the Space's.
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     // Scrolling the list up and down is not a swipe, unless a swipe is already going.
     if (!state.dragging && Math.abs(deltaY) > Math.abs(deltaX)) return;
     if (deltaX === 0) return;

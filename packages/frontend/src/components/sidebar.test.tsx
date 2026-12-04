@@ -251,6 +251,19 @@ describe("swiping between Spaces", swipeTests, () => {
     now.mockRestore();
   });
 
+  // The picker of the + button is portaled out of the sidebar, but React still lets its events
+  // bubble to the sidebar, so a swipe over it moved the Space behind it.
+  it("leaves the Space alone for a swipe over the module picker", async () => {
+    mockCommand("add_space_module", null);
+    const { user } = setup();
+    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(await screen.findByRole("button", { name: "Add Module" }));
+    const picker = await screen.findByPlaceholderText("Search modules…");
+    fireEvent.wheel(picker, { deltaX: 60, deltaY: 0 });
+    expect(shift("space-1")).toBe(0);
+    expect(pane("space-2")).toBeNull();
+  });
+
   it("goes on to the next Space after a swipe, which can be any Space of the stored order", async () => {
     setup();
     await swipe(100);
@@ -520,6 +533,35 @@ describe("the + button", () => {
       spaceId: "space-1",
       module: "decks",
     });
+  });
+});
+
+describe("the module picker in the + button", () => {
+  async function openPicker() {
+    const view = setup();
+    await view.user.click(await screen.findByRole("button", { name: "Add" }));
+    await view.user.click(await screen.findByRole("button", { name: "Add Module" }));
+    await screen.findByPlaceholderText("Search modules…");
+    return view;
+  }
+
+  it("names the Space it adds to, and leaves out the modules it already has", async () => {
+    await openPicker();
+    const picker = within(screen.getByRole("dialog", { name: "Add" }));
+    expect(picker.getByText("Add to")).toBeInTheDocument();
+    expect(picker.queryByText("Tasks")).toBeNull();
+    expect(picker.getByText("Decks")).toBeInTheDocument();
+  });
+
+  it("goes back to the menu without closing it", async () => {
+    const { user } = await openPicker();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("button", { name: "New Space" })).toBeInTheDocument();
+  });
+
+  it("has no accessibility violations", async () => {
+    await openPicker();
+    await expectNoA11yViolations();
   });
 });
 

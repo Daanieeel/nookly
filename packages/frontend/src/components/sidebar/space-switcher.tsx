@@ -10,7 +10,13 @@ import {
   type CollisionDetection,
 } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
-import { IconDots, IconFolderPlus, IconLayoutGridAdd, IconPlus } from "#/components/icons.tsx";
+import {
+  IconChevronRight,
+  IconDots,
+  IconFolderPlus,
+  IconLayoutGridAdd,
+  IconPlus,
+} from "#/components/icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AddModulePicker } from "#/components/add-module-picker.tsx";
@@ -268,11 +274,13 @@ export function SidebarAddMenu({
       <PopoverContent
         side="top"
         align="start"
-        className={cn(picking ? "w-80 p-0" : "w-48 p-1")}
+        className={cn(picking ? "w-88 p-0" : "w-48 p-1")}
         aria-label="Add"
       >
         {picking ? (
           <AddModulePicker
+            spaceName={space?.name ?? ""}
+            onBack={() => setPicking(false)}
             moduleKeys={unusedKeys}
             onSelect={(key) => addModule.mutateAsync(key)}
             onAdded={close}
@@ -290,6 +298,7 @@ export function SidebarAddMenu({
             <MenuButton
               icon={<IconLayoutGridAdd />}
               label="Add Module"
+              trailing={<IconChevronRight />}
               disabled={!space}
               onClick={() => setPicking(true)}
             />
@@ -303,11 +312,14 @@ export function SidebarAddMenu({
 function MenuButton({
   icon,
   label,
+  trailing,
   onClick,
   disabled,
 }: {
   icon: React.ReactNode;
   label: string;
+  /// Shown at the end of the row, such as the arrow of a row that opens a list.
+  trailing?: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
 }) {
@@ -319,7 +331,8 @@ function MenuButton({
       className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-hidden hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:size-4 [&>svg]:text-muted-foreground"
     >
       {icon}
-      {label}
+      <span className="flex-1 text-left">{label}</span>
+      {trailing}
     </button>
   );
 }
