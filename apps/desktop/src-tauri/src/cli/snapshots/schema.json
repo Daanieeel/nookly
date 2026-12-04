@@ -2140,6 +2140,12 @@
         }
       ],
       "portable": {
+        "alsoReadsAndWrites": {
+          "export": "nookly cli index_card_deck export <id> --out <path>.apkg",
+          "extension": "apkg",
+          "file": "Anki deck",
+          "import": "nookly cli index_card_deck import --file <path>.apkg --space <id>"
+        },
         "export": "nookly cli index_card_deck export <id> [--out <path>]",
         "format": "nookly-deck",
         "import": "nookly cli index_card_deck import --file <path> --space <id>",

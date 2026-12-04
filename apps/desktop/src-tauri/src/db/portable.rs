@@ -15,6 +15,7 @@ use crate::db::entities::Entity;
 use crate::error::{AppError, AppResult};
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
+use std::path::Path;
 
 /// The largest file an import reads. A file carries the Files its blocks show, which base64
 /// makes a third larger.
@@ -113,6 +114,99 @@ pub enum Importer {
 }
 
 inventory::collect!(PortableDef);
+
+/// A file other software writes, as a zip package on disk instead of a JSON text (an Anki
+/// `.apkg`). Registered next to the type like a `PortableDef`, and found by the file's
+/// extension, so the Tauri commands and the CLI's generic `export` and `import` verbs take
+/// it with no code of their own. It reads and writes the path directly: a package with
+/// pictures is far larger than what is kept in memory.
+pub struct ArchiveDef {
+    /// The entity type this exports and imports.
+    pub entity_type: &'static str,
+    /// The extension of the file, without the dot (`apkg`).
+    pub extension: &'static str,
+    /// What the file is called in messages (`Anki deck`).
+    pub noun: &'static str,
+    /// Writes the entity to `path` and says which Files could not go in it.
+    pub export: fn(&Connection, &str, &Path) -> AppResult<Vec<String>>,
+    pub preview: fn(&Path) -> AppResult<PortablePreview>,
+    /// Creates a new entity in the Space (id) from the file, all or nothing.
+    pub import: fn(&Connection, &str, &Path) -> AppResult<Entity>,
+}
+
+inventory::collect!(ArchiveDef);
+
+pub fn archives() -> Vec<&'static ArchiveDef> {
+    let mut defs: Vec<_> = inventory::iter::<ArchiveDef>().collect();
+    defs.sort_by_key(|d| (d.extension, d.entity_type));
+    defs
+}
+
+pub fn archive_for_type(entity_type: &str) -> Option<&'static ArchiveDef> {
+    inventory::iter::<ArchiveDef>().find(|d| d.entity_type == entity_type)
+}
+
+/// The package format a path is written in, by its extension.
+pub fn archive_for_path(path: &str) -> Option<&'static ArchiveDef> {
+    let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    inventory::iter::<ArchiveDef>().find(|d| d.extension == extension)
+}
+
+/// Like `archive_for_path`, but the type of the entity must be the one the package holds.
+pub fn archive_for_path_of(
+    entity_type: &str,
+    path: &str,
+) -> AppResult<Option<&'static ArchiveDef>> {
+    let Some(def) = archive_for_path(path) else {
+        return Ok(None);
+    };
+    if def.entity_type != entity_type {
+        let wants = archives()
+            .iter()
+            .filter(|d| d.extension == def.extension)
+            .map(|d| d.entity_type)
+            .collect::<Vec<_>>();
+        return Err(AppError::InvalidInput(format!(
+            "a .{} file is a {} and holds a {}, not a {entity_type}",
+            def.extension,
+            def.noun,
+            wants.join(" or ")
+        )));
+    }
+    Ok(Some(def))
+}
+
+/// Writes the entity as the package `path` says (by its extension).
+pub fn export_archive(conn: &Connection, entity_id: &str, path: &str) -> AppResult<Vec<String>> {
+    let entity = crate::db::entities::get_entity(conn, entity_id)?;
+    let def = archive_for_path_of(&entity.entity_type, path)?.ok_or_else(|| {
+        AppError::InvalidInput(format!("nothing is exported to {path} (unknown extension)"))
+    })?;
+    (def.export)(conn, entity_id, Path::new(path))
+}
+
+/// What importing the package would create, read without touching the database.
+pub fn preview_archive(path: &str) -> AppResult<PortablePreview> {
+    let def = archive_for_path(path).ok_or_else(|| unknown_package(path))?;
+    (def.preview)(Path::new(path))
+}
+
+/// Creates a new entity in `space_id` from the package at `path`. All or nothing.
+pub fn import_archive(conn: &Connection, space_id: &str, path: &str) -> AppResult<Entity> {
+    let def = archive_for_path(path).ok_or_else(|| unknown_package(path))?;
+    (def.import)(conn, space_id, Path::new(path))
+}
+
+fn unknown_package(path: &str) -> AppError {
+    let known: Vec<String> = archives()
+        .iter()
+        .map(|d| format!(".{}", d.extension))
+        .collect();
+    AppError::InvalidInput(format!(
+        "{path} is not a file Nookly can import. It reads {}",
+        known.join(", ")
+    ))
+}
 
 pub fn all() -> Vec<&'static PortableDef> {
     let mut defs: Vec<_> = inventory::iter::<PortableDef>().collect();

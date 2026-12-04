@@ -27,9 +27,12 @@ import { hiddenRelationshipTypes } from "#/features/relationships/RelationshipsP
 import { updateEntity, listEntities } from "#/lib/api/entities.ts";
 import {
   entityTypeOfKind,
+  importEntityArchive,
   importEntityJson,
   importEntityText,
+  isArchivePath,
   type PortablePreview,
+  previewEntityArchive,
   previewEntityJson,
   previewEntityText,
 } from "#/lib/api/portable.ts";
@@ -39,7 +42,13 @@ import type { Entity } from "#/lib/api/types.ts";
 import { displayTitle } from "#/lib/entity-title.ts";
 import { qk } from "#/lib/query-keys.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
-import { NOOKLY_FILE_FILTER, acceptedFormats, importFailureReason } from "./import-page.ts";
+import {
+  ANKI_FILE_FILTER,
+  IMPORT_FILE_FILTER,
+  NOOKLY_FILE_FILTER,
+  acceptedFormats,
+  importFailureReason,
+} from "./import-page.ts";
 import { findDuplicate, suggestRelations } from "./import-suggestions.ts";
 
 /// The importer refuses a file above this size; a dropped file is checked before it is read.
@@ -88,11 +97,24 @@ function blockLabel(blockType: string): string {
 }
 
 async function previewSource(source: Source): Promise<PortablePreview> {
-  return source.kind === "path" ? previewEntityJson(source.path) : previewEntityText(source.text);
+  if (source.kind === "text") return previewEntityText(source.text);
+  return isArchivePath(source.path)
+    ? previewEntityArchive(source.path)
+    : previewEntityJson(source.path);
+}
+
+/// Creates the entity from a file the user picked: a Nookly file, or an Anki deck.
+function importPath(spaceId: string, path: string, parentId: string | null): Promise<Entity> {
+  return isArchivePath(path)
+    ? importEntityArchive(spaceId, path)
+    : importEntityJson(spaceId, path, parentId);
 }
 
 /// The text of a dropped file, after the checks the backend would otherwise make later.
 async function readDroppedFile(file: File): Promise<Source> {
+  if (ANKI_FILE_FILTER.extensions.some((e) => file.name.toLowerCase().endsWith(`.${e}`))) {
+    throw new Error("An Anki deck can't be dropped or pasted here. Use Choose File instead.");
+  }
   const allowed = NOOKLY_FILE_FILTER.extensions.some((e) =>
     file.name.toLowerCase().endsWith(`.${e}`),
   );
@@ -196,7 +218,7 @@ export function ImportDialog() {
       const parentId = parent?.id ?? null;
       let entity =
         target.source.kind === "path"
-          ? await importEntityJson(target.spaceId, target.source.path, parentId)
+          ? await importPath(target.spaceId, target.source.path, parentId)
           : await importEntityText(target.spaceId, target.source.text, parentId);
       if (target.asCopy) {
         // It exists already; a title that cannot be changed is not worth losing it.
@@ -254,7 +276,7 @@ export function ImportDialog() {
       const path = await openFileDialog({
         multiple: false,
         directory: false,
-        filters: [NOOKLY_FILE_FILTER],
+        filters: [IMPORT_FILE_FILTER],
       });
       return path ? { kind: "path", path } : null;
     });
@@ -300,7 +322,7 @@ export function ImportDialog() {
             setParent(null);
           }}
           title="Import"
-          description="Import a file exported from Nookly into a space."
+          description="Import a file exported from Nookly, or an Anki deck, into a space."
         />
 
         <div className="flex flex-col gap-3 p-4 text-sm">

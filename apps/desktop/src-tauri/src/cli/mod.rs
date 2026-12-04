@@ -646,6 +646,17 @@ fn entity_restore(
 
 fn entity_export(conn: &Connection, entity_type: &str, args: &Args) -> AppResult<Value> {
     let id = args.require_entity(conn, 0, "id")?;
+    // A path with a package extension (`.apkg`) is written in that format, not as JSON.
+    if let Some(path) = args.flag("out") {
+        if let Some(archive) = crate::db::portable::archive_for_path_of(entity_type, &path)? {
+            let left = (archive.export)(conn, &id, std::path::Path::new(&path))?;
+            let mut result = json!({ "exported": id, "format": archive.extension, "path": path });
+            if !left.is_empty() {
+                result["leftAsText"] = json!(left);
+            }
+            return Ok(result);
+        }
+    }
     let portable = portable_def(entity_type)?;
     let exported = (portable.export)(conn, &id)?;
     match args.flag("out") {
@@ -671,17 +682,23 @@ fn entity_import(conn: &Connection, entity_type: &str, args: &Args) -> AppResult
         Some(raw) => Some(crate::db::entities::resolve_entity_ref(conn, &raw)?),
         None => None,
     };
-    let text = read_import_file(&path)?;
-    // A task file is imported as a task: `nookly cli deck import` refuses it by name.
-    let format = crate::db::portable::format_of(&text)?;
-    if format != portable.format {
-        return Err(AppError::InvalidInput(format!(
-            "this file is a {format} file, not a {} file. Import it with `nookly cli <type> import` \
-             for its own type (`describe <type>` lists `portable`)",
-            portable.format
-        )));
-    }
-    let created = crate::db::portable::import(conn, &space_id, parent.as_deref(), &text)?;
+    let created = match crate::db::portable::archive_for_path_of(entity_type, &path)? {
+        // A package (`.apkg`) is read in place, never as text.
+        Some(archive) => (archive.import)(conn, &space_id, std::path::Path::new(&path))?,
+        None => {
+            let text = read_import_file(&path)?;
+            // A task file is imported as a task: `nookly cli deck import` refuses it by name.
+            let format = crate::db::portable::format_of(&text)?;
+            if format != portable.format {
+                return Err(AppError::InvalidInput(format!(
+                    "this file is a {format} file, not a {} file. Import it with `nookly cli <type> import` \
+                     for its own type (`describe <type>` lists `portable`)",
+                    portable.format
+                )));
+            }
+            crate::db::portable::import(conn, &space_id, parent.as_deref(), &text)?
+        }
+    };
     let data = schema::lookup(&created.entity_type)
         .ok_or_else(|| unknown_entity_type(&created.entity_type))
         .and_then(|def| (def.get)(conn, &created.id))?;

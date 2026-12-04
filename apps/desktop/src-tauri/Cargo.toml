@@ -1,6 +1,6 @@
 [package]
 name = "nookly"
-version = "1.3.6"
+version = "1.4.0"
 license = "AGPL-3.0-only"
 description = "A Tauri App"
 authors = ["you"]
@@ -102,6 +102,10 @@ flate2 = "1"
 
 # Backups and Nookly files.
 zip = "9"
+# Anki packages: the newest ones compress their collection and media with zstd, and a note's
+# checksum is the start of its SHA-1.
+zstd = { version = "0.14", default-features = false }
+sha1 = "0.10"
 spellbook = "0.4"
 md5 = "0.8"
 tracing = "0.1.44"

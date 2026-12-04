@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.4.0 (2026-12-04)
+
+### Added
+
+- Decks can now be imported from Anki and exported to Anki. Pick an Anki file (.apkg) in Import to get a new deck with its cards and pictures, or choose Export as Anki Deck from a deck's menu to open it in Anki. Cards you import start as new, and Anki cloze notes are left out and counted in the preview.
+
 ## 1.3.6 (2026-12-04)
 
 ### Added

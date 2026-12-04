@@ -43,10 +43,12 @@ pub(super) fn top_level_help() -> Value {
             "restore": "nookly cli <entity-type> restore <id>",
             "export": "nookly cli <entity-type> export <id> [--out <path>]  (types that report `portable` in `describe`: \
                        the entity as a Nookly JSON file, printed or written to --out. Ids, timestamps, labels, \
-                       relationships and the Space stay behind)",
+                       relationships and the Space stay behind. `describe` lists `alsoReadsAndWrites` for a \
+                       type with another format too: a deck with `--out deck.apkg` is an Anki package)",
             "import": "nookly cli <entity-type> import --file <path> --space <id> [--parent <id>]  (creates a new entity \
-                       from a file `export` wrote, all or nothing, never changing an existing one. A type with \
-                       `portable.parentType`, an assignment, needs --parent <course id>)",
+                       from a file `export` wrote, all or nothing, never changing an existing one. A deck also \
+                       reads an Anki package, `--file deck.apkg`. A type with `portable.parentType`, an \
+                       assignment, needs --parent <course id>)",
             "grep": "block pages only: `nookly cli <type> grep <id> <pattern> [--regex] [--case-sensitive] [--context <n>] \
                      [--max <n>]`  (matching lines with blockId/blockIndex, instead of pulling the whole page)",
             "childCollections": "records an entity owns that aren't entities, like a deck's cards (`describe <type>` \

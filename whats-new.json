@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "2026-12-04",
+      "highlights": [
+        {
+          "title": "Bring your Anki decks along",
+          "description": "Import an Anki deck, pictures and sounds included, or export any deck from its menu to study it in Anki.",
+          "icon": "file-import",
+          "tag": "New"
+        }
+      ],
+      "more": {}
+    },
+    {
       "version": "1.3.6",
       "date": "2026-12-04",
       "highlights": [

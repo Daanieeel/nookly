@@ -25,9 +25,14 @@ import { RelatePicker } from "#/features/relationships/RelatePickerPopover.tsx";
 import { duplicateEntity, restoreEntity, updateEntity } from "#/lib/api/entities.ts";
 import { attachLabel, detachLabel, listLabels, listLabelsForEntity } from "#/lib/api/labels.ts";
 import { createRelationship, listRelationshipTypes } from "#/lib/api/relationships.ts";
-import { isPortableType } from "#/lib/api/portable.ts";
+import { hasArchiveFormat, isPortableType } from "#/lib/api/portable.ts";
 import { listSpaces } from "#/lib/api/spaces.ts";
-import { nooklyFileLabel, saveNooklyFile } from "#/features/portable/save-nookly-file.tsx";
+import {
+  ANKI_FILE_LABEL,
+  nooklyFileLabel,
+  saveAnkiFile,
+  saveNooklyFile,
+} from "#/features/portable/save-nookly-file.tsx";
 import type { Entity } from "#/lib/api/types.ts";
 import { copyDeepLink, copyEntityLink, copyText } from "#/lib/clipboard.ts";
 import { viewAfterTrash } from "#/lib/modules.ts";
@@ -193,6 +198,14 @@ registerActions("entity", [
     when: ({ entity }) =>
       isPortableType(entity.type) && entity.type !== "note" && entity.type !== "jot",
     run: ({ entity }) => saveNooklyFile(entity),
+  },
+  {
+    id: "export-anki-deck",
+    group: "share",
+    label: ANKI_FILE_LABEL,
+    icon: IconFileExport,
+    when: ({ entity }) => hasArchiveFormat(entity.type),
+    run: ({ entity }) => saveAnkiFile(entity),
   },
   {
     id: "restore",

@@ -718,3 +718,11 @@ The packages are a list in `apps/web/src/lib/open-source.ts`. A new pack is an e
 **Why:** more packs will follow the glass icons, so the section is built for a list from the start. The icon count is a plain number because the pages are built on the server, which cannot load the icons.
 
 The sample command palette on the home page and in the hero is drawn with the app's own pieces (`components/spotlight.tsx` in `packages/frontend`), so it looks like the real one. It lists sample pages, never anyone's data.
+
+### Anki packages are a second format, read in place
+
+A deck imports and exports as `.apkg` next to its `nookly-deck` file. The `PortableDef` registry only knows JSON text, so packages have a second registry, `ArchiveDef`, found by the extension of the path. The Tauri commands (`*_entity_archive`) and the CLI's generic `export` and `import` verbs use it, so a type that registers one needs no command of its own. Notes become cards by their first two fields. Cloze notes, reversed cards, scheduling and review history are left out, and the preview says how many notes were.
+
+**Why:** the issue asked for front and back only, and an import that guesses at scheduling or cloze conversion could change what a person studies. A deck's pictures are Files in both directions, as in a `nookly-deck` file. The package is read from its path because a package with pictures is far larger than a JSON file.
+
+**Rejected:** embedding Anki's `rslib` (decided against before, see [Decks scheduling](#index-cards-schedule-with-fsrs-through-rs-fsrs)), turning cloze notes into front and back cards (a guess about how a person studies them), and base64 over the webview for a dropped file (hundreds of MB through one call).

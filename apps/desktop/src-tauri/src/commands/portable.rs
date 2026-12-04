@@ -84,3 +84,35 @@ pub fn import_entity_text(
     let conn = state.conn()?;
     portable::import(&conn, &space_id, parent_id.as_deref(), &text)
 }
+
+/// Writes the entity as the package `path` says (an Anki `.apkg` for a deck). Same contract as
+/// `export_entity_json`: `path` comes from the native save dialog, nothing is written when the
+/// entity cannot be exported, and the names of the Files that could not go in come back. A
+/// package with pictures is large, so this runs off the main thread.
+#[tauri::command]
+pub async fn export_entity_archive(
+    state: State<'_, DbState>,
+    entity_id: String,
+    path: String,
+) -> AppResult<Vec<String>> {
+    let conn = state.conn()?;
+    portable::export_archive(&conn, &entity_id, &path)
+}
+
+/// Says what importing the package would create, without creating anything. Only the
+/// collection is read, never the pictures.
+#[tauri::command]
+pub async fn preview_entity_archive(path: String) -> AppResult<PortablePreview> {
+    portable::preview_archive(&path)
+}
+
+/// Creates a new entity in `space_id` from a package the user picked, all or nothing.
+#[tauri::command]
+pub async fn import_entity_archive(
+    state: State<'_, DbState>,
+    space_id: String,
+    path: String,
+) -> AppResult<Entity> {
+    let conn = state.conn()?;
+    portable::import_archive(&conn, &space_id, &path)
+}

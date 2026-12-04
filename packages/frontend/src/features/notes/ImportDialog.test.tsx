@@ -118,7 +118,7 @@ describe("ImportButton", () => {
       expect(await screen.findByRole("dialog", { name: "Import" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Choose File" })).toBeInTheDocument();
       expect(screen.getByText(/Drop a file here/)).toBeInTheDocument();
-      expect(screen.getByText("Nookly file (.json)")).toBeInTheDocument();
+      expect(screen.getByText("Nookly file (.json), Anki deck (.apkg)")).toBeInTheDocument();
       expect(screen.getByRole("combobox", { name: "Space" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
       expect(screen.queryByRole("button", { name: /^Import (Note|Jot)/ })).toBeNull();
@@ -414,6 +414,79 @@ describe("ImportButton", () => {
         parentId: null,
       });
       expect(callsOf("import_entity_json")).toHaveLength(0);
+    });
+  });
+
+  describe("an Anki deck", () => {
+    const ANKI = {
+      format: "apkg",
+      kind: "deck",
+      title: "Biology",
+      facts: ["Cards arrive as new, with no review history", "2 media files arrive as new Files"],
+      count: 2,
+      countLabel: "card",
+      converted: 0,
+      parentType: null,
+      items: [
+        { label: "Card", text: "What is a cell?", converted: false },
+        { label: "Card", text: "Image: cell.png", converted: false },
+      ],
+    };
+
+    it("is picked with the file picker, which lists Nookly and Anki files together", async () => {
+      mockCommand("plugin:dialog|open", "/tmp/Biology.apkg");
+      mockCommand("preview_entity_archive", ANKI);
+      const { user } = await openDialog();
+      await chooseFile(user);
+      expect(await screen.findByText(/Deck "Biology"/)).toBeInTheDocument();
+      expect(screen.getByText(/no review history/)).toBeInTheDocument();
+      expect(callsOf("plugin:dialog|open")[0]).toMatchObject({
+        options: { filters: [{ name: "Nookly and Anki files", extensions: ["json", "apkg"] }] },
+      });
+      // Read as a package, never as text.
+      expect(callsOf("preview_entity_archive")[0]).toEqual({ path: "/tmp/Biology.apkg" });
+      expect(callsOf("preview_entity_json")).toHaveLength(0);
+      await user.click(screen.getByRole("button", { name: /2 cards/ }));
+      expect(screen.getByText("What is a cell?")).toBeInTheDocument();
+    });
+
+    it("imports into the chosen Space by its path", async () => {
+      mockCommand("plugin:dialog|open", "/tmp/Biology.apkg");
+      mockCommand("preview_entity_archive", ANKI);
+      mockCommand(
+        "import_entity_archive",
+        makeEntity({ id: "new-1", type: "index_card_deck", title: "Biology" }),
+      );
+      const { user } = await openDialog([]);
+      await chooseFile(user);
+      await user.click(await screen.findByRole("button", { name: "Import Deck" }));
+      await waitFor(() => expect(callsOf("import_entity_archive")).toHaveLength(1));
+      expect(callsOf("import_entity_archive")[0]).toEqual({
+        spaceId: "space-1",
+        path: "/tmp/Biology.apkg",
+      });
+      expect(callsOf("import_entity_json")).toHaveLength(0);
+    });
+
+    it("cannot be dropped or pasted, and says to choose the file", async () => {
+      await openDialog();
+      const zone = await screen.findByTestId("import-drop-zone");
+      await act(async () => {
+        fireEvent.drop(zone, { dataTransfer: { files: [jsonFile("Biology.apkg", "PK")] } });
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Use Choose File/);
+      expect(callsOf("preview_entity_text")).toHaveLength(0);
+    });
+
+    it("shows why a package is refused", async () => {
+      mockCommand("plugin:dialog|open", "/tmp/Cloze.apkg");
+      mockCommandWith("preview_entity_archive", () => {
+        throw new Error("this Anki file has no cards Nookly can import (1 cloze note)");
+      });
+      const { user } = await openDialog();
+      await chooseFile(user);
+      expect(await screen.findByRole("alert")).toHaveTextContent(/1 cloze note/);
+      expect(screen.getByRole("button", { name: "Choose File" })).toBeInTheDocument();
     });
   });
 
