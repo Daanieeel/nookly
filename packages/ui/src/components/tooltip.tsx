@@ -1,18 +1,22 @@
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
+import {
+  getTooltipInstant,
+  markTooltipClosed,
+  subscribeTooltipProximity,
+} from "@nookly/ui/lib/tooltip-proximity";
 import { cn } from "@nookly/ui/lib/utils";
 
 /// A tooltip opens after the pointer rests on its trigger for this long, so one never pops up
 /// while the pointer is only passing by.
-const TOOLTIP_DELAY_MS = 400;
-/// Once a tooltip has been shown, the next one opens at once for this long after it closes, so
-/// moving along a row of buttons does not make each wait again.
-const TOOLTIP_SKIP_DELAY_MS = 600;
+const TOOLTIP_DELAY_MS = 500;
 
+/// Radix would let the next tooltip open at once anywhere for a while after one closed. We decide
+/// that ourselves, by distance, so its own window is off.
 function TooltipProvider({
   delayDuration = TOOLTIP_DELAY_MS,
-  skipDelayDuration = TOOLTIP_SKIP_DELAY_MS,
+  skipDelayDuration = 0,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
@@ -23,7 +27,29 @@ function TooltipProvider({
     />
   );
 }
-const Tooltip = TooltipPrimitive.Root;
+
+/// Opens at once when it is close to the tooltip that closed last (see `tooltip-proximity`).
+function Tooltip({
+  delayDuration,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  const instant = React.useSyncExternalStore(
+    subscribeTooltipProximity,
+    getTooltipInstant,
+    () => false,
+  );
+  return (
+    <TooltipPrimitive.Root
+      delayDuration={delayDuration ?? (instant ? 0 : undefined)}
+      onOpenChange={(open) => {
+        if (!open) markTooltipClosed();
+        onOpenChange?.(open);
+      }}
+      {...props}
+    />
+  );
+}
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
 function TooltipContent({

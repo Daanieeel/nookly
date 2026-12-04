@@ -28,14 +28,14 @@ function Pair() {
   );
 }
 
-function hover(name: string) {
-  fireEvent.pointerMove(screen.getByRole("button", { name }));
+function hover(name: string, x = 0) {
+  fireEvent.pointerMove(screen.getByRole("button", { name }), { clientX: x, clientY: 0 });
 }
 
-function leave(name: string) {
+function leave(name: string, x = 0) {
   fireEvent.pointerLeave(screen.getByRole("button", { name }));
   // Radix watches the pointer after it leaves, to tell a move onto the tip from one away.
-  fireEvent.pointerMove(document.body, { clientX: 500, clientY: 500 });
+  fireEvent.pointerMove(document.body, { clientX: x, clientY: 500 });
 }
 
 function wait(ms: number) {
@@ -53,59 +53,80 @@ describe("Tooltip delay", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens after 400ms of continuous hover, not before", () => {
+  function renderPair() {
     render(
       <TooltipProvider>
         <Pair />
       </TooltipProvider>,
     );
+  }
+
+  it("opens after 500ms of continuous hover, not before", () => {
+    renderPair();
     hover("First");
-    wait(399);
+    wait(499);
     expect(screen.queryByRole("tooltip")).toBeNull();
     wait(1);
     expect(screen.getByRole("tooltip")).toHaveTextContent("First tip");
   });
 
-  it("does not open when the pointer leaves before 400ms", () => {
-    render(
-      <TooltipProvider>
-        <Pair />
-      </TooltipProvider>,
-    );
+  it("does not open when the pointer leaves before 500ms", () => {
+    renderPair();
     hover("First");
-    wait(300);
+    wait(400);
     leave("First");
     wait(1000);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("opens the next tooltip at once after one was shown", () => {
-    render(
-      <TooltipProvider>
-        <Pair />
-      </TooltipProvider>,
-    );
+  it("opens a tooltip next to the last one at once", () => {
+    renderPair();
     hover("First");
-    wait(400);
+    wait(500);
     expect(screen.getByRole("tooltip")).toHaveTextContent("First tip");
-    leave("First");
+    leave("First", 20);
     wait(200);
-    hover("Second");
+    hover("Second", 80);
+    wait(1);
     expect(screen.getAllByText("Second tip").length).toBeGreaterThan(0);
   });
 
-  it("waits the full delay again after the pointer rested elsewhere", () => {
-    render(
-      <TooltipProvider>
-        <Pair />
-      </TooltipProvider>,
-    );
+  it("waits the full delay for a tooltip far from the last one", () => {
+    renderPair();
     hover("First");
-    wait(400);
-    leave("First");
+    wait(500);
+    leave("First", 20);
+    wait(200);
+    // A real pointer crosses the screen in many small moves before it lands.
+    fireEvent.pointerMove(document.body, { clientX: 500, clientY: 0 });
+    hover("Second", 900);
+    wait(499);
+    expect(screen.queryByText("Second tip")).toBeNull();
+    wait(1);
+    expect(screen.getAllByText("Second tip").length).toBeGreaterThan(0);
+  });
+
+  it("waits the full delay once the pointer moved away from the last one and came back", () => {
+    renderPair();
+    hover("First");
+    wait(500);
+    leave("First", 20);
+    fireEvent.pointerMove(document.body, { clientX: 900, clientY: 0 });
+    hover("Second", 80);
+    wait(499);
+    expect(screen.queryByText("Second tip")).toBeNull();
+    wait(1);
+    expect(screen.getAllByText("Second tip").length).toBeGreaterThan(0);
+  });
+
+  it("waits the full delay again after the pointer rested for a while", () => {
+    renderPair();
+    hover("First");
+    wait(500);
+    leave("First", 20);
     wait(5000);
-    hover("Second");
-    wait(399);
+    hover("Second", 80);
+    wait(499);
     expect(screen.queryByText("Second tip")).toBeNull();
     wait(1);
     expect(screen.getAllByText("Second tip").length).toBeGreaterThan(0);
@@ -129,7 +150,7 @@ describe("Tooltip delay", () => {
       </SidebarProvider>,
     );
     hover("Notes");
-    wait(399);
+    wait(499);
     expect(screen.queryByRole("tooltip")).toBeNull();
     wait(1);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Notes tip");

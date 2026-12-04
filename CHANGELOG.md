@@ -6,7 +6,7 @@ All notable changes to Nookly are listed here.
 
 ### Changed
 
-- Tooltips now appear after you rest the pointer on something for a moment, so they no longer get in the way. Once one has shown, the next one appears right away.
+- Tooltips now appear after you rest the pointer on something for a moment, so they no longer get in the way. Move to something right next to it and the next one appears right away.
 
 ## 1.3.6 (2026-12-04)
 
