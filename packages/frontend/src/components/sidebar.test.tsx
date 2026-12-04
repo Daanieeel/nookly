@@ -251,14 +251,14 @@ describe("swiping between Spaces", swipeTests, () => {
     now.mockRestore();
   });
 
-  // The picker of the + button is portaled out of the sidebar, but React still lets its events
+  // The gallery of the + button is portaled out of the sidebar, but React still lets its events
   // bubble to the sidebar, so a swipe over it moved the Space behind it.
-  it("leaves the Space alone for a swipe over the module picker", async () => {
+  it("leaves the Space alone for a swipe over the module gallery", async () => {
     mockCommand("add_space_module", null);
     const { user } = setup();
     await user.click(await screen.findByRole("button", { name: "Add" }));
     await user.click(await screen.findByRole("button", { name: "Add Module" }));
-    const picker = await screen.findByPlaceholderText("Search modules…");
+    const picker = await screen.findByRole("searchbox", { name: "Search modules" });
     fireEvent.wheel(picker, { deltaX: 60, deltaY: 0 });
     expect(shift("space-1")).toBe(0);
     expect(pane("space-2")).toBeNull();
@@ -521,7 +521,7 @@ describe("the + button", () => {
     const { user } = setup();
     await user.click(await screen.findByRole("button", { name: "Add" }));
     await user.click(await screen.findByRole("button", { name: "Add Module" }));
-    await user.click(await screen.findByText("Decks"));
+    await user.click(await screen.findByRole("button", { name: "Add Decks to Uni" }));
     await vi.waitFor(() =>
       expect(callsOf("add_space_module")).toContainEqual({
         spaceId: "space-1",
@@ -536,31 +536,29 @@ describe("the + button", () => {
   });
 });
 
-describe("the module picker in the + button", () => {
-  async function openPicker() {
+describe("the module gallery of the + button", () => {
+  async function openGallery() {
     const view = setup();
     await view.user.click(await screen.findByRole("button", { name: "Add" }));
     await view.user.click(await screen.findByRole("button", { name: "Add Module" }));
-    await screen.findByPlaceholderText("Search modules…");
+    await screen.findByRole("dialog", { name: "Add a module" });
     return view;
   }
 
-  it("names the Space it adds to, and leaves out the modules it already has", async () => {
-    await openPicker();
-    const picker = within(screen.getByRole("dialog", { name: "Add" }));
-    expect(picker.getByText("Add to")).toBeInTheDocument();
-    expect(picker.queryByText("Tasks")).toBeNull();
-    expect(picker.getByText("Decks")).toBeInTheDocument();
+  it("opens as a dialog of its own, and closes the menu it came from", async () => {
+    await openGallery();
+    expect(screen.queryByRole("button", { name: "New Space" })).toBeNull();
   });
 
-  it("goes back to the menu without closing it", async () => {
-    const { user } = await openPicker();
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("button", { name: "New Space" })).toBeInTheDocument();
+  it("names the Space it adds to, and shows the modules it already has as added", async () => {
+    await openGallery();
+    const gallery = within(screen.getByRole("dialog", { name: "Add a module" }));
+    expect(gallery.getByText("Uni")).toBeInTheDocument();
+    expect(gallery.getAllByText("Added")).toHaveLength(2);
   });
 
   it("has no accessibility violations", async () => {
-    await openPicker();
+    await openGallery();
     await expectNoA11yViolations();
   });
 });

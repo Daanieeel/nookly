@@ -5,15 +5,15 @@
       "date": "2026-12-04",
       "highlights": [
         {
-          "title": "A better way to add modules",
-          "description": "Modules are sorted into sections, you can search by what a module does, and the list tells you which Space you are adding to.",
+          "title": "A gallery for modules",
+          "description": "Browse modules as cards, search by what they do, open one to see what you get, and add it in a click. More modules will show up here as they arrive.",
           "icon": "layout-grid-add",
           "tag": "Improved"
         }
       ],
       "more": {
         "Fixed": [
-          "Fixed the Space behind the module list sliding to another Space when you swiped on the list."
+          "Fixed the Space behind the module gallery sliding to another Space when you swiped on it."
         ]
       }
     },

@@ -6,11 +6,11 @@ All notable changes to Nookly are listed here.
 
 ### Added
 
-- Adding a module is easier: modules are sorted into sections, you can search by what a module does, and the list says which Space you are adding to.
+- Adding a module now opens a gallery: browse modules as cards in sections, search by what a module does, open one to see what you get, and add it right from there. Modules a Space already has show as added.
 
 ### Fixed
 
-- Fixed the Space behind the module list sliding to another Space when you swiped on the list.
+- Fixed the Space behind the module gallery sliding to another Space when you swiped on it.
 
 ## 1.3.6 (2026-12-04)
 
