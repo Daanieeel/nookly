@@ -7,6 +7,7 @@ import { notify } from "#/components/notify.tsx";
 import { FieldError, StatusIcon, statusOf } from "#/components/action-feedback.tsx";
 import { SpaceGlyph } from "#/components/spotlight.tsx";
 import { DialogPortal } from "@nookly/ui/components/dialog";
+import { ModalOverlayMark } from "@nookly/ui/components/modal-overlay-mark";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -199,6 +200,7 @@ function QuickJotSurface({ onClose }: { onClose: () => void }) {
 
   return (
     <DialogPortal>
+      <ModalOverlayMark />
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
       <DialogPrimitive.Content
         aria-describedby={undefined}

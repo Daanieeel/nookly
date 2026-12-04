@@ -80,6 +80,16 @@ function isBleedView(view: View): boolean {
   );
 }
 
+/// The left group's share of the container, for `--pane-width`.
+///
+/// A custom property of the group and not of the container, and one that is not inherited
+/// (`@property --pane-width` in `styles.css`): an inherited one restyled every element of both
+/// pages on each move of the divider, a third of a second on a long list, where this only lays
+/// the pages out.
+function share(ratio: number): string {
+  return `${ratio * 100}%`;
+}
+
 /// Keeps the ratio where both groups stay at least `MIN_GROUP_WIDTH` wide.
 function fitRatio(ratio: number, width: number | null): number {
   const clamped = clampSplitRatio(ratio);
@@ -136,6 +146,7 @@ export function SplitView({ renderGroup }: { renderGroup: (scope: TabGroupScope)
         key={group.id}
         group={group}
         position={split ? (index === 0 ? "left" : "right") : "only"}
+        ratio={ratio}
         focused={group.id === focusedGroupId}
         renderGroup={renderGroup}
         acceptsDrop={split && source !== undefined && source.id !== group.id}
@@ -144,12 +155,7 @@ export function SplitView({ renderGroup }: { renderGroup: (scope: TabGroupScope)
   });
 
   return (
-    <div
-      ref={containerRef}
-      className="relative flex min-h-0 min-w-0 flex-1"
-      // SAFETY: `--group-share` only ever receives a clamped fraction as a percentage.
-      style={{ "--group-share": `${ratio * 100}%` } as CSSProperties}
-    >
+    <div ref={containerRef} className="relative flex min-h-0 min-w-0 flex-1">
       {items}
       {!split && groups.length === 1 && source && source.tabs.length > 1 && <NewGroupDropZone />}
     </div>
@@ -159,12 +165,14 @@ export function SplitView({ renderGroup }: { renderGroup: (scope: TabGroupScope)
 function GroupPane({
   group,
   position,
+  ratio,
   focused,
   renderGroup,
   acceptsDrop,
 }: {
   group: TabGroup;
   position: "only" | "left" | "right";
+  ratio: number;
   focused: boolean;
   renderGroup: (scope: TabGroupScope) => ReactNode;
   acceptsDrop: boolean;
@@ -188,8 +196,10 @@ function GroupPane({
       className={cn(
         "relative flex min-h-0 min-w-0 flex-col",
         // Half the divider's `w-3` comes off the left group's share.
-        position === "left" ? "w-[calc(var(--group-share)-6px)] shrink-0" : "flex-1",
+        position === "left" ? "w-[calc(var(--pane-width)-6px)] shrink-0" : "flex-1",
       )}
+      // SAFETY: `--pane-width` only ever receives a clamped fraction as a percentage.
+      style={position === "left" ? ({ "--pane-width": share(ratio) } as CSSProperties) : undefined}
     >
       {split && (
         <TabBar
@@ -293,11 +303,12 @@ function SplitDivider({
     let latest = ratio;
     document.body.style.userSelect = "none";
     document.body.style.cursor = "col-resize";
-    // The pages are not redrawn while dragging: the groups read `--group-share` from the
-    // container, so moving the divider is one style write per move. The ratio is saved on release.
+    // The pages are not redrawn while dragging: moving the divider is one width written on the
+    // left group per move. The ratio is saved on release.
+    const left = container.querySelector<HTMLElement>(":scope > [data-tab-group]");
     const onMove = (move: PointerEvent) => {
       latest = fitRatio((move.clientX - box.left) / box.width, box.width);
-      container.style.setProperty("--group-share", `${latest * 100}%`);
+      left?.style.setProperty("--pane-width", share(latest));
     };
     const onUp = () => {
       handle.removeEventListener("pointermove", onMove);

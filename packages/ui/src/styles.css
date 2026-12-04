@@ -67,6 +67,13 @@
 
 @import "./theme.css";
 
+/* A modal makes Radix set `pointer-events: none` on the body, which every element inherits, so
+   each open and close restyled the whole page. A modal with an overlay (`useModalOverlay`) marks
+   the document, and the overlay stops the pointer from reaching the page instead. */
+html[data-modal-overlay] body {
+  pointer-events: auto !important;
+}
+
 /* Forces a subtree to the light or dark palette regardless of the app's own
    `.dark` class — the file viewer's own theme setting, which can disagree
    with the app's theme on purpose. Not the app theme itself: nothing outside

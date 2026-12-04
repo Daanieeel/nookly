@@ -3,6 +3,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import type { VariantProps } from "class-variance-authority";
 
 import { buttonVariants } from "@nookly/ui/components/button";
+import { useModalOverlay } from "@nookly/ui/lib/modal-overlay";
 import { cn } from "@nookly/ui/lib/utils";
 
 /// How serious what the dialog asks for is. The main action takes the same colour as the
@@ -29,6 +30,7 @@ function AlertDialogOverlay({
   onClick,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>) {
+  useModalOverlay();
   return (
     <AlertDialogPrimitive.Overlay
       className={cn(

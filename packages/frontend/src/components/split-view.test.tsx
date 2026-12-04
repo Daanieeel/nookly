@@ -82,14 +82,19 @@ describe("split view", () => {
     const before = renders;
     fireEvent.pointerDown(divider, { pointerId: 1, clientX: 1000 });
     fireEvent.pointerMove(divider, { pointerId: 1, clientX: 600 });
-    expect(container.style.getPropertyValue("--group-share")).toBe("30%");
+    const left = screen.getByRole("region", { name: "Left Group" });
+    expect(left.style.getPropertyValue("--pane-width")).toBe("30%");
     fireEvent.pointerMove(divider, { pointerId: 1, clientX: 1300 });
-    expect(container.style.getPropertyValue("--group-share")).toBe("65%");
+    expect(left.style.getPropertyValue("--pane-width")).toBe("65%");
+    // The share goes on the left group alone, and as a property that is not inherited (see
+    // `@property --pane-width`): a custom property on the container would be inherited, and
+    // every element of both pages restyled on each move of the pointer.
+    expect(container.style.getPropertyValue("--group-share")).toBe("");
     expect(renders).toBe(before);
     expect(useNavStore.getState().splitRatio).toBe(0.5);
     fireEvent.pointerUp(divider, { pointerId: 1 });
     expect(useNavStore.getState().splitRatio).toBeCloseTo(0.65);
-    expect(container.style.getPropertyValue("--group-share")).toBe("65%");
+    expect(left.style.getPropertyValue("--pane-width")).toBe("65%");
     expect(divider).toHaveAttribute("aria-valuenow", "65");
   });
 

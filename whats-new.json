@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "1.5.1",
+      "date": "2026-12-05",
+      "highlights": [],
+      "more": {
+        "Improved": [
+          "Dialogs and menus now open and close much more smoothly, especially on pages with long lists.",
+          "Dragging the divider between two side by side tabs is now smoother."
+        ]
+      }
+    },
+    {
       "version": "1.5.0",
       "date": "2026-12-05",
       "highlights": [

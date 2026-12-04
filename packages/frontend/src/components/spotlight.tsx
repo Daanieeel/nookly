@@ -5,6 +5,7 @@ import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 import { EntityIcon, renderIconValue } from "#/components/entity-icon.tsx";
 import { EntityKey } from "#/components/entity-key-label.tsx";
 import { DialogPortal } from "@nookly/ui/components/dialog";
+import { ModalOverlayMark } from "@nookly/ui/components/modal-overlay-mark";
 import { Kbd } from "#/components/kbd.tsx";
 import type { Space } from "#/lib/api/types.ts";
 import type { TextSegment } from "#/lib/search-results.ts";
@@ -59,6 +60,7 @@ export function SpotlightDialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
+        <ModalOverlayMark />
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 backdrop-blur-xs data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}

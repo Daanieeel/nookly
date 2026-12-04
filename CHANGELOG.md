@@ -2,6 +2,13 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.5.1 (2026-12-05)
+
+### Fixed
+
+- Dialogs and menus now open and close much more smoothly, especially on pages with long lists.
+- Dragging the divider between two side by side tabs is now smoother.
+
 ## 1.5.0 (2026-12-05)
 
 ### Added

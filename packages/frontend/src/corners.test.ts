@@ -89,6 +89,32 @@ describe("the squircle corners", () => {
   it("round cards, buttons and chips", () => {
     expect(squircled("rounded-lg border")).toBe(true);
     expect(squircled("rounded-md px-2")).toBe(true);
+    expect(squircled("rounded-sm px-2")).toBe(true);
+    expect(squircled("rounded-t-xl border")).toBe(true);
+  });
+
+  // A substring match on the class of every element is not indexed: each time the page restyled
+  // (a modal's scroll lock adds a stylesheet on every open and close) WebKit tested it against
+  // every element, a third of a second on a long list. So the classes are listed instead.
+  it("never matches on part of a class name", () => {
+    expect(selector).not.toMatch(/\[class[*^$|~]=["']?rounded/);
+  });
+
+  // The list stands in for a substring match, so a rounded class the source starts using has to
+  // join it, or that corner quietly stays plain.
+  it("lists every rounded class the source uses", () => {
+    const used = new Set<string>();
+    for (const file of [...sources(root), ...sources(join(root, "../../ui/src"))]) {
+      for (const [name] of readFileSync(file, "utf8").matchAll(
+        /(?<![\w-])rounded(?:-[a-z]{1,2})?(?:-(?:xs|sm|md|lg|xl|[2-4]xl|inset|\[[^\]\s]+\]|\(--[\w-]+\)))?(?![\w-])/g,
+      )) {
+        used.add(name);
+      }
+    }
+    expect(used.size).toBeGreaterThan(15);
+    const plain = new Set(["rounded-full", "rounded-none"]);
+    const missing = [...used].filter((name) => !plain.has(name) && !squircled(name));
+    expect(missing).toEqual([]);
   });
 
   it("round the file block, empty or filled", () => {

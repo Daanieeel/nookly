@@ -2,6 +2,7 @@ import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { CloseIcon } from "@nookly/glass-icons";
 
+import { useModalOverlay } from "@nookly/ui/lib/modal-overlay";
 import { cn } from "@nookly/ui/lib/utils";
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -24,6 +25,7 @@ function SheetOverlay({
   className,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+  useModalOverlay();
   return (
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"

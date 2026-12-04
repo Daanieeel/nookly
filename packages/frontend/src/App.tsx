@@ -12,6 +12,7 @@ import { TabBar, useTabInteractions } from "#/components/tab-bar.tsx";
 import { Titlebar } from "#/components/titlebar.tsx";
 import { SidebarInset, SidebarProvider } from "@nookly/ui/components/sidebar";
 import { AppToaster } from "#/components/app-toaster.tsx";
+import { ScrollLockHold } from "@nookly/ui/components/scroll-lock-hold";
 import { TooltipProvider } from "@nookly/ui/components/tooltip";
 import { DashboardView } from "#/features/dashboard/DashboardView.tsx";
 import { QuickJotDialog } from "#/features/notes/QuickJot.tsx";
@@ -266,6 +267,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <GlassIconLooks>
+        <ScrollLockHold />
         <TooltipProvider>
           <Shell />
         </TooltipProvider>
