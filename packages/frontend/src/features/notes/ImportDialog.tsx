@@ -558,7 +558,7 @@ export function ImportDialog() {
         </div>
 
         {picked && space && !duplicate && (
-          <DialogFooter className="px-4 pb-4">
+          <DialogFooter className="mx-0 mb-0 px-4">
             <Button variant="secondary" disabled={confirm.isPending} onClick={restart}>
               Choose Another
             </Button>
