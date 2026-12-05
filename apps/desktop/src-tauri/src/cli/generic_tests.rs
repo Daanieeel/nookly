@@ -3548,6 +3548,82 @@ fn every_portable_type_exports_and_imports_through_the_generic_verbs() {
 }
 
 #[test]
+fn a_deck_exports_and_imports_an_anki_package_by_the_extension_of_the_path() {
+    let fx = fx();
+    let deck = create_generic(
+        &fx.conn,
+        &fx.space,
+        schema::lookup("index_card_deck").unwrap(),
+        0,
+    )
+    .unwrap();
+    crate::db::decks::create_card(&fx.conn, deck.id.clone(), "Front".into(), "Back".into())
+        .unwrap();
+    let path = temp_path("deck.apkg");
+    let path_text = path.to_string_lossy().to_string();
+
+    let out = cli(
+        &fx.conn,
+        &["index_card_deck", "export", &deck.id, "--out", &path_text],
+    )
+    .unwrap();
+    assert_eq!(out["format"], "apkg");
+    assert!(path.exists());
+    assert!(std::fs::read(&path).unwrap().starts_with(b"PK"));
+
+    let imported = cli(
+        &fx.conn,
+        &[
+            "index_card_deck",
+            "import",
+            "--file",
+            &path_text,
+            "--space",
+            &fx.space,
+        ],
+    )
+    .unwrap();
+    let new_id = extract_id(&imported["data"]).unwrap();
+    assert_ne!(new_id, deck.id);
+    let cards = crate::db::decks::list_cards(&fx.conn, &new_id, false).unwrap();
+    assert_eq!(
+        cards
+            .iter()
+            .map(|c| (c.front.as_str(), c.back.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("Front", "Back")]
+    );
+
+    // A package holds a deck and nothing else, and says so.
+    let task = create_generic(&fx.conn, &fx.space, schema::lookup("task").unwrap(), 0).unwrap();
+    let before = fingerprint(&fx.conn);
+    let err = err_of(cli(
+        &fx.conn,
+        &["task", "export", &task.id, "--out", &path_text],
+    ));
+    assert_eq!(kind_of(&err), "InvalidInput");
+    assert!(err.to_string().contains("index_card_deck"), "{err}");
+    let err = err_of(cli(
+        &fx.conn,
+        &["task", "import", "--file", &path_text, "--space", &fx.space],
+    ));
+    assert_eq!(kind_of(&err), "InvalidInput");
+    assert_eq!(fingerprint(&fx.conn), before);
+    let _ = std::fs::remove_file(&path);
+
+    // `describe` says how to ask for it.
+    let described = cli(&fx.conn, &["describe", "index_card_deck"]).unwrap();
+    assert_eq!(
+        described["portable"]["alsoReadsAndWrites"]["extension"],
+        "apkg"
+    );
+    assert!(described["portable"]["alsoReadsAndWrites"]["export"]
+        .as_str()
+        .unwrap()
+        .contains("--out"));
+}
+
+#[test]
 fn a_type_with_a_file_format_describes_it_and_the_others_do_not() {
     each_type(|fx, def, _| {
         let described = cli(&fx.conn, &["describe", def.entity_type]).unwrap();

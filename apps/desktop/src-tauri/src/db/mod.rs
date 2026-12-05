@@ -1,3 +1,7 @@
+pub mod anki;
+pub mod anki_html;
+#[cfg(test)]
+mod anki_tests;
 pub mod ascii_frame;
 pub mod assignment_json;
 pub mod assignments;

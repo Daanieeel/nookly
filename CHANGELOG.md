@@ -2,7 +2,7 @@
 
 All notable changes to Nookly are listed here.
 
-## 1.4.0 (2026-12-04)
+## 1.5.0 (2026-12-05)
 
 ### Added
 
@@ -11,6 +11,12 @@ All notable changes to Nookly are listed here.
 ### Fixed
 
 - Fixed the Space behind the module gallery sliding to another Space when you swiped on it.
+
+## 1.4.0 (2026-12-04)
+
+### Added
+
+- Decks can now be imported from Anki and exported to Anki. Use the new Import button on the Decks page (or Import anywhere) and pick an Anki file (.apkg) to get a new deck with its cards and pictures, or choose Export as Anki Deck from a deck's menu to open it in Anki. Cards you import start as new, and Anki cloze notes are left out and counted in the preview.
 
 ## 1.3.7 (2026-12-04)
 

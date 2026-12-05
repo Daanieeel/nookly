@@ -536,6 +536,16 @@ pub fn describe_json(def: &EntitySchemaDef) -> Value {
                 if p.parent_type.is_some() { " --parent <id>" } else { "" }
             ),
         });
+        // Other software's files the type also reads and writes, chosen by the extension of
+        // the path (`export <id> --out deck.apkg`, `import --file deck.apkg`).
+        if let Some(a) = crate::db::portable::archive_for_type(def.entity_type) {
+            described["portable"]["alsoReadsAndWrites"] = serde_json::json!({
+                "file": a.noun,
+                "extension": a.extension,
+                "export": format!("nookly cli {} export <id> --out <path>.{}", def.entity_type, a.extension),
+                "import": format!("nookly cli {} import --file <path>.{} --space <id>", def.entity_type, a.extension),
+            });
+        }
     }
     described
 }

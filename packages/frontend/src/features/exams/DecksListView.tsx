@@ -3,6 +3,7 @@ import { qk } from "#/lib/query-keys.ts";
 import {
   IconCalendarStats,
   IconCards,
+  IconFileImport,
   IconPlayerPlayFilled,
   IconPlus,
 } from "#/components/icons.tsx";
@@ -109,6 +110,20 @@ export function DecksListView({ spaceId }: { spaceId: string }) {
           <div className="min-w-0 flex-1">
             <FilterMenu fields={filterFields} filters={filters} onFiltersChange={setFilters} />
           </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => useNavStore.getState().setImportOpen(true)}
+              >
+                <IconFileImport />
+                Import
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Import a deck from Anki or a Nookly file</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="default" size="sm" className="gap-1.5" onClick={startCreate}>

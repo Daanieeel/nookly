@@ -3,10 +3,15 @@ import { makeEntity } from "#/test/fixtures.ts";
 import { callsOf, mockCommand } from "#/test/tauri.ts";
 import {
   entityTypeOfKind,
+  exportEntityArchive,
   exportEntityJson,
+  hasArchiveFormat,
+  importEntityArchive,
   importEntityJson,
   importEntityText,
+  isArchivePath,
   isPortableType,
+  previewEntityArchive,
   previewEntityJson,
   previewEntityText,
   renderEntityJson,
@@ -59,5 +64,40 @@ describe("the portable commands", () => {
       text: "{}",
       parentId: "course-1",
     });
+  });
+});
+
+describe("packages other software writes", () => {
+  it.each(["/a/Deck.apkg", "C:\\Users\\me\\Deck.APKG", "deck.ApKg"])(
+    "%s is an Anki deck",
+    (path) => {
+      expect(isArchivePath(path)).toBe(true);
+    },
+  );
+
+  it.each(["/a/Deck.nookly.json", "/a/apkg", "/a.apkg/deck", "deck.apkg.bak", ""])(
+    "%s is not",
+    (path) => {
+      expect(isArchivePath(path)).toBe(false);
+    },
+  );
+
+  it("only a deck has one", () => {
+    expect(hasArchiveFormat("index_card_deck")).toBe(true);
+    for (const type of ["note", "jot", "task", "assignment", "course"]) {
+      expect(hasArchiveFormat(type)).toBe(false);
+    }
+  });
+
+  it("export, preview and import call the archive commands with a path", async () => {
+    mockCommand("export_entity_archive", ["cell.png"]);
+    mockCommand("preview_entity_archive", { kind: "deck" });
+    mockCommand("import_entity_archive", makeEntity());
+    expect(await exportEntityArchive("d1", "/tmp/a.apkg")).toEqual(["cell.png"]);
+    await previewEntityArchive("/tmp/a.apkg");
+    await importEntityArchive("s1", "/tmp/a.apkg");
+    expect(callsOf("export_entity_archive")[0]).toEqual({ entityId: "d1", path: "/tmp/a.apkg" });
+    expect(callsOf("preview_entity_archive")[0]).toEqual({ path: "/tmp/a.apkg" });
+    expect(callsOf("import_entity_archive")[0]).toEqual({ spaceId: "s1", path: "/tmp/a.apkg" });
   });
 });
