@@ -1,6 +1,6 @@
 {
   "name": "@nookly/desktop",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -20,8 +20,8 @@
   "dependencies": {
     "@nookly/frontend": "workspace:*",
     "@nookly/ui": "workspace:*",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@nookly/config": "workspace:*",

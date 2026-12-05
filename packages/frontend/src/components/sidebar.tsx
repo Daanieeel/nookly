@@ -34,6 +34,7 @@ import { GlassIconLooks } from "#/components/glass-icons.tsx";
 import { SidebarMascot } from "./sidebar/sidebar-mascot";
 import { SwipeHint } from "./sidebar/swipe-hint";
 import { CreateSpaceDialog, type SpaceDialog, SpaceDialogs } from "./sidebar/space-dialogs";
+import { AddModuleDialog } from "#/components/add-module-dialog.tsx";
 import { SidebarAddMenu, SpaceSwitcher } from "./sidebar/space-switcher";
 import { qk } from "#/lib/query-keys.ts";
 import { useAppHotkey } from "#/hooks/use-app-hotkey.ts";
@@ -50,6 +51,7 @@ export function AppSidebar() {
 function SidebarPanel() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
+  const [addModuleOpen, setAddModuleOpen] = useState(false);
   const [dialog, setDialog] = useState<SpaceDialog | null>(null);
   const { data: spaces = [] } = useQuery({ queryKey: qk.spaces, queryFn: listSpaces });
   const activeSpaceId = useNavStore((s) => s.activeSpaceId);
@@ -195,7 +197,11 @@ function SidebarPanel() {
           <div className="flex flex-col gap-1">
             <SwipeHint spaceCount={spaces.length} />
             <div className="flex items-center gap-0.5">
-              <SidebarAddMenu space={activeSpace} onNewSpace={() => setCreateOpen(true)} />
+              <SidebarAddMenu
+                space={activeSpace}
+                onNewSpace={() => setCreateOpen(true)}
+                onAddModule={() => setAddModuleOpen(true)}
+              />
               <SpaceSwitcher
                 spaces={spaces}
                 activeSpace={activeSpace}
@@ -232,6 +238,9 @@ function SidebarPanel() {
       </div>
 
       <CreateSpaceDialog open={createOpen} onOpenChange={setCreateOpen} />
+      {activeSpace && (
+        <AddModuleDialog space={activeSpace} open={addModuleOpen} onOpenChange={setAddModuleOpen} />
+      )}
       <SpaceDialogs dialog={dialog} onClose={() => setDialog(null)} />
     </Sidebar>
   );

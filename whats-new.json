@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "1.5.0",
+      "date": "2026-12-05",
+      "highlights": [
+        {
+          "title": "A gallery for modules",
+          "description": "Browse modules as cards that each look like the real thing, search by what they do, open one to see what you get, and add it to any of your Spaces in a click.",
+          "icon": "layout-grid-add",
+          "tag": "Improved"
+        }
+      ],
+      "more": {
+        "Fixed": [
+          "Fixed the Space behind the module gallery sliding to another Space when you swiped on it."
+        ]
+      }
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-04",
       "highlights": [
