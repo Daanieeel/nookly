@@ -20,7 +20,7 @@ import {
   IconTrash,
   IconCalendarWeek,
   IconClipboardCheck,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { z } from "zod";
 import { type Href, usePathname, useRouter } from "expo-router";
 import { type ComponentType, memo, type ReactElement, useEffect, useRef, useState } from "react";

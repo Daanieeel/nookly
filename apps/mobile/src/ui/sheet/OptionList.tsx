@@ -1,6 +1,6 @@
 import { PointerPressable } from "../PointerPressable.tsx";
 import { MIN_TOUCH } from "../touch.ts";
-import { IconCheck, IconPlus, IconSearch } from "@tabler/icons-react-native";
+import { IconCheck, IconPlus, IconSearch } from "../generated/glass-icons.tsx";
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { cn } from "../classes.ts";
 import { useIsTablet } from "../pane.tsx";

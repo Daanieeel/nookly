@@ -3,7 +3,7 @@ import { useEntityMenu } from "./entity-actions.tsx";
 import { EntitySwipe } from "./EntitySwipe.tsx";
 import { useState } from "react";
 import { View } from "react-native";
-import { IconFolder, IconTag } from "@tabler/icons-react-native";
+import { IconFolder, IconTag } from "../ui/generated/glass-icons.tsx";
 import { SEARCH_TABS } from "@nookly/frontend/lib/search-results";
 import { useAllLabels, useRecents, useSearch, useSpaces } from "../data/queries.ts";
 import { Chip, ChipGroup } from "../ui/Chips.tsx";

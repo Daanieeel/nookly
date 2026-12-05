@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react-native";
+import type { Icon } from "../../ui/glass-icon.tsx";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { IconBadge } from "../../ui/kit/IconBadge.tsx";
@@ -61,7 +61,7 @@ export function CardHead({
   detail,
   badge,
 }: {
-  icon: TablerIcon;
+  icon: Icon;
   tone: CardTone;
   title: string;
   detail?: string;

@@ -1,5 +1,5 @@
 import { USERNAME_PATTERN, USERNAME_RULE, suggestUsername } from "@nookly/shared/api";
-import { IconUser } from "@tabler/icons-react-native";
+import { IconUser } from "../ui/generated/glass-icons.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";

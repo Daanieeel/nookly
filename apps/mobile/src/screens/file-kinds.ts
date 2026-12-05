@@ -18,8 +18,8 @@ import {
   IconMusic,
   IconPhoto,
   IconPresentation,
-  type Icon,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
+import type { Icon } from "../ui/glass-icon.tsx";
 
 export const KIND_ICONS = {
   image: IconPhoto,

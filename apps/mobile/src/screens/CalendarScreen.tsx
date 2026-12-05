@@ -9,7 +9,7 @@ import {
 } from "@nookly/shared/calendar-grid";
 import type { AgendaItem } from "@nookly/shared/data";
 import { type GridView, daysOfView } from "@nookly/shared/time-grid";
-import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconChevronRight, IconPlus } from "../ui/generated/glass-icons.tsx";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { z } from "zod";

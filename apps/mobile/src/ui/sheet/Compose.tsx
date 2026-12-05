@@ -1,6 +1,6 @@
 import { useSheetSubmit } from "./layers.ts";
 import { useCloseGuard } from "./close-guard.ts";
-import { IconArrowUp, IconX } from "@tabler/icons-react-native";
+import { IconArrowUp, IconX } from "../generated/glass-icons.tsx";
 import {
   type ComponentType,
   type ReactNode,

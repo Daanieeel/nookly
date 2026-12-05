@@ -6,7 +6,7 @@ import {
   isWrongCode,
   twoFactorMethodLabels,
 } from "@nookly/shared/api";
-import { IconShieldLock } from "@tabler/icons-react-native";
+import { IconShieldLock } from "../ui/generated/glass-icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";

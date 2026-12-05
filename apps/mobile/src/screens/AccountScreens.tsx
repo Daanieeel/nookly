@@ -24,7 +24,7 @@ import {
   IconNotebook,
   IconServer,
   IconUser,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";

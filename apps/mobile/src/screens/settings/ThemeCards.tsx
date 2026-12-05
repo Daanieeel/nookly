@@ -1,4 +1,4 @@
-import { IconCheck } from "@tabler/icons-react-native";
+import { IconCheck } from "../../ui/generated/glass-icons.tsx";
 import { Pressable, View } from "react-native";
 import { haptic } from "../../ui/haptics.ts";
 import { Label } from "../../ui/kit/Label.tsx";

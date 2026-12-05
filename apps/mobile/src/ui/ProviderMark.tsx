@@ -1,5 +1,6 @@
 import { PROVIDER_MARKS } from "@nookly/frontend/lib/provider-marks";
-import { IconBrandAppleFilled, IconLock } from "@tabler/icons-react-native";
+import { IconLock } from "./generated/glass-icons.tsx";
+import { IconBrandAppleFilled } from "@tabler/icons-react-native";
 import { SvgXml } from "react-native-svg";
 
 const DRAWN = new Set<string>(["google", "github", "notion"]);

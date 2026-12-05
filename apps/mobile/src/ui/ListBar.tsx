@@ -1,4 +1,4 @@
-import { IconAdjustmentsHorizontal, IconFilter } from "@tabler/icons-react-native";
+import { IconAdjustmentsHorizontal, IconFilter } from "./generated/glass-icons.tsx";
 import { useClaimedPageActions } from "./page-actions.tsx";
 import { Button } from "./Button.tsx";
 import type { Ref } from "react";

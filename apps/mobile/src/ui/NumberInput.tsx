@@ -1,4 +1,4 @@
-import { IconMinus, IconPlus } from "@tabler/icons-react-native";
+import { IconMinus, IconPlus } from "./generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { haptic } from "./haptics.ts";

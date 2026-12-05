@@ -31,7 +31,7 @@ import {
   IconShare,
   IconTag,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { File, Paths } from "expo-file-system";
 import { useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";

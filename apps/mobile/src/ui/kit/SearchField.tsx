@@ -1,4 +1,4 @@
-import { IconSearch, IconX } from "@tabler/icons-react-native";
+import { IconSearch, IconX } from "../generated/glass-icons.tsx";
 import { useEffect, useState } from "react";
 import { type ColorValue, Pressable, TextInput, View } from "react-native";
 import Animated, {

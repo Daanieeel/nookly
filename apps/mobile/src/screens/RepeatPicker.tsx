@@ -1,5 +1,5 @@
 import type { Cadence, RepeatPlan, RepeatRule } from "@nookly/shared/data";
-import { IconRepeat } from "@tabler/icons-react-native";
+import { IconRepeat } from "../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button } from "../ui/Button.tsx";

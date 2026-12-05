@@ -1,5 +1,5 @@
 import { scramble } from "@nookly/ui/lib/scramble";
-import { IconCopy, IconEye, IconEyeOff } from "@tabler/icons-react-native";
+import { IconCopy, IconEye, IconEyeOff } from "./generated/glass-icons.tsx";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useClipboard } from "./clipboard.tsx";

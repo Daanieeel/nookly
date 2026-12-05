@@ -1,7 +1,7 @@
 import type { EntityRecord } from "@nookly/shared/data";
 import { lineInput } from "../ui/kit/line-input.ts";
 import { INPUT_CLASSES } from "@nookly/ui/classes";
-import { IconSearch } from "@tabler/icons-react-native";
+import { IconSearch } from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import {

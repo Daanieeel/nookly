@@ -8,7 +8,7 @@ import {
   updateCardFaces,
 } from "@nookly/shared/data";
 import { Card } from "../ui/kit/Card.tsx";
-import { IconCalendarCheck, IconCards, IconClock } from "@tabler/icons-react-native";
+import { IconCalendarCheck, IconCards, IconClock } from "../ui/generated/glass-icons.tsx";
 import { MODULE_ICONS } from "../ui/icons.tsx";
 import { useRouter } from "expo-router";
 

@@ -1,4 +1,4 @@
-import { IconLayoutColumns } from "@tabler/icons-react-native";
+import { IconLayoutColumns } from "../ui/generated/glass-icons.tsx";
 import { View } from "react-native";
 import { cn } from "../ui/classes.ts";
 import { Text } from "../ui/Text.tsx";

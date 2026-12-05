@@ -6,7 +6,7 @@ import {
   parseLatexMacros,
   serializeLatexMacros,
 } from "@nookly/shared/latex";
-import { IconPlus, IconTrash } from "@tabler/icons-react-native";
+import { IconPlus, IconTrash } from "../../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { phoneSettings, useSettingJson } from "../../data/settings.ts";

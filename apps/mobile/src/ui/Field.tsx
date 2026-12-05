@@ -1,5 +1,5 @@
 import { useIsTablet } from "./pane.tsx";
-import { IconEye, IconEyeOff } from "@tabler/icons-react-native";
+import { IconEye, IconEyeOff } from "./generated/glass-icons.tsx";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import {
   type ColorValue,

@@ -1,4 +1,4 @@
-import { IconArchive } from "@tabler/icons-react-native";
+import { IconArchive } from "../../ui/generated/glass-icons.tsx";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
 import { View } from "react-native";

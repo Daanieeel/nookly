@@ -1,6 +1,6 @@
 import { isSharedSpace } from "@nookly/shared/api";
 import type { Space } from "@nookly/shared/data";
-import { IconFolder, IconUsers } from "@tabler/icons-react-native";
+import { IconFolder, IconUsers } from "../ui/generated/glass-icons.tsx";
 import { IconValue } from "../ui/icons.tsx";
 
 /// A Space's own icon (an emoji or a library icon) in its color, a folder without one, as

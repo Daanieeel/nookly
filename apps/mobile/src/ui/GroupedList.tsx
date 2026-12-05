@@ -1,4 +1,4 @@
-import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "@tabler/icons-react-native";
+import { IconCaretDownFilled, IconCaretRightFilled, IconPlus } from "./generated/glass-icons.tsx";
 import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 import { IconButton } from "./Button.tsx";

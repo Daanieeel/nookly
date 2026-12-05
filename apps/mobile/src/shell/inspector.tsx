@@ -7,7 +7,7 @@ import { useReadOnly } from "../screens/useReadOnly.ts";
 import { INSPECTOR_WIDTH } from "../ui/pane.tsx";
 import { PartProvider } from "../ui/parts.tsx";
 import { Text } from "../ui/Text.tsx";
-import { IconClockPlus, IconClockEdit } from "@tabler/icons-react-native";
+import { IconClockPlus, IconClockEdit } from "../ui/generated/glass-icons.tsx";
 import { dayLabel, localDay } from "../screens/dates.ts";
 import { PropertyList } from "../ui/Property.tsx";
 import { InfoRow } from "../ui/property-rows.tsx";

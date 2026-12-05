@@ -17,7 +17,7 @@ import {
   IconSchool,
   IconStar,
   IconPlus,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { Stack, useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import { z } from "zod";

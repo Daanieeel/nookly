@@ -1,4 +1,4 @@
-import { IconArrowUp, IconLink } from "@tabler/icons-react-native";
+import { IconArrowUp, IconLink } from "./generated/glass-icons.tsx";
 import { useContext, useState } from "react";
 import { TextInput } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";

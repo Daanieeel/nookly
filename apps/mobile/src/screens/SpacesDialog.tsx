@@ -1,7 +1,7 @@
 import { isSharedSpace } from "@nookly/shared/api";
 import { type Space, reorderSpaces } from "@nookly/shared/data";
 import { SPACE_SLOTS } from "@nookly/frontend/lib/space-row";
-import { IconCheck } from "@tabler/icons-react-native";
+import { IconCheck } from "../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalWrite } from "../data/context.tsx";

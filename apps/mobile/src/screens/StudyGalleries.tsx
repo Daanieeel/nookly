@@ -24,7 +24,7 @@ import {
   IconFileImport,
   IconPlayerPlayFilled,
   IconSchool,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import { ListControls } from "../ui/ListControls.tsx";

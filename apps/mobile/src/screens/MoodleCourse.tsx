@@ -11,7 +11,7 @@ import {
   IconClipboardList,
   IconMessages,
   IconReportAnalytics,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";

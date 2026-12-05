@@ -1,4 +1,4 @@
-import { IconCalendarEvent, IconMapPin, IconSchool } from "@tabler/icons-react-native";
+import { IconCalendarEvent, IconMapPin, IconSchool } from "../ui/generated/glass-icons.tsx";
 import { View } from "react-native";
 import { isFeedItem } from "../moodle/calendar.ts";
 import { useMoodleCalendar } from "../moodle/queries.ts";

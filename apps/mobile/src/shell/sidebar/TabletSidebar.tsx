@@ -12,7 +12,7 @@ import {
   IconPinFilled,
   IconPlus,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../../ui/generated/glass-icons.tsx";
 import { type Href, useRouter } from "expo-router";
 import { type ReactNode, memo, useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";

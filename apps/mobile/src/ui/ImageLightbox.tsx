@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react-native";
+import { IconX } from "./generated/glass-icons.tsx";
 import { Image, ScrollView, View } from "react-native";
 import { IconButton } from "./Button.tsx";
 import { useWindowSize } from "./pane.tsx";

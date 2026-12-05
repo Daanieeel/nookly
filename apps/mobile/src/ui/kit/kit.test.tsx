@@ -1,5 +1,6 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { IconSearch } from "../generated/glass-icons.tsx";
 import { MIN_TOUCH } from "../touch.ts";
 import { GroupedSection } from "./GroupedSection.tsx";
 import { ListRow } from "./ListRow.tsx";
@@ -130,7 +131,7 @@ describe("the base components", () => {
     expect(SEARCH_HEIGHT).toBeGreaterThan(MIN_TOUCH);
     const input = screen.getByLabelText("Search");
     expect(input.props.placeholderTextColor).toEqual(semantic("secondaryLabelSolid", "light"));
-    expect(screen.getByTestId("search-icon").props.stroke).toBe(
+    expect(screen.UNSAFE_getByType(IconSearch).props.color).toBe(
       semanticHex("secondaryLabelSolid", "light"),
     );
     // Padding inside the input pushed the placeholder below the magnifier's middle.

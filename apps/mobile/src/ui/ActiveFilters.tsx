@@ -1,5 +1,5 @@
 import { haptic } from "./haptics.ts";
-import { IconX } from "@tabler/icons-react-native";
+import { IconX } from "./generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Label } from "./kit/Label.tsx";

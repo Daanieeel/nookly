@@ -12,7 +12,7 @@ import {
   IconPlane,
   IconSearch,
   IconUsers,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";

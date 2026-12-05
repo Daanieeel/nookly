@@ -2,6 +2,16 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.6.0 (2026-12-05)
+
+### Changed
+
+- The iPhone and iPad app now uses the same soft glass icons as Nookly on your computer, so each thing looks the same on both.
+
+### Fixed
+
+- Fixed the iPhone and iPad app closing right after opening when it had files waiting to upload.
+
 ## 1.5.1 (2026-12-05)
 
 ### Fixed

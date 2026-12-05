@@ -5,7 +5,6 @@ import {
   IconCloud,
   IconCloudCheck,
   IconCloudOff,
-  IconCloudX,
   IconRefresh,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
@@ -17,7 +16,8 @@ import {
   IconLayoutSidebarRightCollapse,
   IconLayoutSidebarRightExpand,
   IconX,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
+import { IconCloudX } from "../ui/generated/glass-icons.tsx";
 import { type Href, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";

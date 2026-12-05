@@ -5,7 +5,7 @@ import {
   IconLink,
   IconRefresh,
   IconWorld,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Image, Linking, View } from "react-native";

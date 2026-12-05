@@ -11,7 +11,7 @@ import {
   IconPinnedOff,
   IconPlus,
   IconX,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { type MutableRefObject, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

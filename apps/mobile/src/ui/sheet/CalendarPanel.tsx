@@ -7,7 +7,7 @@ import {
   sameMonth,
   startOfWeek,
 } from "@nookly/shared/calendar-grid";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconChevronRight } from "../generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSetting } from "../../data/settings.ts";

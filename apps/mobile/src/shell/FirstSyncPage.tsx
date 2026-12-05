@@ -4,7 +4,11 @@ import {
   filesProgress,
   migrationSummary,
 } from "@nookly/shared/sync";
-import { IconAlertTriangle, IconCircleCheck, IconCircleDashed } from "@tabler/icons-react-native";
+import {
+  IconAlertTriangle,
+  IconCircleCheck,
+  IconCircleDashed,
+} from "../ui/generated/glass-icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";

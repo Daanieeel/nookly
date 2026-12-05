@@ -1,5 +1,5 @@
 import type { TermTypeDef } from "@nookly/shared/academic";
-import { IconFlower, IconLeaf, IconSnowflake, IconSun } from "@tabler/icons-react-native";
+import { IconFlower, IconLeaf, IconSnowflake, IconSun } from "../ui/generated/glass-icons.tsx";
 import type { Option } from "../ui/sheet/OptionList.tsx";
 import type { GlyphIcon } from "../ui/kit/Glyph.tsx";
 import type { TintName } from "../ui/tokens.ts";

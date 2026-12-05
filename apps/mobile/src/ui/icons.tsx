@@ -45,8 +45,8 @@ import {
   IconNotes,
   IconReportAnalytics,
   IconToolsKitchen2,
-  type Icon,
-} from "@tabler/icons-react-native";
+} from "./generated/glass-icons.tsx";
+import type { Icon } from "./glass-icon.tsx";
 import { Text as NativeText, View } from "react-native";
 import { useTheme } from "./theme.ts";
 

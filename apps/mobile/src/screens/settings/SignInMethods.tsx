@@ -9,13 +9,8 @@ import {
   signInDetail,
   signInProviders,
 } from "@nookly/shared/api";
-import {
-  type Icon as TablerIcon,
-  IconLock,
-  IconMail,
-  IconStar,
-  IconUnlink,
-} from "@tabler/icons-react-native";
+import { IconLock, IconMail, IconStar, IconUnlink } from "../../ui/generated/glass-icons.tsx";
+import type { Icon } from "../../ui/glass-icon.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
 import { useAppData } from "../../data/context.tsx";
@@ -38,7 +33,7 @@ const ACTION_ICONS = {
   email: IconMail,
   password: IconLock,
   disconnect: IconUnlink,
-} satisfies Record<SignInActionId, TablerIcon>;
+} satisfies Record<SignInActionId, Icon>;
 
 /// One way of signing in. A connected one opens what can be done with it; the others are
 /// connected by a tap.

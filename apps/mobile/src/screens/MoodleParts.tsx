@@ -6,7 +6,7 @@ import {
   IconLock,
   IconPuzzle,
   IconWifiOff,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Image, View } from "react-native";

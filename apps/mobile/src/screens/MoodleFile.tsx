@@ -7,7 +7,7 @@ import {
   suggestTitles,
 } from "@nookly/shared/moodle/import";
 import { moodleWebUrl } from "@nookly/shared/moodle/path";
-import { IconFileImport, IconSchool, IconTag, IconX } from "@tabler/icons-react-native";
+import { IconFileImport, IconSchool, IconTag, IconX } from "../ui/generated/glass-icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";

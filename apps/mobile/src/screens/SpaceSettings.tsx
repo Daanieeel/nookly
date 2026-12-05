@@ -6,7 +6,7 @@ import {
   updateLabel,
 } from "@nookly/shared/data";
 import { MODULE_LABELS, type ModuleKey, isModuleKey, removalGroup } from "@nookly/shared/modules";
-import { IconChevronRight, IconLayoutGridAdd, IconTrash } from "@tabler/icons-react-native";
+import { IconChevronRight, IconLayoutGridAdd, IconTrash } from "../ui/generated/glass-icons.tsx";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";

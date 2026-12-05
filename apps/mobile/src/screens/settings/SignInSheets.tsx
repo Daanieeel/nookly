@@ -1,5 +1,5 @@
 import { EMAIL_CHANGE_COPY, codeSentText, emailSchema, errorToShow } from "@nookly/shared/api";
-import { IconDeviceMobile, IconLogout, IconMail } from "@tabler/icons-react-native";
+import { IconDeviceMobile, IconLogout, IconMail } from "../../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { useAppData } from "../../data/context.tsx";

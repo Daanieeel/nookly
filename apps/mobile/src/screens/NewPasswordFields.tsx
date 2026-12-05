@@ -1,5 +1,5 @@
 import { checkNewPassword } from "@nookly/shared/api";
-import { IconLock } from "@tabler/icons-react-native";
+import { IconLock } from "../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { useSyncState } from "../data/context.tsx";
 import { Field } from "../ui/Field.tsx";

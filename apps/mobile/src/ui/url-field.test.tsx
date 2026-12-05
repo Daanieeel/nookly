@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { useState } from "react";
 import { Text } from "react-native";
-import { IconServer } from "@tabler/icons-react-native";
+import { IconServer } from "./generated/glass-icons.tsx";
 import { UrlField } from "./UrlField.tsx";
 
 function Harness({ initial = "" }: { initial?: string }) {

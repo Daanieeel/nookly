@@ -9,7 +9,7 @@ import {
   IconLock,
   IconSearch,
   IconShare,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { File } from "expo-file-system";
 import { Stack } from "expo-router";

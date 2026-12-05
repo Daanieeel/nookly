@@ -8,7 +8,7 @@ import {
   updateExam,
 } from "@nookly/shared/data";
 import { useEntityMenu } from "./entity-actions.tsx";
-import { IconCalendarStats } from "@tabler/icons-react-native";
+import { IconCalendarStats } from "../ui/generated/glass-icons.tsx";
 import Svg, { Polyline } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";

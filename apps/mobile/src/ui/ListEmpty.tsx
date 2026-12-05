@@ -1,4 +1,4 @@
-import { IconFilter } from "@tabler/icons-react-native";
+import { IconFilter } from "./generated/glass-icons.tsx";
 import type { GlyphIcon } from "./kit/Glyph.tsx";
 import { EmptyState } from "./kit/States.tsx";
 

@@ -2,7 +2,7 @@ import { Grid } from "../ui/Grid.tsx";
 import { useIsTablet } from "../ui/pane.tsx";
 import { moodleWebUrl } from "@nookly/shared/moodle/path";
 import { firstNameOf } from "@nookly/shared/moodle/format";
-import { IconLock, IconSchool, IconWorld } from "@tabler/icons-react-native";
+import { IconLock, IconSchool, IconWorld } from "../ui/generated/glass-icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";

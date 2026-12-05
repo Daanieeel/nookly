@@ -1,5 +1,5 @@
 import { type EntityRecord, renameEntity, restoreEntity, trashEntity } from "@nookly/shared/data";
-import { IconMoodSmile, IconPencil, IconTrash } from "@tabler/icons-react-native";
+import { IconMoodSmile, IconPencil, IconTrash } from "../../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { useLocalWrite } from "../../data/context.tsx";
 import { SEPARATOR, type MenuEntry } from "../../ui/menu.tsx";

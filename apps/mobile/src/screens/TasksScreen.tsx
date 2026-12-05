@@ -19,7 +19,7 @@ import {
   IconPin,
   IconTag,
   IconPlus,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";

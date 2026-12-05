@@ -15,7 +15,7 @@ import {
 import { fireEvent, waitFor } from "expo-router/testing-library";
 import { RecordingMenu } from "../test/menu.ts";
 import { renderScreens, testData } from "../test/render.tsx";
-import { IconFeather } from "@tabler/icons-react-native";
+import { IconFeather } from "../ui/generated/glass-icons.tsx";
 import { choose, openRow } from "../test/sheet.ts";
 import { StyleSheet } from "react-native";
 import { semantic } from "../ui/tokens.ts";

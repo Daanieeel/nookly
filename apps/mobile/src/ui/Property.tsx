@@ -1,4 +1,4 @@
-import { IconSelector } from "@tabler/icons-react-native";
+import { IconSelector } from "./generated/glass-icons.tsx";
 import { Children, cloneElement, isValidElement, type ReactNode, type RefObject } from "react";
 import { Pressable, View, type ViewInstance } from "react-native";
 import { Glyph } from "./kit/Glyph.tsx";

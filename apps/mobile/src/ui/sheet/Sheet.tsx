@@ -1,4 +1,4 @@
-import { IconChevronLeft } from "@tabler/icons-react-native";
+import { IconChevronLeft } from "../generated/glass-icons.tsx";
 import { RevealProvider } from "../reveal.ts";
 import {
   type ReactNode,

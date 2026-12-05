@@ -42,7 +42,7 @@ import {
   IconTag,
   IconToolsKitchen2,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { File } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";

@@ -1,4 +1,4 @@
-import { IconPin } from "@tabler/icons-react-native";
+import { IconPin } from "../ui/generated/glass-icons.tsx";
 import { useEntityMenu } from "./entity-actions.tsx";
 import { EntitySwipe } from "./EntitySwipe.tsx";
 import { useRouter } from "expo-router";

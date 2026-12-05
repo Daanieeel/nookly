@@ -13,8 +13,8 @@ import {
   IconServer,
   IconShieldLock,
   IconTrash,
-  type Icon as TablerIcon,
-} from "@tabler/icons-react-native";
+} from "../../ui/generated/glass-icons.tsx";
+import type { Icon } from "../../ui/glass-icon.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
@@ -54,7 +54,7 @@ import { SignInMethods } from "./SignInMethods.tsx";
 /// then how the account signs in and deleting it. Quiet: a line says nothing it need not.
 
 interface StatusLine {
-  icon: TablerIcon;
+  icon: Icon;
   text: string;
   tone: CardTone;
 }
@@ -286,7 +286,7 @@ function SignedOutCard() {
 }
 
 /// The icon of a device, from what it says it is.
-function deviceIcon(session: Session): TablerIcon {
+function deviceIcon(session: Session): Icon {
   if (/ipad|tablet/i.test(session.deviceName)) return IconDeviceTablet;
   if (session.platform === "ios" || session.platform === "android") return IconDeviceMobile;
   if (["macos", "windows", "linux"].includes(session.platform)) return IconDeviceLaptop;

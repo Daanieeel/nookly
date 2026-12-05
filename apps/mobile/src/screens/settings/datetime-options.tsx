@@ -3,7 +3,7 @@ import {
   countryForTimezone,
   countryNameForTimezone,
 } from "@nookly/frontend/lib/timezone-countries";
-import { IconWorld } from "@tabler/icons-react-native";
+import { IconWorld } from "../../ui/generated/glass-icons.tsx";
 import { Text } from "react-native";
 import { useSemanticPair } from "../../ui/kit/scheme.ts";
 import type { Option } from "../../ui/sheet/OptionList.tsx";

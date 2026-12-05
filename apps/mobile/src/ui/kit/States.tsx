@@ -1,4 +1,4 @@
-import { IconAlertTriangle } from "@tabler/icons-react-native";
+import { IconAlertTriangle } from "../generated/glass-icons.tsx";
 import { ActivityIndicator, View } from "react-native";
 import { Button } from "../Button.tsx";
 import { CORNER, RADIUS, SPACE, TINT, elevation } from "../tokens.ts";
