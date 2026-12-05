@@ -266,7 +266,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <GlassIconLooks>
-        <TooltipProvider delayDuration={300}>
+        <TooltipProvider>
           <Shell />
         </TooltipProvider>
       </GlassIconLooks>

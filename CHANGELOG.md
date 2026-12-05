@@ -8,6 +8,12 @@ All notable changes to Nookly are listed here.
 
 - Decks can now be imported from Anki and exported to Anki. Use the new Import button on the Decks page (or Import anywhere) and pick an Anki file (.apkg) to get a new deck with its cards and pictures, or choose Export as Anki Deck from a deck's menu to open it in Anki. Cards you import start as new, and Anki cloze notes are left out and counted in the preview.
 
+## 1.3.7 (2026-12-04)
+
+### Changed
+
+- Tooltips now appear after you rest the pointer on something for a moment, so they no longer get in the way. Move to something right next to it and the next one appears right away.
+
 ## 1.3.6 (2026-12-04)
 
 ### Added
