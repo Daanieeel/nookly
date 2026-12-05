@@ -1,5 +1,5 @@
 import { ICON_LIBRARY_NAMES, iconLibraryValue } from "@nookly/shared/icons";
-import { IconMoodSmile } from "@tabler/icons-react-native";
+import { IconMoodSmile } from "./generated/glass-icons.tsx";
 import { Text as NativeText, View } from "react-native";
 import { Button } from "./Button.tsx";
 import { ICON_LIBRARY } from "./icons.tsx";

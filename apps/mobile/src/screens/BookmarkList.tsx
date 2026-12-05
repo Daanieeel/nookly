@@ -22,7 +22,7 @@ import {
   IconList,
   IconTag,
   IconWorld,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { isSharedSpace } from "@nookly/shared/api";
 import { useQueryClient } from "@tanstack/react-query";

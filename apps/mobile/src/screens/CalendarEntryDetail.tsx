@@ -12,7 +12,7 @@ import {
   IconSun,
   IconRepeat,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

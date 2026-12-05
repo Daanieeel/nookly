@@ -1,4 +1,4 @@
-import { IconDeviceFloppy, IconStack2 } from "@tabler/icons-react-native";
+import { IconDeviceFloppy, IconStack2 } from "./generated/glass-icons.tsx";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Button } from "./Button.tsx";

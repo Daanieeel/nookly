@@ -23,7 +23,7 @@ import {
   IconFolder,
   IconTrash,
   IconTrashX,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { spaceOption } from "./option-badges.tsx";
 import { Row, Section } from "../ui/Row.tsx";
 import { useMenu } from "../ui/menu.tsx";

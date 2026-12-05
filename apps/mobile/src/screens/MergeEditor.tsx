@@ -1,5 +1,5 @@
 import { type ConflictView, type DiffLine, combinedText, diffLines } from "@nookly/shared/sync";
-import { IconAlertTriangle, IconCheck, IconGitCompare } from "@tabler/icons-react-native";
+import { IconAlertTriangle, IconCheck, IconGitCompare } from "../ui/generated/glass-icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { View } from "react-native";

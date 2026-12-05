@@ -1,5 +1,5 @@
 import { PointerPressable } from "./PointerPressable.tsx";
-import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react-native";
+import { IconChevronDown, IconChevronUp, IconSelector } from "./generated/glass-icons.tsx";
 import { type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 import { cn } from "./classes.ts";

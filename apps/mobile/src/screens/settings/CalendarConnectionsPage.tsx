@@ -1,4 +1,4 @@
-import { IconLink, IconLogout, IconRefresh, IconSchool } from "@tabler/icons-react-native";
+import { IconLink, IconLogout, IconRefresh, IconSchool } from "../../ui/generated/glass-icons.tsx";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";

@@ -8,7 +8,7 @@ import {
   resolveTermDates,
 } from "@nookly/shared/academic";
 import { createSemester, listSemesters, setCurrentSemester } from "@nookly/shared/data";
-import { IconChevronLeft, IconX } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconX } from "../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { useLocalWrite } from "../data/context.tsx";

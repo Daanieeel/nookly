@@ -1,11 +1,7 @@
 import { type LegalPage, deviceLocale, legalUrl } from "@nookly/shared/api";
-import {
-  IconFileText,
-  IconInfoCircle,
-  IconLock,
-  IconBrandGithub,
-  type Icon,
-} from "@tabler/icons-react-native";
+import { IconFileText, IconInfoCircle, IconLock } from "../ui/generated/glass-icons.tsx";
+import type { Icon } from "../ui/glass-icon.tsx";
+import { IconBrandGithub } from "@tabler/icons-react-native";
 import type { ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Text } from "../ui/Text.tsx";

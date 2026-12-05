@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react-native";
+import { IconX } from "../ui/generated/glass-icons.tsx";
 import type { Option } from "../ui/sheet/OptionList.tsx";
 import { courseOption, examOption } from "./option-badges.tsx";
 import { useCourses, useExams } from "../data/queries.ts";

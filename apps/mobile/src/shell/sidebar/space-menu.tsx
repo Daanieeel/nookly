@@ -8,7 +8,7 @@ import {
   IconSettings,
   IconTag,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";

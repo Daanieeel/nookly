@@ -32,7 +32,7 @@ import {
   IconUserCircle,
   IconStarOff,
   IconX,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import type { Option } from "../ui/sheet/OptionList.tsx";
 import { useRouter } from "expo-router";
 import { type ReactNode, useState } from "react";

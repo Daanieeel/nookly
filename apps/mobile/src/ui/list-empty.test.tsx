@@ -1,4 +1,4 @@
-import { IconClipboardList } from "@tabler/icons-react-native";
+import { IconClipboardList } from "./generated/glass-icons.tsx";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ListEmpty } from "./ListEmpty.tsx";
 

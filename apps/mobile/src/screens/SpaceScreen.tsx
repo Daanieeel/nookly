@@ -1,8 +1,8 @@
 import { MODULE_LABELS, type ModuleKey, isModuleKey } from "@nookly/shared/modules";
 import { PageActions } from "../ui/page-actions.tsx";
-import { IconSettings } from "@tabler/icons-react-native";
+import { IconSettings } from "../ui/generated/glass-icons.tsx";
 import { Stack, useRouter } from "expo-router";
-import { IconFileImport } from "@tabler/icons-react-native";
+import { IconFileImport } from "../ui/generated/glass-icons.tsx";
 import { View } from "react-native";
 import { useSpaceModules, useSpaces } from "../data/queries.ts";
 import { MODULE_ICONS } from "../ui/icons.tsx";

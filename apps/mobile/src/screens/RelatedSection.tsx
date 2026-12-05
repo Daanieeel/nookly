@@ -7,7 +7,7 @@ import {
   createRelationship,
   unrelate,
 } from "@nookly/shared/data";
-import { IconUnlink, IconPlus, IconTag } from "@tabler/icons-react-native";
+import { IconUnlink, IconPlus, IconTag } from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";

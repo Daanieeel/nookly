@@ -1,4 +1,4 @@
-import type { Icon } from "@tabler/icons-react-native";
+import type { Icon } from "./glass-icon.tsx";
 import { type ReactNode, useCallback, useState } from "react";
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

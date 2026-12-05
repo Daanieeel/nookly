@@ -1,4 +1,4 @@
-import { IconChevronDown, IconChevronUp, IconX } from "@tabler/icons-react-native";
+import { IconChevronDown, IconChevronUp, IconX } from "../ui/generated/glass-icons.tsx";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { create } from "zustand";

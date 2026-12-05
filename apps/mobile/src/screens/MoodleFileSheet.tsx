@@ -1,6 +1,6 @@
 import { fileWithOrigin, getEntity } from "@nookly/shared/data";
 import { originOf } from "@nookly/shared/moodle/import";
-import { IconArrowLeft, IconBook2, IconSchool } from "@tabler/icons-react-native";
+import { IconArrowLeft, IconBook2, IconSchool } from "../ui/generated/glass-icons.tsx";
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";

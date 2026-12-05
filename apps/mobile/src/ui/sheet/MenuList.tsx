@@ -1,5 +1,5 @@
 import { PointerPressable } from "../PointerPressable.tsx";
-import { IconCheck, IconChevronRight } from "@tabler/icons-react-native";
+import { IconCheck, IconChevronRight } from "../generated/glass-icons.tsx";
 import { type ComponentType, Fragment, type ReactNode, useContext } from "react";
 import { View } from "react-native";
 import { cn } from "../classes.ts";

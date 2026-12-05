@@ -5,7 +5,7 @@ import {
   IconPinned,
   IconPinnedOff,
   IconTrash,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useWrite } from "../data/context.tsx";

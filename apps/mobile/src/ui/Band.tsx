@@ -1,4 +1,4 @@
-import { IconChevronDown, IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronDown, IconChevronRight } from "./generated/glass-icons.tsx";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Badge } from "./Badge.tsx";

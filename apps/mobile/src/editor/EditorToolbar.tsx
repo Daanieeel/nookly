@@ -18,7 +18,7 @@ import {
   IconListNumbers,
   IconQuote,
   IconStrikethrough,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import type { ComponentType } from "react";
 import { ScrollView, View } from "react-native";
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-reanimated";

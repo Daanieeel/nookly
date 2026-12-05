@@ -5,7 +5,7 @@ import {
   recheckWays,
   submitRecheck,
 } from "@nookly/shared/api";
-import { IconLock } from "@tabler/icons-react-native";
+import { IconLock } from "../ui/generated/glass-icons.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { View } from "react-native";

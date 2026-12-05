@@ -1,4 +1,4 @@
-import { IconLock, IconLockOpen } from "@tabler/icons-react-native";
+import { IconLock, IconLockOpen } from "./generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button } from "./Button.tsx";

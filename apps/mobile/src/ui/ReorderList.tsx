@@ -1,4 +1,4 @@
-import { IconGripVertical } from "@tabler/icons-react-native";
+import { IconGripVertical } from "./generated/glass-icons.tsx";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

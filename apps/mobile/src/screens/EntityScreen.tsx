@@ -1,6 +1,6 @@
 import { useAnchor } from "../ui/sheet/anchor.ts";
 import { type EntityRecord, markOpened, renameEntity } from "@nookly/shared/data";
-import { IconDots, IconSearch } from "@tabler/icons-react-native";
+import { IconDots, IconSearch } from "../ui/generated/glass-icons.tsx";
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";

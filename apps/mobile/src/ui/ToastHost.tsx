@@ -1,4 +1,4 @@
-import { IconX } from "@tabler/icons-react-native";
+import { IconX } from "./generated/glass-icons.tsx";
 import { useEffect } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button, IconButton } from "./Button.tsx";

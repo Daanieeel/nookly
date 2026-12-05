@@ -1,6 +1,6 @@
 import { type LabelRecord } from "@nookly/shared/data";
 import { type LabelCounts, UNLABELLED, labelCounts, togglePick } from "@nookly/shared/label-shelf";
-import { IconTag, IconTagOff } from "@tabler/icons-react-native";
+import { IconTag, IconTagOff } from "../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, IconButton } from "../ui/Button.tsx";

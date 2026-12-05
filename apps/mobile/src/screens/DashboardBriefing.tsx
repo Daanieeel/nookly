@@ -1,4 +1,4 @@
-import { IconCloudCheck, IconCloudOff } from "@tabler/icons-react-native";
+import { IconCloudCheck, IconCloudOff } from "../ui/generated/glass-icons.tsx";
 import { useIsFocused, useRouter } from "expo-router";
 import { useState } from "react";
 // The runs inside the sentence are plain native text, so they take its size and font.

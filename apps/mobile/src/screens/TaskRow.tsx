@@ -1,5 +1,5 @@
 import type { TaskRecord, TaskStatus } from "@nookly/shared/data";
-import { IconArrowBackUp, IconCalendarEvent } from "@tabler/icons-react-native";
+import { IconArrowBackUp, IconCalendarEvent } from "../ui/generated/glass-icons.tsx";
 import { RowDivider, useRowEdge } from "../ui/row-edge.tsx";
 import { useEntityMenu } from "./entity-actions.tsx";
 import { setTaskDates, setTaskStatus } from "@nookly/shared/data";

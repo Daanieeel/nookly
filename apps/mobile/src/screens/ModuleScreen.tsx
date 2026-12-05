@@ -1,6 +1,6 @@
 import { MODULE_ENTITY_TYPES, MODULE_LABELS, type ModuleKey } from "@nookly/shared/modules";
 import { type PageAction, PageActions } from "../ui/page-actions.tsx";
-import { IconCamera, IconPlus, IconWand } from "@tabler/icons-react-native";
+import { IconCamera, IconPlus, IconWand } from "../ui/generated/glass-icons.tsx";
 import { useEntityMenu } from "./entity-actions.tsx";
 import { EntitySwipe } from "./EntitySwipe.tsx";
 import { Stack, useRouter } from "expo-router";

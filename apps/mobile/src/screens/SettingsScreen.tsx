@@ -15,7 +15,7 @@ import {
   IconPalette,
   IconSettings,
   IconUserCircle,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { version } from "../../package.json";
 import { useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";

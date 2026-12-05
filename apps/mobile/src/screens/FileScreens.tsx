@@ -34,14 +34,14 @@ import {
 } from "./file-kinds.ts";
 import { useFileViewer } from "../ui/file-viewer.tsx";
 import {
-  IconBrandDropbox,
   IconCalendarEvent,
   IconCategory,
   IconFileText,
   IconLink,
   IconLock,
   IconRefresh,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
+import { IconBrandDropbox } from "@tabler/icons-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { File } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -54,7 +54,7 @@ import {
   IconPlus,
   IconSchool,
   IconTag,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { isUnsortedView } from "@nookly/shared/file-views";
 import { useStarterViews } from "./use-starter-views.ts";
 import { useLocalWrite, useTextReader } from "../data/context.tsx";

@@ -1,5 +1,5 @@
 import { buttonVariants } from "@nookly/ui/classes";
-import { IconAlertTriangle, IconCheck } from "@tabler/icons-react-native";
+import { IconAlertTriangle, IconCheck } from "./generated/glass-icons.tsx";
 import type { VariantProps } from "class-variance-authority";
 import { cloneElement, isValidElement, useEffect, useState } from "react";
 import {

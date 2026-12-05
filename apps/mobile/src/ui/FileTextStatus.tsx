@@ -15,7 +15,7 @@ import {
   IconLockOpen,
   IconRefresh,
   IconSearch,
-} from "@tabler/icons-react-native";
+} from "./generated/glass-icons.tsx";
 import { useState } from "react";
 import { View } from "react-native";
 import { useLocalWrite, useSyncState, useTextReader } from "../data/context.tsx";

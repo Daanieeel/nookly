@@ -35,7 +35,7 @@ import {
   IconSchool,
   IconFeather,
   IconNotes,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";

@@ -1,4 +1,4 @@
-import { IconMail } from "@tabler/icons-react-native";
+import { IconMail } from "../ui/generated/glass-icons.tsx";
 import type { ShareRole } from "@nookly/shared/api";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

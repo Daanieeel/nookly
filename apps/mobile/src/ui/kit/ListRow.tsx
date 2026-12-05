@@ -1,5 +1,5 @@
 import { usePointer } from "../pointer.ts";
-import { IconCheck, IconChevronRight } from "@tabler/icons-react-native";
+import { IconCheck, IconChevronRight } from "../generated/glass-icons.tsx";
 import type { ReactNode } from "react";
 import {
   type AccessibilityRole,

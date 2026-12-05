@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "1.6.0",
+      "date": "2026-12-05",
+      "highlights": [
+        {
+          "title": "Glass icons on your phone",
+          "description": "The iPhone and iPad app now draws the same soft glass icons as your computer, so every module, button and menu looks the same on both.",
+          "icon": "device-mobile",
+          "tag": "Improved"
+        }
+      ],
+      "more": {
+        "Fixed": [
+          "Fixed the iPhone and iPad app closing right after opening when it had files waiting to upload."
+        ]
+      }
+    },
+    {
       "version": "1.5.1",
       "date": "2026-12-05",
       "highlights": [],

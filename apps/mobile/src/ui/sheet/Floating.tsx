@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconX } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconX } from "../generated/glass-icons.tsx";
 import { BlurView } from "expo-blur";
 import { type ReactNode, useEffect, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";

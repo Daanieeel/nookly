@@ -1,4 +1,4 @@
-import type { Icon as TablerIcon } from "@tabler/icons-react-native";
+import type { Icon } from "../glass-icon.tsx";
 import { type ReactNode, useEffect, useState } from "react";
 import { View } from "react-native";
 import { Button } from "../Button.tsx";
@@ -20,7 +20,7 @@ interface ConfirmAction {
 
 /// One short line of what happens, led by an icon.
 export interface ConfirmPoint {
-  icon: TablerIcon;
+  icon: Icon;
   text: string;
   tone?: "caution";
 }

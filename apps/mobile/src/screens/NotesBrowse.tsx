@@ -1,4 +1,4 @@
-import { IconPin, IconSchool } from "@tabler/icons-react-native";
+import { IconPin, IconSchool } from "../ui/generated/glass-icons.tsx";
 import {
   type NoteGroupBy,
   type NoteGrouping,

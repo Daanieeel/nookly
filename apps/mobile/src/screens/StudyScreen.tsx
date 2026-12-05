@@ -8,7 +8,7 @@ import {
   undoReview,
 } from "@nookly/shared/data";
 import { Card } from "../ui/kit/Card.tsx";
-import { IconArrowBackUp, IconConfetti, IconX } from "@tabler/icons-react-native";
+import { IconArrowBackUp, IconConfetti, IconX } from "../ui/generated/glass-icons.tsx";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";

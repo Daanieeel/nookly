@@ -1,4 +1,4 @@
-import { IconCalendarEvent } from "@tabler/icons-react-native";
+import { IconCalendarEvent } from "./generated/glass-icons.tsx";
 import { render } from "@testing-library/react-native";
 import { Property } from "./Property.tsx";
 import { TINT } from "./tokens.ts";

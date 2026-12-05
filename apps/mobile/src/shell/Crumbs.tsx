@@ -7,8 +7,8 @@ import {
   IconSearch,
   IconSettings,
   IconTrash,
-  type Icon,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
+import type { Icon } from "../ui/glass-icon.tsx";
 import { Fragment, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useEntity, useParentTask, useSpaces } from "../data/queries.ts";

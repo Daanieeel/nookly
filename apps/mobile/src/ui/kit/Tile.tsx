@@ -1,4 +1,4 @@
-import { IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronRight } from "../generated/glass-icons.tsx";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";

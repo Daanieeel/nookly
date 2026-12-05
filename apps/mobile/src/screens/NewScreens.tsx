@@ -18,7 +18,7 @@ import {
   updateBookmark,
 } from "@nookly/shared/data";
 import type { LocalDb } from "@nookly/shared/data";
-import { IconMapPin, IconX } from "@tabler/icons-react-native";
+import { IconMapPin, IconX } from "../ui/generated/glass-icons.tsx";
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";

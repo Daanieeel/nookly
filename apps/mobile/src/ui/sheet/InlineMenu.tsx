@@ -1,4 +1,4 @@
-import { IconCheck, IconSelector } from "@tabler/icons-react-native";
+import { IconCheck, IconSelector } from "../generated/glass-icons.tsx";
 import { useEffect, useRef, useState } from "react";
 import {
   Modal,

@@ -1,4 +1,4 @@
-import { IconCalendarEvent, IconX } from "@tabler/icons-react-native";
+import { IconCalendarEvent, IconX } from "../generated/glass-icons.tsx";
 import { View } from "react-native";
 import { localDay } from "../../screens/dates.ts";
 import { haptic } from "../haptics.ts";

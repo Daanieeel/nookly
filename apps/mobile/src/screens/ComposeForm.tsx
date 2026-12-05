@@ -6,7 +6,7 @@ import {
   IconLink,
   IconSchool,
   IconTag,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { useLocalWrite } from "../data/context.tsx";

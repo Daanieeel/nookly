@@ -1,5 +1,5 @@
 import { CODE_LANGUAGE_MARKS } from "@nookly/frontend/lib/code-language-marks";
-import { IconFileCode } from "@tabler/icons-react-native";
+import { IconFileCode } from "./generated/glass-icons.tsx";
 import { SvgXml } from "react-native-svg";
 import { useSemanticPair } from "./kit/scheme.ts";
 import type { Option } from "./sheet/OptionList.tsx";

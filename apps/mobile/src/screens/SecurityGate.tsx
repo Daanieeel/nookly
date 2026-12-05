@@ -7,7 +7,7 @@ import {
   isWrongCode,
   runSecurityAction,
 } from "@nookly/shared/api";
-import { IconCopy, IconDeviceMobile, IconKey, IconMail } from "@tabler/icons-react-native";
+import { IconCopy, IconDeviceMobile, IconKey, IconMail } from "../ui/generated/glass-icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { View } from "react-native";

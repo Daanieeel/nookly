@@ -1,4 +1,4 @@
-import { IconSelector } from "@tabler/icons-react-native";
+import { IconSelector } from "./generated/glass-icons.tsx";
 import { type ReactNode, type RefObject, useState } from "react";
 import { Pressable, View, type ViewInstance } from "react-native";
 import { FormRow, RowLabel } from "./kit/Form.tsx";

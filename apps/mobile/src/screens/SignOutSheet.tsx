@@ -5,7 +5,7 @@ import {
   IconDeviceMobile,
   IconFileOff,
   IconFolder,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";

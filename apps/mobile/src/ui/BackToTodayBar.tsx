@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconChevronRight } from "./generated/glass-icons.tsx";
 import { StyleSheet, View } from "react-native";
 import { Button } from "./Button.tsx";
 import { Floating } from "./floating.tsx";

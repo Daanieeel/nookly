@@ -1,5 +1,5 @@
 import { haptic } from "../haptics.ts";
-import { IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronRight } from "../generated/glass-icons.tsx";
 import { Children, type ComponentType, type ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { cn } from "../classes.ts";

@@ -6,7 +6,7 @@ import {
   IconFile,
   IconLink,
   IconMessages,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
 import type { GlyphIcon } from "../ui/kit/Glyph.tsx";
 import type { TintName } from "../ui/tokens.ts";
 import { KIND_ICONS } from "../screens/file-kinds.ts";

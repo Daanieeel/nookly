@@ -1,6 +1,5 @@
 import type { RecipeTag } from "@nookly/shared/data";
 import {
-  type Icon,
   IconBolt,
   IconBread,
   IconCake,
@@ -14,7 +13,8 @@ import {
   IconSeeding,
   IconSoup,
   IconTag,
-} from "@tabler/icons-react-native";
+} from "../ui/generated/glass-icons.tsx";
+import type { Icon } from "../ui/glass-icon.tsx";
 import { View } from "react-native";
 import { Text } from "../ui/Text.tsx";
 import { useScheme } from "../ui/kit/scheme.ts";

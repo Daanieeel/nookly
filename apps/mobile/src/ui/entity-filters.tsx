@@ -5,7 +5,7 @@ import {
   addDaysTo,
   type WeekStart,
 } from "@nookly/shared/calendar-grid";
-import { IconClockEdit, IconClockPlus, IconPin } from "@tabler/icons-react-native";
+import { IconClockEdit, IconClockPlus, IconPin } from "./generated/glass-icons.tsx";
 import { z } from "zod";
 import { useSetting } from "../data/settings.ts";
 import { localDay } from "../screens/dates.ts";
