@@ -7,7 +7,7 @@ import {
   issueUrl,
   missingField,
 } from "@nookly/shared/issue-draft";
-import { IconAlertTriangle, IconCategory, IconDatabase } from "@tabler/icons-react-native";
+import { IconAlertTriangle, IconCategory, IconDatabase } from "../../ui/generated/glass-icons.tsx";
 import { useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { version } from "../../../package.json";
