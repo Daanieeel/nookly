@@ -102,6 +102,9 @@ ipc_commands![
     portable::preview_entity_text,
     portable::import_entity_json,
     portable::import_entity_text,
+    portable::export_entity_archive,
+    portable::preview_entity_archive,
+    portable::import_entity_archive,
     notes::get_note_code_language,
     notes::set_note_code_language,
     courses::create_course,
@@ -4618,6 +4621,82 @@ fn portable_commands_refuse_what_they_cannot_import_and_create_nothing() {
         "render_entity_json",
         json!({ "entityId": MISSING }),
         "NotFound",
+    );
+}
+
+#[test]
+fn portable_commands_move_a_deck_through_an_anki_package() {
+    let h = Harness::new();
+    let space = h.space("S");
+    let other = h.space("Other");
+    let deck = h.deck(&space);
+    h.card(&deck);
+    let package = h.dir.path().join("deck.apkg");
+    let path = package.to_string_lossy().to_string();
+
+    let left = h.ok(
+        "export_entity_archive",
+        json!({ "entityId": deck, "path": path }),
+    );
+    assert_eq!(left, json!([]));
+    assert!(package.exists());
+
+    // What it would create, without creating it, and then the deck itself.
+    let before = h.db(|c| db::entities::list_entities(c, None, false).unwrap().len());
+    let preview = h.ok("preview_entity_archive", json!({ "path": path }));
+    assert_eq!(
+        (preview["kind"].as_str(), preview["count"].as_u64()),
+        (Some("deck"), Some(1))
+    );
+    assert_eq!(
+        h.db(|c| db::entities::list_entities(c, None, false).unwrap().len()),
+        before
+    );
+    let imported = id_of(&h.ok(
+        "import_entity_archive",
+        json!({ "spaceId": other, "path": path }),
+    ));
+    assert_ne!(imported, deck);
+    let cards = h.db(|c| db::decks::list_cards(c, &imported, false).unwrap());
+    assert_eq!(
+        cards
+            .iter()
+            .map(|c| (c.front.as_str(), c.back.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("Q", "A")]
+    );
+
+    // Not a package, a missing file, and an entity that is not a deck: refused, nothing made.
+    let text = h
+        .dir
+        .file("deck-as-text.apkg", b"{ \"not\": \"a package\" }");
+    let task = h.task(&space, "Task");
+    let before = h.db(|c| db::entities::list_entities(c, None, false).unwrap().len());
+    h.app_err(
+        "import_entity_archive",
+        json!({ "spaceId": other, "path": text.to_string_lossy() }),
+        "InvalidInput",
+    );
+    h.app_err(
+        "preview_entity_archive",
+        json!({ "path": h.dir.path().join("missing.apkg").to_string_lossy() }),
+        "Io",
+    );
+    h.app_err(
+        "preview_entity_archive",
+        json!({ "path": h.dir.path().join("deck.json").to_string_lossy() }),
+        "InvalidInput",
+    );
+    let refused = h.dir.path().join("task.apkg");
+    h.app_err(
+        "export_entity_archive",
+        json!({ "entityId": task, "path": refused.to_string_lossy() }),
+        "InvalidInput",
+    );
+    assert!(!refused.exists());
+    assert_eq!(
+        h.db(|c| db::entities::list_entities(c, None, false).unwrap().len()),
+        before
     );
 }
 

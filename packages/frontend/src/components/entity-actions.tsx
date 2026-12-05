@@ -28,9 +28,9 @@ import { RelationshipGraphPanel } from "#/features/relationships/RelationshipGra
 import { ExportPageDialog } from "#/features/page-export/ExportPageDialog.tsx";
 import { ShareFileButton, ShareFileMenuItem } from "#/features/files/ShareFile.tsx";
 import { ShareButton, ShareMenuSub } from "#/features/notes/SharePage.tsx";
-import { SaveNooklyFileItem } from "#/features/portable/save-nookly-file.tsx";
+import { SaveAnkiFileItem, SaveNooklyFileItem } from "#/features/portable/save-nookly-file.tsx";
 import { refineJotIntoNote } from "#/features/notes/refine-jot.ts";
-import { isPortableType } from "#/lib/api/portable.ts";
+import { hasArchiveFormat, isPortableType } from "#/lib/api/portable.ts";
 import type { Entity } from "#/lib/api/types.ts";
 import { labelForType } from "#/lib/entity-title.ts";
 import { cn } from "@nookly/ui/lib/utils";
@@ -159,6 +159,9 @@ export function EntityActions({
             <>
               <DropdownMenuSeparator />
               <SaveNooklyFileItem entity={entity} onDone={closeMenu} />
+              {hasArchiveFormat(entity.type) && (
+                <SaveAnkiFileItem entity={entity} onDone={closeMenu} />
+              )}
             </>
           )}
           <DropdownMenuSeparator />

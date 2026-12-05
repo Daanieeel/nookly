@@ -59,3 +59,42 @@ describe("the right click export of a Nookly file", () => {
     });
   });
 });
+
+describe("the right click export for Anki", () => {
+  const ankiAction = () => {
+    const found = actionsFor("entity").find((a) => a.id === "export-anki-deck");
+    if (!found) throw new Error("the Anki export action is not registered");
+    return found;
+  };
+
+  it("is offered for a deck and for nothing else", () => {
+    const action = ankiAction();
+    expect(action.group).toBe("share");
+    expect(action.when?.({ entity: makeEntity({ type: "index_card_deck" }) })).toBe(true);
+    for (const type of ["task", "assignment", "note", "jot", "course", "file"]) {
+      expect(action.when?.({ entity: makeEntity({ type }) })).toBe(false);
+    }
+  });
+
+  it("saves the deck as an Anki package through the save dialog", async () => {
+    mockCommand("plugin:dialog|save", "/tmp/Deck.apkg");
+    mockCommand("export_entity_archive", []);
+    const entity = makeEntity({ id: "d1", type: "index_card_deck", title: "Deck" });
+    const run = ankiAction().run;
+    if (!run) throw new Error("no run");
+    await run(
+      { entity },
+      {
+        queryClient: new QueryClient(),
+        close: () => {},
+        refresh: async () => {},
+        openPopover: () => {},
+        openDialog: () => {},
+      },
+    );
+    expect(callsOf("export_entity_archive")[0]).toEqual({
+      entityId: "d1",
+      path: "/tmp/Deck.apkg",
+    });
+  });
+});
