@@ -104,6 +104,7 @@ export function ModuleCard({ offer, onOpen }: { offer: ModuleOffer; onOpen: () =
   const { moduleKey } = offer;
   return (
     <article
+      data-glass-group=""
       // The card, and everything in it, takes the module's own color.
       // SAFETY: `--module-color` only ever receives a hex color of `MODULE_COLORS` —
       // `CSSProperties` just doesn't model custom properties.
@@ -172,7 +173,7 @@ export function ModuleDetail({ offer, onBack }: { offer: ModuleOffer; onBack: ()
         <ul className="flex flex-col gap-2.5">
           {MODULE_FEATURES[moduleKey].map((line) => (
             <li key={line} className="flex items-start gap-2.5 text-sm">
-              <span className="module-tint mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full">
+              <span className="module-tint mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm">
                 <IconCheck className="size-2.5" />
               </span>
               {line}
