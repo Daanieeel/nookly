@@ -1,4 +1,6 @@
 import {
+  listDecks,
+  listCards,
   createCourse,
   createSpace,
   createTask,
@@ -10,6 +12,9 @@ import { renderScreens, testData } from "../test/render.tsx";
 import { choose } from "../test/sheet.ts";
 import { FixedFilePicker } from "../test/menu.ts";
 import { ImportScreen } from "./ImportScreen.tsx";
+import { Folder } from "../anki/test-folder.ts";
+import { basic, buildPackage } from "../anki/test-package.ts";
+import { nodeEngine } from "../anki/test-sqlite.ts";
 
 async function setup(text: string | null) {
   const data = testData();
@@ -72,5 +77,62 @@ describe("importing a Nookly file", () => {
     expect(screen.getByRole("button", { name: "Import" }).props.accessibilityState.disabled).toBe(
       false,
     );
+  });
+
+  it("checks an Anki package, then makes its cards as a new deck", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Work", "#0070f3");
+    const png = Uint8Array.from([137, 80, 78, 71, 1]);
+    const bytes = await buildPackage(
+      "newest",
+      [basic('Name this<br><img src="cell.png">', "A <b>cell</b>"), basic("Capital", "Paris")],
+      [["cell.png", png]],
+    );
+    const folder = new Folder();
+    const screen = await renderScreens(
+      { index: () => <ImportScreen spaceId={space} />, "entity/[id]": () => null },
+      data,
+      "/",
+      {
+        filePicker: new FixedFilePicker(null, { name: "Cells.apkg", data: bytes }),
+        anki: { sqlite: nodeEngine, place: folder },
+      },
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Choose File" }));
+    expect(await screen.findByText("Biology")).toBeTruthy();
+    expect(screen.getByText("Cards arrive as new, with no review history")).toBeTruthy();
+    expect(screen.getByText("1 media file arrives as a new File")).toBeTruthy();
+    expect(screen.getByText("2 cards")).toBeTruthy();
+    // Nothing is made until it is asked for.
+    expect(await listDecks(data.db)).toHaveLength(0);
+    expect(folder.files.size).toBe(0);
+    await fireEvent.press(screen.getByRole("button", { name: "Import" }));
+    await waitFor(async () => expect(await listDecks(data.db)).toHaveLength(1));
+    const [deck] = await listDecks(data.db);
+    expect(await listCards(data.db, deck?.entity.id ?? "")).toHaveLength(2);
+    expect([...folder.files.values()]).toEqual([png]);
+    await waitFor(() => expect(screen.getPathname()).toMatch(/^\/entity\//));
+  });
+
+  it("says why an Anki package cannot be read and makes nothing", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Work", "#0070f3");
+    const screen = await renderScreens(
+      { index: () => <ImportScreen spaceId={space} />, "entity/[id]": () => null },
+      data,
+      "/",
+      {
+        filePicker: new FixedFilePicker(null, {
+          name: "Broken.apkg",
+          data: new TextEncoder().encode("nope"),
+        }),
+        anki: { sqlite: nodeEngine, place: new Folder() },
+      },
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Choose File" }));
+    expect(
+      await screen.findByText("This is not an Anki deck file (it is not a package)."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
   });
 });

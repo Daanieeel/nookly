@@ -785,6 +785,25 @@ export async function reviewedToday(db: LocalDb, deckId: string, since: Date): P
   return Number(row?.n ?? 0);
 }
 
+/// `create_deck` as statements, filed under an Exam or none, for an import that makes the
+/// deck together with its cards.
+export function createDeckStatements(
+  db: LocalDb,
+  spaceId: string,
+  title: string,
+  examId: string | null = null,
+) {
+  const { id, statements } = createEntityStatements(db, spaceId, "index_card_deck", title);
+  return {
+    id,
+    statements: [
+      ...statements,
+      { sql: "INSERT INTO index_card_decks (entity_id) VALUES (?)", params: [id] },
+      ...(examId ? relink(db, id, "deck-exam", examId) : []),
+    ],
+  };
+}
+
 /// `create_deck`, filed under an Exam or none.
 export async function createDeck(
   db: LocalDb,
@@ -792,12 +811,8 @@ export async function createDeck(
   title: string,
   examId: string | null = null,
 ): Promise<string> {
-  const { id, statements } = createEntityStatements(db, spaceId, "index_card_deck", title);
-  await write(db, [
-    ...statements,
-    { sql: "INSERT INTO index_card_decks (entity_id) VALUES (?)", params: [id] },
-    ...(examId ? relink(db, id, "deck-exam", examId) : []),
-  ]);
+  const { id, statements } = createDeckStatements(db, spaceId, title, examId);
+  await write(db, statements);
   return id;
 }
 
@@ -812,6 +827,32 @@ function faceOf(face: string | CardFace): CardFace {
   return text.success ? { text: text.data } : (face as CardFace);
 }
 
+export interface CreatedCard {
+  id: string;
+  statement: SqlStatement;
+}
+
+/// `create_card` as a statement. `at` is the moment it is made, when cards made together
+/// have to keep their order.
+export function createCardStatement(
+  db: LocalDb,
+  deckId: string,
+  front: string | CardFace,
+  back: string | CardFace,
+  at: string = iso(db),
+): CreatedCard {
+  const id = db.newId();
+  const [frontText, frontBlocks] = storedFace(faceOf(front));
+  const [backText, backBlocks] = storedFace(faceOf(back));
+  return {
+    id,
+    statement: {
+      sql: "INSERT INTO index_cards (id, deck_entity_id, front, back, front_blocks, back_blocks, due_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      params: [id, deckId, frontText, backText, frontBlocks, backBlocks, at, at, at],
+    },
+  };
+}
+
 /// `create_card`: each face as text or as blocks.
 export async function createCard(
   db: LocalDb,
@@ -819,16 +860,8 @@ export async function createCard(
   front: string | CardFace,
   back: string | CardFace,
 ): Promise<string> {
-  const id = db.newId();
-  const now = iso(db);
-  const [frontText, frontBlocks] = storedFace(faceOf(front));
-  const [backText, backBlocks] = storedFace(faceOf(back));
-  await write(db, [
-    {
-      sql: "INSERT INTO index_cards (id, deck_entity_id, front, back, front_blocks, back_blocks, due_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      params: [id, deckId, frontText, backText, frontBlocks, backBlocks, now, now, now],
-    },
-  ]);
+  const { id, statement } = createCardStatement(db, deckId, front, back);
+  await write(db, [statement]);
   return id;
 }
 

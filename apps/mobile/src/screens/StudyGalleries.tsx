@@ -8,11 +8,8 @@ import {
   type DeckRecord,
   type ExamRecord,
   type SemesterRecord,
-  importDeckFile,
 } from "@nookly/shared/data";
-import { File } from "expo-file-system";
-import { useLocalWrite } from "../data/context.tsx";
-import { Button, statusOf } from "../ui/Button.tsx";
+import { Button } from "../ui/Button.tsx";
 import { CORNER, RADIUS } from "../ui/tokens.ts";
 import { ListTitle } from "../ui/ListBar.tsx";
 import { useEntityMenu } from "./entity-actions.tsx";
@@ -482,15 +479,11 @@ export function DeckTile({ deck, examName }: { deck: DeckRecord; examName?: stri
   );
 }
 
-/// Brings in a deck written to a file, from the phone's files.
+/// Brings in a deck written to a file (a Nookly deck or an Anki package), from the phone's
+/// files: the import sheet checks what it holds before it makes anything.
 function ImportDeckButton({ spaceId }: { spaceId: string }) {
   const router = useRouter();
   const theme = useTheme();
-  const importDeck = useLocalWrite(async (db, _: undefined) => {
-    const picked = await File.pickFileAsync({ mimeTypes: ["application/json", "text/plain"] });
-    if (picked.canceled) return null;
-    return importDeckFile(db, spaceId, await picked.result.text());
-  });
   return (
     <View className="items-end gap-1">
       <Button
@@ -498,14 +491,8 @@ function ImportDeckButton({ spaceId }: { spaceId: string }) {
         variant="secondary"
         size="sm"
         icon={<IconFileImport size={16} color={theme.colors.foreground} />}
-        status={statusOf(importDeck)}
-        successLabel="Imported"
-        errorLabel="Couldn't import it"
-        onPress={() =>
-          importDeck.mutate(undefined, { onSuccess: (id) => id && router.push(`/entity/${id}`) })
-        }
+        onPress={() => router.push({ pathname: "/new/import", params: { spaceId } })}
       />
-      {importDeck.error ? <Text tone="destructive">{importDeck.error.message}</Text> : null}
     </View>
   );
 }

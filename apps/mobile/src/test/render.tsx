@@ -17,7 +17,9 @@ import type { MobileSync } from "../data/sync.ts";
 import { MenuProvider, type MenuPresenter } from "../ui/menu.tsx";
 import { SheetHost } from "../ui/sheet/SheetHost.tsx";
 import { ClipboardProvider, type ClipboardWriter, systemClipboard } from "../ui/clipboard.tsx";
-import { FilePickerProvider, type TextFilePicker, systemFilePicker } from "../ui/file-picker.tsx";
+import { AnkiProvider } from "../anki/context.tsx";
+import { type AnkiPlatform, phoneAnki } from "../anki/phone.ts";
+import { FilePickerProvider, type FilePicker, systemFilePicker } from "../ui/file-picker.tsx";
 import { WindowSizeProvider } from "../ui/pane.tsx";
 import { type FileViewer, FileViewerProvider, systemFileViewer } from "../ui/file-viewer.tsx";
 import { PageEditorViewProvider } from "../editor/editor-view.tsx";
@@ -94,7 +96,9 @@ export async function renderScreens(
     /// Where copied text goes.
     clipboard?: ClipboardWriter;
     /// What the file picker hands over.
-    filePicker?: TextFilePicker;
+    filePicker?: FilePicker;
+    /// What reads and keeps an Anki package (the phone's SQLite is missing in tests).
+    anki?: AnkiPlatform;
     /// How files are shown (the native viewer is missing in tests).
     fileViewer?: FileViewer;
     /// What the document camera hands over (none in tests unless given).
@@ -134,18 +138,20 @@ export async function renderScreens(
               <MenuProvider value={options.menu ?? null}>
                 <ClipboardProvider value={options.clipboard ?? systemClipboard}>
                   <FilePickerProvider value={options.filePicker ?? systemFilePicker}>
-                    <FileViewerProvider value={options.fileViewer ?? systemFileViewer}>
-                      <PageEditorViewProvider value={EditorStandIn}>
-                        {/* No web view to draw formulas in. */}
-                        <MathViewProvider value={NoMath}>
-                          <ScannerProvider value={options.scanner ?? NoScanner}>
-                            <PhotoPickerProvider value={options.photoPicker ?? systemPhotoPicker}>
-                              {children}
-                            </PhotoPickerProvider>
-                          </ScannerProvider>
-                        </MathViewProvider>
-                      </PageEditorViewProvider>
-                    </FileViewerProvider>
+                    <AnkiProvider value={options.anki ?? phoneAnki}>
+                      <FileViewerProvider value={options.fileViewer ?? systemFileViewer}>
+                        <PageEditorViewProvider value={EditorStandIn}>
+                          {/* No web view to draw formulas in. */}
+                          <MathViewProvider value={NoMath}>
+                            <ScannerProvider value={options.scanner ?? NoScanner}>
+                              <PhotoPickerProvider value={options.photoPicker ?? systemPhotoPicker}>
+                                {children}
+                              </PhotoPickerProvider>
+                            </ScannerProvider>
+                          </MathViewProvider>
+                        </PageEditorViewProvider>
+                      </FileViewerProvider>
+                    </AnkiProvider>
                   </FilePickerProvider>
                 </ClipboardProvider>
               </MenuProvider>

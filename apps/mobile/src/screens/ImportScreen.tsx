@@ -1,3 +1,6 @@
+import { useAnki } from "../anki/context.tsx";
+import { importApkg, previewApkg, type ImportProgress } from "../anki/import.ts";
+import type { ByteSource } from "../anki/zip.ts";
 import { useDeviceWord } from "../ui/device-word.ts";
 import { type ImportPreview, importNooklyFile, previewNooklyFile } from "@nookly/shared/data";
 import { useMutation } from "@tanstack/react-query";
@@ -56,34 +59,62 @@ function PreviewCard({ preview }: { preview: ImportPreview }) {
   );
 }
 
+/// What was chosen: a Nookly file (its text), or an Anki package (read when it is imported).
+type Chosen = { kind: "nookly"; text: string } | { kind: "anki"; name: string; source: ByteSource };
+
+const isAnkiPackage = (name: string) => /\.apkg$/i.test(name);
+
 /// Bring in a page, a task, a deck or an assignment from a Nookly file (saved on the
-/// desktop or another phone): choose the file, check what it holds, then import it as a new
-/// item in a Space.
+/// desktop or another phone), or a deck from an Anki package: choose the file, check what it
+/// holds, then import it as a new item in a Space.
 export function ImportScreen({ spaceId }: { spaceId?: string }) {
   const router = useRouter();
   const close = useCloseSheet();
   const picker = useFilePicker();
+  const anki = useAnki();
   const [space, setSpace] = useTargetSpace(spaceId);
-  const [text, setText] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
   const [course, setCourse] = useState<string | null>(null);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
   const read = useMutation({
     mutationFn: async () => {
-      const picked = await picker.pickText(["application/json", "text/plain"]);
+      const picked = await picker.pick(["*/*"]);
       if (picked === null) return null;
       // Read before it is kept, so a file that is no good never shows as chosen.
-      return { text: picked, preview: previewNooklyFile(picked) };
+      if (isAnkiPackage(picked.name)) {
+        const source = picked.source();
+        const preview = await previewApkg(source, picked.name, anki.sqlite);
+        return { chosen: { kind: "anki", name: picked.name, source } satisfies Chosen, preview };
+      }
+      const text = await picked.text();
+      return {
+        chosen: { kind: "nookly", text } satisfies Chosen,
+        preview: previewNooklyFile(text),
+      };
     },
     onSuccess: (read) => {
       if (read) {
-        setText(read.text);
+        setChosen(read.chosen);
         setCourse(null);
+        setProgress(null);
       }
     },
   });
   const make = useLocalWrite((db, _: undefined) => {
-    if (!space || text === null) throw new Error("Choose a file first.");
+    if (!space || chosen === null) throw new Error("Choose a file first.");
+    if (chosen.kind === "anki") {
+      return importApkg(
+        db,
+        space,
+        chosen.source,
+        chosen.name,
+        anki.sqlite,
+        anki.place,
+        setProgress,
+      );
+    }
     // The Files a version 2 file carries are kept here, like picked ones.
-    return importNooklyFile(db, space, text, course, { storeFile: storeBase64 });
+    return importNooklyFile(db, space, chosen.text, course, { storeFile: storeBase64 });
   });
   const preview = read.data?.preview ?? null;
   const needsCourse = preview?.parentType === "course";
@@ -110,6 +141,11 @@ export function ImportScreen({ spaceId }: { spaceId?: string }) {
         </View>
       ) : null}
       {make.error ? <Text tone="destructive">{make.error.message}</Text> : null}
+      {make.isPending && progress && progress.total > 0 ? (
+        <Text variant="small" tone="muted">
+          Adding file {progress.done} of {progress.total}
+        </Text>
+      ) : null}
       {preview ? (
         <Button
           label="Import"
