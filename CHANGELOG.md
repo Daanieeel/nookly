@@ -2,6 +2,17 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.7.0 (2026-12-05)
+
+### Added
+
+- Code blocks on the iPhone and iPad now show line numbers. You can turn them off in Settings.
+- You can now report a bug or suggest an idea from Settings on iPhone and iPad. Write it up and Nookly opens GitHub with everything filled in, ready for you to send.
+
+### Changed
+
+- Add Module on iPhone and iPad now says what each module is, groups them as on your computer and finds them by what they do.
+
 ## 1.6.0 (2026-12-05)
 
 ### Changed

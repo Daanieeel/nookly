@@ -49,7 +49,7 @@ import {
   detectOs,
   issueUrl,
   missingField,
-} from "./issue-draft.ts";
+} from "@nookly/shared/issue-draft";
 
 /// The type chip: a bug reads red and a feature green.
 const KIND_LABELS = { bug: "Bug report", feature: "Feature request" } satisfies Record<

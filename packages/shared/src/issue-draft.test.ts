@@ -13,7 +13,7 @@ import {
 } from "./issue-draft.ts";
 
 const template = (name: string) =>
-  readFileSync(resolve(__dirname, "../../../../../.github/ISSUE_TEMPLATE", name), "utf8");
+  readFileSync(resolve(__dirname, "../../../.github/ISSUE_TEMPLATE", name), "utf8");
 
 const bug: IssueDraft = {
   kind: "bug",

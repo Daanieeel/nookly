@@ -15,6 +15,7 @@
     "./testing": "./src/sync/testing/index.ts",
     "./data": "./src/data/index.ts",
     "./modules": "./src/modules.ts",
+    "./issue-draft": "./src/issue-draft.ts",
     "./colors": "./src/colors.ts",
     "./settings": "./src/settings.ts",
     "./latex": "./src/latex.ts",

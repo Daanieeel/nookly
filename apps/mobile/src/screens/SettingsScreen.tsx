@@ -6,6 +6,7 @@ import {
   IconArchive,
   IconMathFunction,
   IconSearch,
+  IconAlertTriangle,
   IconFileText,
   IconInfoCircle,
   IconKeyboard,
@@ -44,6 +45,7 @@ import type { BadgeLook } from "../ui/kit/badges.ts";
 import { Screen } from "../ui/Screen.tsx";
 import { AccountPage } from "./settings/AccountPage.tsx";
 import { LegalPage } from "./settings/LegalPage.tsx";
+import { ReportPage } from "./settings/ReportPage.tsx";
 import { BackupPage } from "./settings/BackupPage.tsx";
 import { LatexPage } from "./settings/LatexPage.tsx";
 import { HapticsRow } from "./settings/HapticsRow.tsx";
@@ -84,6 +86,7 @@ export type Pane =
   | "shortcuts"
   | "sidebar"
   | "whats-new"
+  | "report"
   | "legal";
 
 const pageLink = (id: SettingsPage): NavLink => {
@@ -154,6 +157,13 @@ const NAV_GROUPS: { label: string | null; links: NavLink[] }[] = [
         badge: { glyph: IconSparkles, tint: "pink" },
         href: "/settings/whats-new",
         pane: "whats-new",
+      },
+      {
+        title: "Report a Bug",
+        subtitle: "Or suggest an idea, on GitHub",
+        badge: { glyph: IconAlertTriangle, tint: "red" },
+        href: "/settings/report",
+        pane: "report",
       },
       {
         title: "Legal",
@@ -411,6 +421,7 @@ const PANES: Pane[] = [
   "shortcuts",
   "sidebar",
   "whats-new",
+  "report",
   "legal",
 ];
 
@@ -424,6 +435,7 @@ function paneTitle(pane: Pane): string {
   if (pane === "shortcuts") return "Keyboard Shortcuts";
   if (pane === "sidebar") return "Sidebar";
   if (pane === "whats-new") return "What's New";
+  if (pane === "report") return "Report a Bug";
   if (pane === "legal") return "Legal";
   return settingsTitle(pane);
 }
@@ -440,6 +452,7 @@ function PaneView({ pane }: { pane: Pane }) {
   if (pane === "shortcuts") return <ShortcutsPage />;
   if (pane === "sidebar") return <SidebarSettingsScreen />;
   if (pane === "whats-new") return <WhatsNewScreen />;
+  if (pane === "report") return <ReportPage />;
   if (pane === "legal") return <LegalPage />;
   return <SettingsCategoryScreen page={pane} />;
 }

@@ -1,5 +1,12 @@
 import { addSpaceModule, deleteSpace, listEntities, updateSpace } from "@nookly/shared/data";
-import { MODULE_KEYS, MODULE_LABELS, isModuleKey } from "@nookly/shared/modules";
+import {
+  MODULE_DESCRIPTIONS,
+  MODULE_FEATURES,
+  MODULE_KEYS,
+  MODULE_LABELS,
+  isModuleKey,
+  sectionModules,
+} from "@nookly/shared/modules";
 import type { Space } from "@nookly/shared/data";
 import { useRouter } from "expo-router";
 import { useDb, useLocalWrite } from "../data/context.tsx";
@@ -26,7 +33,8 @@ export function useAddableModules(spaceId: string) {
   return ADDABLE.filter((key) => !shown.includes(key));
 }
 
-/// The modules a Space can add, searchable; a pick adds it and calls `onAdded`.
+/// The modules a Space can add, as the desktop's gallery lists them: in its groups, each with
+/// what it is, found by its name or by what it gives you. A pick adds it and calls `onAdded`.
 export function AddModuleList({ space, onAdded }: { space: Space; onAdded: () => void }) {
   const more = useAddableModules(space.id);
   const add = useLocalWrite((db, key: string) => addSpaceModule(db, space.id, key));
@@ -35,12 +43,17 @@ export function AddModuleList({ space, onAdded }: { space: Space; onAdded: () =>
       label="Modules"
       search
       value={null}
-      options={more.map((key) => ({
-        id: key,
-        label: MODULE_LABELS[key],
-        glyph: MODULE_ICONS[key],
-        tint: space.color,
-      }))}
+      options={sectionModules(more).flatMap((section) =>
+        section.keys.map((key) => ({
+          id: key,
+          label: MODULE_LABELS[key],
+          subtitle: MODULE_DESCRIPTIONS[key],
+          keywords: MODULE_FEATURES[key],
+          section: section.label,
+          glyph: MODULE_ICONS[key],
+          tint: space.color,
+        })),
+      )}
       onChange={(key) => {
         onAdded();
         add.mutate(key);

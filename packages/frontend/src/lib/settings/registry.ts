@@ -208,16 +208,7 @@ export const SETTINGS = {
   "calendar.snapMinutes": define(SHARED_SETTINGS["calendar.snapMinutes"]),
   "notes.formatCodeOnPaste": define(SHARED_SETTINGS["notes.formatCodeOnPaste"]),
   "notes.codeWrap": define(SHARED_SETTINGS["notes.codeWrap"]),
-  "notes.codeLineNumbers": define({
-    id: "notes.codeLineNumbers",
-    category: "notes",
-    title: "Line numbers in code",
-    description:
-      "Number the lines of code blocks in pages. The numbers are never part of the code.",
-    synonyms: ["gutter", "row numbers", "lines", "code block", "count", "notes"],
-    default: true,
-    schema: z.boolean(),
-  }),
+  "notes.codeLineNumbers": define(SHARED_SETTINGS["notes.codeLineNumbers"]),
   "notes.latexMacros": define(SHARED_SETTINGS["notes.latexMacros"]),
   "notes.vimMode": define(SHARED_SETTINGS["notes.vimMode"]),
   "notes.spellcheck": define({

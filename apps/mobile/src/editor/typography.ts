@@ -5,6 +5,10 @@ import { PAGE_FONTS, type PageFont, pageScale } from "@nookly/shared/page-typogr
 /// (`Label`'s `maxFontSizeMultiplier`).
 const MAX_TEXT_SCALE = 2;
 
+/// Shows the line numbers of code blocks (`code-line-numbers.ts`) and leaves room for them.
+const LINE_NUMBERS_CSS =
+  ".pm .codeblock-body code { display: block; padding-left: var(--code-gutter, 0); } .code-line-number { display: inline-block; }";
+
 /// The page font and size from Settings as CSS variables for the editor's web view, read by
 /// its text styles: the same choices the desktop's pages follow, grown with the system's
 /// text size (`fontScale`), which a web view does not follow by itself.
@@ -13,6 +17,7 @@ export function pageTypographyCss(
   size: number,
   fontScale = 1,
   wrapCode = false,
+  lineNumbers = false,
 ): string {
   const family = PAGE_FONTS[font];
   const scale = pageScale(size) * Math.min(fontScale, MAX_TEXT_SCALE);
@@ -21,7 +26,9 @@ export function pageTypographyCss(
     `--page-scale: ${scale};`,
     wrapCode ? "--code-wrap: pre-wrap;" : "",
   ];
-  return `:root { ${vars.filter(Boolean).join(" ")} }`;
+  const root = `:root { ${vars.filter(Boolean).join(" ")} }`;
+  // The numbers are in every code block already; these rules show them and make room.
+  return lineNumbers ? `${root} ${LINE_NUMBERS_CSS}` : root;
 }
 
 /// Whether a page holds nothing yet: one empty paragraph. It then shows its placeholder.

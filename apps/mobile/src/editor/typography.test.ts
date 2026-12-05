@@ -29,6 +29,21 @@ describe("wrapping long code lines on the phone", () => {
   });
 });
 
+describe("line numbers in code on the phone", () => {
+  it("are left out of the page unless the setting is on", () => {
+    expect(pageTypographyCss("default", 14, 1, false, false)).not.toContain("code-line-number");
+  });
+
+  it("show, with room for them in the code, while the setting is on", () => {
+    const css = pageTypographyCss("default", 14, 1, false, true);
+    expect(css).toContain(".code-line-number { display: inline-block; }");
+    // Padding on inline text only reaches its first line, so the code is a block.
+    expect(css).toContain(
+      ".pm .codeblock-body code { display: block; padding-left: var(--code-gutter, 0); }",
+    );
+  });
+});
+
 describe("an empty page's placeholder", () => {
   // The bug: the placeholder was a `::before` on the page's empty line, inside the text
   // being edited. WebKit then drew no caret on a tap and dropped what was typed, so an

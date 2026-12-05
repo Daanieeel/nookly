@@ -130,6 +130,7 @@ export function PageDocEditor({
   const [pageFont] = useSetting("notes.editorFont");
   const [pageSize] = useSetting("notes.editorFontSize");
   const [codeWrap] = useSetting("notes.codeWrap");
+  const [codeLineNumbers] = useSetting("notes.codeLineNumbers");
   /// `?` in Vim's normal mode asked for the key list.
   const [vimHelp, setVimHelp] = useState(false);
   const macros = useMemo(() => parseLatexMacros(macroText).macros, [macroText]);
@@ -360,7 +361,13 @@ export function PageDocEditor({
         }}
         editable={editable}
         vim={vim}
-        typography={pageTypographyCss(pageFont, pageSize, window.fontScale, codeWrap)}
+        typography={pageTypographyCss(
+          pageFont,
+          pageSize,
+          window.fontScale,
+          codeWrap,
+          codeLineNumbers,
+        )}
         person={person}
         macros={macros}
         placeholder={placeholder}
