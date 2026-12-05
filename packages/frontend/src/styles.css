@@ -1280,6 +1280,14 @@
   backdrop-filter: blur(1.6px);
 }
 
+/* The left group's share of a split (`split-view.tsx`). Not inherited, so changing it as the
+   divider moves restyles the group and not every element of the page inside it. */
+@property --pane-width {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
 /* For a row of a long, unvirtualized list that is exactly `h-11` tall: the browser leaves it
    unrendered (no style, layout or paint) while it is scrolled out of view. A modal dialog
    changes `pointer-events` on the body, which every element inherits, so each open and close
@@ -1301,9 +1309,46 @@
 /* Rounded corners as gentle squircles where the web view draws them; plain rounding elsewhere
    (D67). A pill or a circle stays round, and so does whatever clips its content: WebKit keeps
    such an element's squircle clip at its first size, so a page card that grew after it was
-   drawn cut its page off partway across the window. */
+   drawn cut its page off partway across the window.
+
+   The rounded classes are listed, never matched with `[class*="rounded"]`: a substring match on
+   the class of every element is not indexed, so whenever the page restyles (a stylesheet is
+   added, as a modal's scroll lock does on each open and close) WebKit tested it against every
+   element, which took a third of a second on a long list. `corners.test.ts` checks that every
+   rounded class the source uses is in the list. */
 @supports (corner-shape: superellipse(1.6)) {
-  [class*="rounded"]:not([class*="rounded-full"], [class*="overflow-"]),
+  :is(
+    .rounded,
+    .rounded-xs,
+    .rounded-sm,
+    .rounded-md,
+    .rounded-lg,
+    .rounded-xl,
+    .rounded-2xl,
+    .rounded-3xl,
+    .rounded-4xl,
+    .rounded-inset,
+    .rounded-t-sm,
+    .rounded-t-md,
+    .rounded-t-lg,
+    .rounded-t-xl,
+    .rounded-b-sm,
+    .rounded-b-md,
+    .rounded-b-lg,
+    .rounded-b-xl,
+    .rounded-l-sm,
+    .rounded-l-md,
+    .rounded-l-lg,
+    .rounded-l-xl,
+    .rounded-r-sm,
+    .rounded-r-md,
+    .rounded-r-lg,
+    .rounded-r-xl,
+    .rounded-b-\(--sidebar-surface-radius\),
+    .rounded-\[inherit\],
+    .rounded-\[4px\],
+    .rounded-\[calc\(var\(--radius-md\)\+0\.25rem\)\]
+  ):not([class*="overflow-"]),
   .tiptap-content .media-picker,
   .tiptap-content .media-card,
   .toggle-bounds {

@@ -2,6 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CloseIcon } from "@nookly/glass-icons";
 
+import { useModalOverlay } from "@nookly/ui/lib/modal-overlay";
 import { cn } from "@nookly/ui/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
@@ -13,6 +14,7 @@ function DialogOverlay({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+  useModalOverlay();
   return (
     <DialogPrimitive.Overlay
       className={cn(
