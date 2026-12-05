@@ -1,3 +1,4 @@
+import { memorySource } from "../anki/zip.ts";
 import type { Confirmation, MenuEntry, MenuItem, MenuOptions, MenuPresenter } from "../ui/menu.tsx";
 
 /// A menu that shows nothing and remembers what it was asked to show (a menu or a
@@ -48,15 +49,32 @@ export class RecordingClipboard {
   }
 }
 
-/// A file picker that always picks the same text (or backs out, with null).
+/// A file picker that always picks the same file: some text (or backs out, with null), or the
+/// bytes of a package under a name.
 export class FixedFilePicker {
   readonly text: string | null;
+  readonly bytes: { name: string; data: Uint8Array } | null;
 
-  constructor(text: string | null) {
+  constructor(text: string | null, bytes: { name: string; data: Uint8Array } | null = null) {
     this.text = text;
+    this.bytes = bytes;
   }
 
-  async pickText() {
-    return this.text;
+  async pick() {
+    if (this.bytes) {
+      const { name, data } = this.bytes;
+      return {
+        name,
+        text: async () => new TextDecoder().decode(data),
+        source: () => memorySource(data),
+      };
+    }
+    const text = this.text;
+    if (text === null) return null;
+    return {
+      name: "file.nookly.json",
+      text: async () => text,
+      source: () => memorySource(new TextEncoder().encode(text)),
+    };
   }
 }

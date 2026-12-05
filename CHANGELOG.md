@@ -2,6 +2,13 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.8.0 (2026-12-05)
+
+### Added
+
+- You can now bring a deck in from Anki on iPhone and iPad. Choose Import Deck File on the Decks page and pick an Anki file (.apkg) to get a new deck with its cards, pictures and sounds. Cards start as new, and Anki cloze notes are left out and counted in the preview.
+- You can now save a deck as an Anki file from its menu on iPhone and iPad, and open it in Anki.
+
 ## 1.7.0 (2026-12-05)
 
 ### Added

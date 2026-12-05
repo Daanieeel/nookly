@@ -1,6 +1,18 @@
 {
   "versions": [
     {
+      "version": "1.8.0",
+      "date": "2026-12-05",
+      "highlights": [
+        {
+          "title": "Anki decks on your phone",
+          "description": "Bring a deck in from Anki or save one of yours as an Anki file on iPhone and iPad, pictures and sounds included.",
+          "icon": "cards",
+          "tag": "New"
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "date": "2026-12-05",
       "highlights": [

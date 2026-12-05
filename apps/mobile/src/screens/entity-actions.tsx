@@ -37,6 +37,7 @@ import { useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useSyncState, useWrite } from "../data/context.tsx";
 import { useDetails } from "../shell/details-context.ts";
+import { saveAnkiPackage } from "../anki/share.ts";
 import { useSplit } from "../shell/split-context.ts";
 import { useClipboard } from "../ui/clipboard.tsx";
 import { type MenuEntry, SEPARATOR, useMenu } from "../ui/menu.tsx";
@@ -203,6 +204,21 @@ export function useEntityActions() {
               label: `Save as Nookly ${nooklyFileNoun(entity.type)}`,
               icon: IconFileExport,
               onPress: () => write((db) => saveNooklyFile(db, entity.id)),
+            },
+          ]
+        : []),
+      ...(entity.type === "index_card_deck"
+        ? [
+            {
+              label: "Export as Anki Deck",
+              icon: IconFileExport,
+              onPress: () =>
+                write(async (db) => {
+                  const { left } = await saveAnkiPackage(db, entity.id);
+                  if (left.length > 0) {
+                    toast({ title: `Left out of the Anki deck: ${left.join(", ")}` });
+                  }
+                }),
             },
           ]
         : []),

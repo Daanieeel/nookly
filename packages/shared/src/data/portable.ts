@@ -12,7 +12,7 @@ import { getTask } from "./tasks.ts";
 /// paragraph with its name. The phone writes all four and reads decks.
 
 const MENTION = /\[([^\]]*)\]\(mention:[a-zA-Z0-9-]+(?:#[a-zA-Z0-9_-]+)?\)/g;
-const stripMentions = (text: string) => text.replace(MENTION, "$1");
+export const stripMentions = (text: string) => text.replace(MENTION, "$1");
 
 const FILE_BLOCKS = ["image", "video", "audio", "file"];
 const ENTITY_BLOCKS = ["entity_card", "bookmark"];

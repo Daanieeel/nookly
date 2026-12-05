@@ -149,17 +149,24 @@ export function base64Bytes(base64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+/// Keeps bytes in this phone's own folder, named by their contents, and says where they are
+/// and whether this made the file (the phone may already hold the same one).
+export async function storeBytes(
+  name: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<{ uri: string; created: boolean }> {
+  const folder = new Directory(Paths.document, FILES_FOLDER);
+  folder.create({ intermediates: true, idempotent: true });
+  const sha = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
+  const stored = new File(folder, `${sha.slice(0, 12)}-${safeName(name)}`);
+  if (stored.exists) return { uri: stored.uri, created: false };
+  stored.create();
+  stored.writeSync(bytes);
+  return { uri: stored.uri, created: true };
+}
+
 /// Stores a File that arrived inside a Nookly file, like a picked one: in this phone's own
 /// folder, named by its contents. Returns where it is, for `importNooklyFile`'s `storeFile`.
 export async function storeBase64(name: string, base64: string): Promise<string> {
-  const folder = new Directory(Paths.document, FILES_FOLDER);
-  folder.create({ intermediates: true, idempotent: true });
-  const bytes = base64Bytes(base64);
-  const sha = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
-  const stored = new File(folder, `${sha.slice(0, 12)}-${safeName(name)}`);
-  if (!stored.exists) {
-    stored.create();
-    stored.writeSync(bytes);
-  }
-  return stored.uri;
+  return (await storeBytes(name, base64Bytes(base64))).uri;
 }
