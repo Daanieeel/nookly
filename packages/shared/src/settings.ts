@@ -289,6 +289,16 @@ export const SHARED_SETTINGS = {
     default: false,
     schema: z.boolean(),
   },
+  "notes.codeLineNumbers": {
+    id: "notes.codeLineNumbers",
+    category: "notes",
+    title: "Line numbers in code",
+    description:
+      "Number the lines of code blocks in pages. The numbers are never part of the code.",
+    synonyms: ["gutter", "row numbers", "lines", "code block", "count", "notes"],
+    default: true,
+    schema: z.boolean(),
+  },
   "notes.latexMacros": {
     id: "notes.latexMacros",
     category: "notes",

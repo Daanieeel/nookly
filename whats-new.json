@@ -1,6 +1,29 @@
 {
   "versions": [
     {
+      "version": "1.7.0",
+      "date": "2026-12-05",
+      "highlights": [
+        {
+          "title": "Report a bug from your phone",
+          "description": "Write up a bug or an idea in Settings on iPhone and iPad and Nookly opens GitHub with everything filled in, ready for you to send.",
+          "icon": "alert-triangle",
+          "tag": "New"
+        },
+        {
+          "title": "Line numbers in code on your phone",
+          "description": "Code blocks on iPhone and iPad number their lines, as they do on your computer. Turn them off in Settings.",
+          "icon": "terminal",
+          "tag": "New"
+        }
+      ],
+      "more": {
+        "Improved": [
+          "Add Module on iPhone and iPad now says what each module is and finds them by what they do."
+        ]
+      }
+    },
+    {
       "version": "1.6.0",
       "date": "2026-12-05",
       "highlights": [

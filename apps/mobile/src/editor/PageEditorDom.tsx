@@ -14,6 +14,7 @@ import { MEDIA_BLOCK_TYPES, mediaBlockView } from "./media-blocks.ts";
 import { blockAnswer, foundItems, moodleReadiness } from "./block-bridge.ts";
 import { codeBlockView } from "./code-block-view.ts";
 import { codeHighlightPlugin } from "./code-blocks.ts";
+import { codeLineNumbersPlugin } from "./code-line-numbers.ts";
 import { codeSpans } from "./code-highlight.ts";
 import {
   undo as yUndo,
@@ -317,6 +318,7 @@ ${MEDIA_BLOCK_CSS}
 .codeblock-language .mark svg { width: 16px; height: 16px; }
 .pm .codeblock-body { margin: 0; border-radius: 0; background: transparent; padding: .7em .8em; }
 .pm .codeblock-body code { background: transparent; padding: 0; font-size: 14px; }
+.code-line-number { display: none; box-sizing: border-box; padding-right: 1.5ch; text-align: right; color: var(--muted); user-select: none; -webkit-user-select: none; pointer-events: none; }
 .menu { position: absolute; z-index: 5; width: 280px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.28); }
 .menu button { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: 15px/1.2 -apple-system, system-ui, sans-serif; text-align: left; }
 .menu button:active { background: color-mix(in srgb, var(--primary) 15%, transparent); }
@@ -516,6 +518,7 @@ export default function PageEditorDom({
           dropCursor(),
           gapCursor(),
           codeHighlightPlugin(codeSpans),
+          codeLineNumbersPlugin(),
           findPlugin(),
           toggleSectionKeeper(),
           toggleOutline(),

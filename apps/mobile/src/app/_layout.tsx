@@ -318,6 +318,10 @@ export default function RootLayout() {
         options={tablet ? SHEET_ROUTE : { title: "What's New" }}
       />
       <Stack.Screen
+        name="settings/report"
+        options={tablet ? SHEET_ROUTE : { title: "Report a Bug", ...groupedHeader }}
+      />
+      <Stack.Screen
         name="settings/legal"
         options={tablet ? SHEET_ROUTE : { title: "Legal", ...groupedHeader }}
       />

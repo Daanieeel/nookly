@@ -133,6 +133,14 @@ describe("Space settings", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Add Module" }));
     expect(await screen.findByRole("radio", { name: /^Tasks/ })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: /^Notes/ })).toBeNull();
+    // As the desktop's gallery lists them: what each one is, under the group it is in, and
+    // found by what it gives you as well as by its name.
+    expect(screen.getByText("Track to-dos on a board or list, grouped by status.")).toBeTruthy();
+    expect(screen.getByText("Write and plan")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Search Modules"), "spaced repetition");
+    expect(screen.queryByRole("radio", { name: /^Tasks/ })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^Decks/ })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Search Modules"), "");
     await fireEvent.press(screen.getByRole("radio", { name: /^Tasks/ }));
     await waitFor(async () => expect(await spaceModules(data.db, space)).toContain("tasks"));
     // As on the desktop: what goes, how much, and the Space's name typed before it can go.
