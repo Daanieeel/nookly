@@ -12,6 +12,12 @@ All notable changes to Nookly are listed here.
 
 - Fixed the Space behind the module gallery sliding to another Space when you swiped on it.
 
+## 1.3.7 (2026-12-04)
+
+### Changed
+
+- Tooltips now appear after you rest the pointer on something for a moment, so they no longer get in the way. Move to something right next to it and the next one appears right away.
+
 ## 1.3.6 (2026-12-04)
 
 ### Added
