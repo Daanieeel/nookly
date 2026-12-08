@@ -60,6 +60,8 @@ Icon buttons containing no label always need a short tooltip explaining the acti
 
 When writing any form of copy, never use em or en dashes or use any form of hyphenated sentence structure.
 
+**Never set text in all caps with wide letter spacing.** No `uppercase`, no `tracking-wide` or wider, no `text-transform: uppercase` labels, in the app, the website, slides or any other design. Labels use normal case.
+
 Every new entity type, field, or relationship type MUST be exposed through the CLI automatically via its schema/relationship registration — never add a feature without also registering it in the schema layer the CLI generates from, and never hand-write a one-off CLI command for a specific module. If the generic list/get/create/update/delete/relate/describe pattern can't express a new feature, extend that generic pattern itself rather than bypassing i or ask the user about it.
 
 Before you finish, run and fix: `bun run lint`, `bun run format:check`, `bun run typecheck`, `bun run test` and `cargo test` in `apps/desktop/src-tauri`. CI runs the same, plus a duplicate code limit (`bun run duplication`, under 1%).

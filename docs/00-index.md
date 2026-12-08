@@ -16,6 +16,7 @@ Read the files in this folder before building any feature. Do not skip this step
 - [`08-vision-and-motivation.md`](08-vision-and-motivation.md): the reasoning behind the app. Use it for judgment calls the other docs do not cover.
 - [`development/`](development/): repo layout ([`monorepo.md`](development/monorepo.md)), TanStack conventions ([`tanstack.md`](development/tanstack.md)), release signing ([`release-signing.md`](development/release-signing.md)), sync ([`sync-protocol.md`](development/sync-protocol.md)), the sync server ([`server.md`](development/server.md)), authentication ([`authentication.md`](development/authentication.md)), settings ([`settings.md`](development/settings.md)), toasts ([`toasts.md`](development/toasts.md)) and reference tables.
 - Working records in `development/`: decisions of the connected platform ([`DECISIONS.md`](development/DECISIONS.md)), the progress of the current work ([`IMPLEMENTATION_STATE.md`](development/IMPLEMENTATION_STATE.md)).
+- The collaboration and end to end encryption plan lives in [`../collab-e2ee-plan/`](../collab-e2ee-plan/README.md) (index first, then only the file for your task).
 - [`skills/`](skills/): focused guides for specific tasks.
 
 ## Hard Rules (never violate)
