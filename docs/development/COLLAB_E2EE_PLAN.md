@@ -200,3 +200,155 @@ Every phase is done only when a test shows that existing data, held changes and 
 2. Class set: five (`content`, `structure`, `comment`, `overlay`, `admin`) versus four (`content`, `structure`, `comment`, `space`) plus `op`. One table, owned by the encryption thread.
 3. `rid` and blob keys for guests (they lack `K_index`): per item index key `K_idx_item = HKDF(K_index, "item-index" | item_id)` in the grant, blob dedupe then only inside one item. Plain `scope_id` equals the entity uuid (v4, not v7, if the id generator uses v7).
 4. Unspecified: envelope spec (AAD list, tombstone format, canonical encoding, test vectors), rotation receipt (`key-ack`, key check value in the wrap, warning after 7 days), parking a cell of epoch n+1 before its wrap, Space delete (soft delete, server grace, keys kept, archive), leaving (own content stays, overlay and reviews stay with the member), quarantine UI and limits, per dataset counters and pull load with N datasets, rule share grants when the owner device is offline, time zones (floating or instant), quota overflow after transfer (held uploads are kept), interruption test matrix, device storage (load files on demand and eviction), server backup retention, release order for self hosters, whether editors may change labels.
+
+### Round 4 (final specifications, later rounds override earlier text)
+
+**Corrections to earlier sections**
+- Blob dedupe is dropped (see keys below). Timed dates are not "instant plus zone": the existing data is floating (see time zones). `own:v2` for everything is replaced by one dataset per Space. Four classes become five. The skew limit and the removal archive rules below replace the older wording.
+
+**Key domains (encryption thread, replaces "derived item key" and "stable random item key")**
+- The unit is the key domain `kd`: `space` (no guest share), `s:<share_id>` (one share) or `x:<hash16(sorted share ids)>` (item in several shares). `DK_e(kd) = HKDF(SRK_e, "domain" | kd)`, item key `IK_e(item) = HKDF(DK_e(kd), item_id)`. Members derive everything. A guest gets one HPKE wrap of `DK_e(kd)` per epoch and domain plus a backward chain per domain. A cell has exactly one key, so an item in two shares needs a domain both guest groups hold.
+- Rotation cost is members plus (guests x domains) plus one chain row per domain, independent of the number of items. Guest removal is a Space rotation with no re-key of old cells (they were read). Member removal is a rotation whose atomic step contains every guest grant (the server checks by ACL that no grant is missing). An item that enters a share is re-keyed once by an owner device (`op=rekey`, same clock, same `rid`, background job, idempotent, with progress). Big module or rule shares pay that once at creation.
+- `K_index = HKDF(SRK_0, "index")` (stable across epochs, members only), `K_idx_item = HKDF(K_index, "item" | item_id)`, handed to guests through the encrypted cell `item_index_keys` per domain (class `admin`, written once when the item enters the domain). `rid`/`fid` of entity scoped tables are `HMAC(K_idx_item, table|pk)` and `HMAC(K_idx_item, table|field)`, of Space tables the same with `K_index`. `scope_id` is the entity uuid (v4, not v7 if the generator uses v7).
+- Blobs: random 128 bit id and random blob key per blob. The key sits in the referencing file row, encrypted under the item key. No dedupe on the server (the same PDF in two notes costs quota twice, measure with real data, the app still dedupes locally). Moving between Spaces uses a server side ciphertext copy between datasets (membership in both needed), the key travels in the re-encrypted row. A guest cannot move; "copy to my Nookly" is a copy with a new entity id (decrypt, re-encrypt, download, upload).
+
+**Classes and operations (final)**
+Classes `content`, `structure`, `comment`, `space`, `admin`. `overlay` exists only in personal datasets (the server accepts it only there). Ops `upsert`, `tombstone`, `rekey`. Tombstone: owner always, editor only for class `structure` (relationships, label assignments), nobody else. User delete is a soft delete field. Purge is a tombstone of the entity row with class `admin`.
+
+| Operation | Class | Owner | Editor | Commenter | Viewer | Guest (granted scopes) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Create item | content + structure | yes | yes | no | no | no (V1) |
+| Edit content | content | yes | yes | no | no | only guest editor |
+| Comment (own) | comment | yes | yes | yes | no | guest commenter or editor |
+| Moderate foreign comment | comment | yes (client rule) | no | no | no | no |
+| Move, reorder, trash, restore | structure | yes | yes | no | no | no |
+| Purge, retype | admin | yes | no | no | no | no |
+| Relationship, label assignment | structure | yes | yes | no | no | no |
+| Vocabulary create, rename, recolor, sort (labels, statuses, recipe tags) | space | yes | yes | no | no | no |
+| Vocabulary archive, delete, merge, status category | admin | yes | no | no | no | no |
+| Space row, modules, settings, shares, grants, rules, domains | admin | yes | no | no | no | read |
+| Conflict row | content | yes | yes | no | no | no |
+| Domain change | rekey | yes | no | no | no | no |
+| Member add, remove, role, rotate, delete or restore Space | log endpoint | yes | no | no | no | no |
+| Owner transfer | log endpoint | both sign | | | | |
+| Leave | log endpoint | | self | self | self | self |
+| Mailbox append | dataset `mailbox` | yes | yes | yes | yes (shared Space needed) | yes |
+
+The server also checks guests only in granted `scope_id`s and never `space` or `admin`, epoch CAS, sizes, rates and quota. The class is in the AAD and the signature, receivers compare it with the expected class of (table, field).
+
+**Envelope v1**: deterministic CBOR (RFC 8949 4.2). Suite 1 = XChaCha20-Poly1305 (cells), Ed25519, HKDF-SHA-256, HMAC-SHA-256, HPKE (RFC 9180, X25519, HKDF-SHA-256, ChaCha20-Poly1305) for wraps.
+
+| Field | Type and size | In AAD | Signed |
+| --- | --- | --- | --- |
+| `v`, `suite` | u8, u8 | yes | yes |
+| `dataset` | 16 B | yes | yes |
+| `scope_id` | 16 B or empty | yes | yes |
+| `class`, `op` | u8, u8 (1 upsert, 2 tombstone, 3 rekey) | yes | yes |
+| `rid` | 32 B | yes | yes |
+| `fid` | 32 B (empty for tombstone) | yes | yes |
+| `epoch` | u32 | yes | yes |
+| `kd` | up to 16 B | yes | yes |
+| `clock`, `base_clock` | text up to 64 B (existing format), base optional | yes | yes |
+| `log_seq` | u64 | yes | yes |
+| `device_id` | 16 B | yes | yes |
+| `nonce` | 24 B | no | yes |
+| `ct` | up to 1 MiB (empty for tombstone) | no | yes (as SHA-256) |
+| `sig` | 64 B over `"nookly/cell/v1" || AAD || nonce || SHA-256(ct)` | | |
+| server stamp (not signed): `author_account`, `seq`, `received_at` | | | |
+
+Plaintext in `ct` is CBOR `{table, pk[], field, value, pad}`; the receiver recomputes `rid` and `fid` and compares (protection against swapping); padding to 32 byte multiples below 4 KiB. A tombstone has empty `ct` and `fid`, the server sets `deletedClock = clock`. A rekey swaps the ciphertext only with the same clock and an owner signature and the server keeps the old ciphertext 30 days. Limits: push up to 500 changes and 8 MiB, Yjs update 512 KiB, awareness 2 KiB, mailbox entry 4 KiB, log entry 4 KiB, wrap 256 B, blob chunk 1 MiB. Test vectors come from one Rust reference implementation as JSON, verified by TS and React Native, with negative vectors (wrong signature, AAD, class, truncated ciphertext).
+
+**Rotation**: log entry `{op: rotate, from: e, to: e+1, kcv, members: [fingerprints], grants: [(guest, kd)]}` signed by an owner, `kcv = HMAC(SRK_{e+1}, "kcv" || dataset || epoch)[0:16]` in the signed log (not in the wrap). Compare and swap on `from`, atomic with all member wraps and guest grants. One chain row per epoch `AEAD(SRK_{e+1}, SRK_e)`. A CAS loser rebuilds the rotation from the log head (full current member list), not from its own view. Receivers verify the kcv and send a signed `key-ack {dataset, epoch, device_id, kcv}` (the first one per account counts). No ack after 7 days and the member was active: owner hint "X cannot read new changes" with a re-wrap action; if the member was not active: info only. Old epochs are accepted for 30 days for current members, then `stale-epoch` (the client re-encrypts and resends). A cell of epoch n+1 without a wrap is parked with reason `key` (ciphertext stays local, the cursor moves on, nothing applied), retried on a new wrap or grant, app start and every sync, limit 50,000 cells or 256 MiB per dataset (above that the client holds the cursor, never discards). UI chip "waiting for a new key from an owner", items dimmed with a lock, editing stays possible under the last known epoch. Wrong tag with a known key is quarantine `decrypt`, separate from `key`.
+
+**Space delete, leave (product plus crypto)**
+- Delete: owners only, typing the Space name. Signed log op `space_delete`, 30 day grace on the server (ciphertext, blobs, wraps, chain, log untouched, writes only by owners, no rotation needed on `space_restore`). With several owners one starts and any other owner can cancel. The server deletes ciphertext and wraps only after every member confirmed with `archived{dataset}` that a local archive exists, or the member was removed or deleted (never by time alone). An owner can force it after a warning "Y members have no copy yet". A device that returns after the purge gets `dataset-gone` and builds the archive from its local data before any wipe. Members see "Space deleted by X, copy in archive". On restore, held changes from the archive are replayed automatically (same clocks, idempotent). Cross Space edges become placeholders.
+- Leave: log op `leave` signed by the member. Order on the device: push every unsent change first, then archive, then send the entry (offline: archive at once, entry after the flush). The server stops delivering ciphertext at once, rotation stays "pending" until an owner device is online. Own content stays in the Space, author "Former member (name)" (the display name is sealed under the SRK inside the `leave` entry), the author's sigchain stays resolvable. Overlay and reviews stay with the member (opaque rows, they reconnect on rejoin). The assignee is not rewritten (a non-active member shows as "unassigned" and returns on rejoin). Open comments stay. The sole owner cannot leave. New server codes `not-a-member` and `dataset-gone`; the generic 403 `forbidden` still means "session ended, the device keeps everything" (D110).
+- Archive view: read only, export (Markdown and JSON), "keep as new Space" (fork into a new dataset), discard (delete the file, `PRAGMA secure_delete`). The archive is a separate SQLite file per Space and also holds held and rejected changes (`held_changes`).
+- Removal by an owner (`remove` plus rotation): the device learns it by `not-a-member`, archives including rejected changes, and the Space shows "N changes were not applied". The Space does lose changes a removed member made offline and could not push (backdating makes a grace window unsafe); the member never loses them (archive). State this honestly.
+
+**Owner transfer and several owners**: two steps, both sign. A signs `role(B, owner)` as `offered` (B at least editor), B signs `accept_owner`, until then B has no owner rights. Optional `transfer_quota(B)` entry also confirmed by B. A can then demote self only if another owner is active. At most 5 owners (the server counts plaintext roles). An abort leaves the old state (an offer without acceptance is void). Last owner: leave, demote and account deletion are blocked ("appoint another owner first or delete the Space"), only for Spaces with other members; a private one person Space is deleted with the account. Account deletion routine: list Spaces where the account is the last owner with other members, per Space appoint an owner or delete the Space (with grace), then delete the personal dataset and memberships, the author's rows stay as "Former member". Blocked while a legacy share with an `awaiting-key` recipient exists.
+- "Start over" of an owner: the dialog lists every Space with other members where the account is owner. With another owner: the old identity counts as lost, the other owner removes it (reason "identity lost") and re-invites the new identity. As sole owner: the Space is frozen (`owner-lost`, reading and writing continue, members cannot be changed, banner plus "save as my own Space" fork). The server must not delete the user row (`quota_account_id RESTRICT`): the reset tombstones the account (email and login removed, id stays, quota stays booked there).
+- Quota: blobs are rejected beyond the owner's quota, the upload stays held on the device (never discarded), the Space shows "storage full". Text records stay acceptable up to 110 percent so text work never stops because of a file. Delete and shrink always work, nothing is removed automatically. The server answers `quota-exceeded` per change, the client holds it like other held changes.
+
+**Quarantine** is a local decision: the record stays on the server and is never acknowledged as processed, only a marker `(dataset, rid, fid, clock, author, reason, hash)` is stored locally (the envelope is fetched again when needed), so nothing is lost even when local storage is full.
+
+| Reason | Meaning | Automatic | User action |
+| --- | --- | --- | --- |
+| `unknown` | newer table or class | retry after every update | "Install update" only, cannot discard |
+| `decrypt` | key or epoch missing, key check fails | retry on every new wrap | after 7 days "owner offline?" with "remind owner" (inbox entry), discard only after 30 days |
+| `role` | role did not allow it at the time | no | member: view, discard, contact author; owner: "adopt as owner" (own newly signed change, class `content`) |
+| `scope` | scope does not match AAD, HMAC or grant (hostile) | no | discard, "report to owner" (signed inbox entry); owners see the count per author |
+| `key` | cell of a newer epoch before its wrap | retry | none (see rotation) |
+
+Place: Settings, Sync, "Held back changes", grouped by Space and reason; a badge on the sync status for `role`, `decrypt`, `scope`. Limit 10,000 markers per dataset, above that markers are grouped per (author, reason) with a counter. Retention until the user discards or the reason ends. Owners get a collected, rate limited inbox entry for new `role` and `scope` cases.
+
+**Limits**: 50 Spaces per account (private and shared), 10 members per shared Space, at most 5 owners, 50 devices per account, pull is one request with cursors for up to 20 datasets and 500 records or 1 MB per dataset and page with `hasMore`, periodic sync 60 s in the foreground (the server answers only for datasets with `sync_seq > cursor`), live notice names the dataset, joining a large Space streams 500 record pages with progress and resume, 5 downloads at once.
+- Background sync on phones: the foreground is the source of correctness (pull, push, pull); iOS silent push (30 s) pulls only the named dataset, the notification extension only decrypts (24 MB, no sync), `BGAppRefreshTask` opportunistic, `BGProcessingTask` for blobs and migration on power and Wi-Fi, `beginBackgroundTask` (about 30 s) to push open changes when going to the background; Android WorkManager (15 min) plus a high priority FCM data message. A migration runs only in the foreground or a processing task, idempotent and resumable.
+- Device storage: own Spaces download everything as today; shared Spaces on phone and tablet load files over 5 MB on demand; per device and Space setting "all, up to X MB, on demand"; LRU eviction on phones above the cache limit (default 2 GB or 10 percent of free space) only when the server provably holds the ciphertext (`held:` note plus `HEAD`), the key is available, the file is not marked "available offline", the Space is not `deleting` or `owner-lost` and it is not part of an archive; an evicted file shows a cloud icon.
+
+**Rule shares (V2)**: any online owner device writes grants; with none online the set stays frozen ("as of ..." shown to recipients too). Grant id `H(rule_id, item_id)`, add wins with clocks. Time windows use `cutoff = start of the current UTC day minus N days` against `created_at` or `updated_at` (all UTC RFC 3339), so the set changes at most once per UTC day. Removal is `pending_remove(item, at)`, confirmed only by an evaluation at least 24 hours later on a fully synced device, cancelled if the rule matches again. After confirmation the recipient keeps a detached read only copy (archive type "removed from share") until discarded. An evaluation that removes or adds more than 20 percent or more than 25 items (at least 3) needs explicit owner confirmation (inbox entry); adding counts too because a mass label action would otherwise publish unnoticed. Roles viewer or commenter only, one Space only.
+
+**Time zones (checked in the schema)**: floating text without zone: `tasks.start_date`, `due_date`, `semesters`, `sessions.date`, `start_time`, `end_time`, `session_templates`, `series_slots`, `calendar_entries` (date, times, all_day, end_date), `exams.exam_date`, `exam_time`, `study_blocks`, `assignments.due_date`. Instants (UTC RFC 3339 from `db::now()`): `created_at`, `updated_at`, `deleted_at`, `last_opened_at`, `hidden_at`, `completed_at`, card fields (`due_at`, `last_review_at`, `reviewed_at`), `evaluated_at`. No migration needed. Floating is right for the audience; a nullable `tz` column on `calendar_entries` can come later (additive, not V1).
+
+**Offline scenarios checked against the plan (outcomes and fixes)**
+- Two members edit the same field offline: newer clock wins, the loser's client writes a conflict row (`H(fid, losing_clock)`, class `content`), the server keeps overwritten ciphertext 30 days. Fix: the winner must learn too, items show a conflict hint for all editors. Clock skew limit in shared datasets drops from one day to about 15 minutes (the response carries `serverTime`, the device re-dates).
+- Member demoted while offline: the device pulls before it pushes (pull, push, pull), changes no longer allowed are not sent and are held under "changes not applied". The role rule uses the stricter of server arrival time and `log_seq` (`log_seq` alone is enough against an evil server, not against backdating).
+- Guest item moved into a Space: grants transfer to the target automatically, with a prior dialog "N guests keep access / lose access"; the `moved_to` tombstone is encrypted with the item key so the guest follows it and their dirty rows with the same entity id (clocks kept) go to the target. Otherwise guests would lose offline edits silently.
+- Edit on a purged row: today an edit after the delete clock revives the record with only the edited field (zombie row with missing required fields). In shared datasets purge wins and the edit becomes a conflict row ("row was deleted").
+- Two members complete the same recurring task offline: both create the next instance. Fix: deterministic id `H(task_id, occurrence_date)` so they merge (to verify in the code).
+- Rotation while the owner is offline: removal is signed and sent when connected, the server blocks the pulls at once, rotation is "pending", members keep writing under epoch n (accepted, "protects new data only", the UI says so).
+- Item moved by an owner while a member edits offline: the redirect tombstone leads the dirty rows to the target (needs read access to both Spaces, else archive).
+
+**Phase 0 in detail** (every step its own append only migration with `EXPECTED_HASHES` and `DECLARED`, version bump per SemVer, no changelog line while nothing is visible)
+
+| Step | Content | Tests |
+| --- | --- | --- |
+| 0a Overlay | tables `user_entity_state` (pinned, hidden_at, last_opened_at), `user_space_state` (position), `user_module_state` (position); copy values, old columns stay and are written in parallel while sync is active so the previous release sees the same pins; read from the overlay with fallback | pins and order survive `db::upgrade_tests` over every schema version, dual write consistent, fixture with an older client view |
+| 0b Classification | registry scope kind `space` (`labels`, `space_modules`, `spaces`, `task_statuses`, `recipe_tags`) and `account` (`account_settings`, overlay); `spaces.local_only` as `localColumns` for the local guest Space; snapshot `desktop-schema.json` | every table classified, snapshot test |
+| 0c Statuses and tags per Space | `space_id` on `task_statuses` and `recipe_tags`, mapping table `(space, old, new)`; the whole set cloned per Space (new ids), tasks (also sub-tasks, trash, recurring) re-pointed in one transaction, old rows stay as the template for new Spaces | fixture with tasks in every state, abort before and after the transaction (atomic), second run changes nothing, sync with an older device (parents first), saved views and CLI filters with status ids checked |
+| 0d Mentions | new mentions store ids; existing typed keys are never rewritten | old text stays byte identical |
+| 0e Empty tables | `comments`, `inbox`, `members` (profile), local `move_jobs`, `quarantine`, `archive`; registry, CLI snapshots (`NOOKLY_UPDATE_SNAPSHOTS=1 cargo test --lib cli::snapshot_tests`), deploy the server first | snapshot, server before client test, older clients skip unknown tables |
+
+**Interruption matrix** (every row is a test; invariant: restart resumes, the previous state stays readable, no row lost, count and hash per table match)
+
+| Phase | Interruption points |
+| --- | --- |
+| 0 | between overlay copy and first read; in the middle of cloning, between Spaces; upgrade during running sync; an older app opens the migrated database |
+| 1 crypto | wrong key, wrong epoch, manipulated ciphertext: nothing applied, nothing overwritten; test vectors on all platforms |
+| 2 server | dual mode with old clients; rolling back the additive migration (drop v2) |
+| 3 identity | abort at recovery key confirmation (no confirmation, no upload); abort at pairing; two devices pair at once; wrong word |
+| 4 personal data | after lease, after backup, after every v2 batch, in the middle of a blob chunk, after read back, after `on`, before v1 deletion; device lost during `migrating` (lease expires); a second device edits (tail sync); server restore in the middle; disk full; app update; network gone |
+| 5 Spaces | Space created without a wrap; rotation with partial wraps (outbox); CAS race of two owners; `leave` after flush before the entry; transfer between offer and acceptance; Space delete between archive and entry; rekey batch; move (after copy, after verification, before trash) |
+| 6 sharing | legacy share: grant exists, wrap missing; recipient updates before the owner; owner revokes during `migrating` |
+
+**Release order for self hosters and backups**
+1. Server N (dual mode, additive schemas, `hello` with hash chain, generation, `capabilities: {e2ee:1}`): self hosters update and back up before any E2EE client.
+2. Clients N: migrate only when the server reports `e2ee`; against an old server they stay in plaintext mode with the hint "update the server", never a half state.
+3. Server N+1 with the gate (`closing`, minimum client), only after a grace period in which the iOS release has followed; self hosters use `REQUIRE_E2EE` (default off).
+4. Server N+2 removes the v1 write path. This is a breaking server API change and probably a major version jump: it must be reported to the user (see open decisions).
+- v1 clearing is an operations command per account (`ops:clear-v1`), never automatic and only with the flag "all devices confirmed". Backups: limit Postgres backups and PITR to at most 30 days, do not keep manual backups with v1, add an S3 lifecycle rule for non current versions of at most 30 days, per account `v1_cleared_at` and `backups_age_out_at = v1_cleared_at + 30 days`; the app says "fully deleted" only after that date, before it "deleted from the database, from backups until ...". Real values at the hosting providers must be checked first. After migration backups hold only ciphertext and retention may grow again. A restore bumps the generation.
+
+**Screens and core states** (no mockups)
+
+| Screen | Core states |
+| --- | --- |
+| Members and roles | empty (only me), rotation pending, owner offline, waiting for approval, key missing, frozen (`owner-lost`) |
+| Invite dialog | account exists, no account (link), limit 10 reached, offline (queued), email unconfirmed |
+| Join view (invitee) | waiting for owner, reads at once, writes after approval, link expired, wrong address |
+| Leave and remove | consequences dialog, unsent changes are sent first, offline, last owner (blocked) |
+| Archive view | empty, one Space, Space deleted (restore only for owners), changes not applied, fork, discard |
+| Quarantine view | empty, `unknown` (update), `decrypt` (key missing), `role`, `scope`, after owner adoption |
+| Notification center | empty, catch up after offline, muted per Space, push off, entry cannot be decrypted |
+| Public link dialog | not published, published ("N changes since"), live badge, revoked, expired, owners only |
+| Recovery key setup | 24 words, confirm by re-entering, 3 month reminder, "only 1 device", passkey as extra, "start over" (hard confirmation by typing) |
+| Device status | sync (tombstones, held changes), storage ("files on demand"), device list (50), stolen device (stages 1 and 2) |
+| Space settings | delete (grace text), owner transfer (offer open), quota (full), rule shares (as of ..., confirmation needed) |
+
+**Still open (user)**
+1. How long may a Space stay `owner-lost` (frozen, its quota booked on a tombstoned account) before it turns read only? Proposal 180 days with a generic mail, never deleted without an owner. Product and cost decision.
+2. Space delete with several owners: "one starts, any other owner can cancel" (proposed) or k signatures.
+3. Default storage quota and whether 110 percent text overshoot is right.
+4. The removal of the v1 write path (server N+2) is a breaking server API change and probably needs a major version of the server: report to the user, do not do it unasked.
+5. Real backup retention at the hosting providers.
+6. Spike: HPKE on Hermes (JS speed) and within the notification extension's memory budget, before the suite is frozen.
+7. Share count limit: 50 Spaces (collaboration thread) versus 100 (encryption thread): V1 uses 50, a server setting.
