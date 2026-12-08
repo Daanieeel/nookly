@@ -1,7 +1,9 @@
 import { render } from "@testing-library/react-native";
 import { IconFile } from "./generated/glass-icons.tsx";
 
-const filters = (node: unknown): number => JSON.stringify(node).match(/RNSVGFilter/g)?.length ?? 0;
+type Tree = ReturnType<ReturnType<typeof render>["toJSON"]>;
+
+const filters = (node: Tree): number => JSON.stringify(node).match(/RNSVGFilter/g)?.length ?? 0;
 
 // Each light effect is an SVG filter the phone draws on its main thread and waits for. A page
 // of large icons made it freeze, and the system then ended the app for memory.

@@ -224,18 +224,18 @@ describe("the Files list's thumbnails", () => {
     const data = testData();
     const space = await createSpace(data.db, "Uni", "#3b82f6");
     await addFile(data.db, space, "photo.jpg", "file:///docs/files/photo.jpg");
-    const asked: { finish: ((uri: string) => void) | null } = { finish: null };
+    const finishers: Array<(uri: string) => void> = [];
     const slow: FileViewer = {
       ...standIn,
-      thumbnail: () => new Promise<string>((resolve) => (asked.finish = resolve)),
+      thumbnail: () => new Promise<string>((resolve) => finishers.push(resolve)),
     };
     const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data, "/", {
       fileViewer: slow,
     });
     expect(await screen.findByRole("button", { name: "photo.jpg" })).toBeTruthy();
     expect(screen.queryByTestId("file-thumb")).toBeNull();
-    await waitFor(() => expect(asked.finish).not.toBeNull());
-    asked.finish?.("file:///thumbs/photo.jpg.png");
+    await waitFor(() => expect(finishers).toHaveLength(1));
+    finishers[0]?.("file:///thumbs/photo.jpg.png");
     await waitFor(() =>
       expect(screen.getByTestId("file-thumb").props.source.uri).toBe(
         "file:///thumbs/photo.jpg.png",
