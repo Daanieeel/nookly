@@ -626,6 +626,24 @@ The slide is [`pricing/beta-pricing-slide.png`](pricing/beta-pricing-slide.png).
 - **Idea, not decided and not to be built yet**: fixed prices for every class up to 2 TB, and usage based pricing above that (billed on stored ciphertext bytes, which the server can count despite E2EE, for example through Stripe usage based billing). It would follow the cost of big accounts instead of guessing the utilization, at the price of an unpredictable bill and metering work.
 - **Not decided, the owner looks at pricing again later**: fair use or price for large classes, annual billing, the build time of the Stripe integration (the quota arrives with release B).
 
+### Stripe billing design (future idea, not built, owner decides later)
+
+Pricing in three parts, all in one Stripe subscription with several items:
+
+1. Base price: a flat recurring price.
+2. Storage class (50 GB to 2 TB): one flat recurring price per class. A class change swaps the item, Stripe prorates.
+3. Usage class (above 2 TB, and optionally a class where even the first 2 TB are billed by usage): a metered price. A usage class is just a class with another price model.
+
+What would have to be built by us, in the server (no Stripe feature replaces it):
+- The class and plan on the account (the server has no quota system today, the quota arrives with release B).
+- A webhook that turns payment, class change and cancellation into the account's limit.
+- A daily job that counts stored ciphertext bytes per owner account (possible despite E2EE, sizes are visible to the server) and reports them to a Stripe meter. Storage is a stock, not an event: use the meter formula `last` (available since API version 2025-03-31, needs a new meter) or a daily average.
+- Rules that never lose data: a failed payment or a downgrade below the stored size holds uploads and shows a notice, nothing is deleted.
+- Beta customers keep their price by keeping the old Stripe price on their subscription.
+- Rough effort: one to two weeks backend plus the settings UI (the assistant's guess).
+
+Not known and to check before building: Stripe's fees for Billing and usage based billing (not found in the research), whether Stripe's own docs now recommend Metronome over plain meters for new usage integrations (their recording usage page says so, plain meters are probably enough here), and whether the Stripe customer portal handles switching between the classes or the app needs its own dialog. Sources: docs.stripe.com/billing/subscriptions/usage-based (meters configure, recording usage) and the "flat fee and overages" use case.
+
 ## Privacy text (to be written, not now)
 
 The privacy policy is drafted by the assistant first and then corrected and extended by the owner. It is written as optimal and complete as possible, and reviewed by a lawyer (this includes the 28 day retention). It is not written now. It must cover at least:
