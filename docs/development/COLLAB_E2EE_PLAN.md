@@ -20,6 +20,14 @@ Five of the six P1 spikes do not need the Apple developer account and run first,
 
 The sixth spike (memory in the 24 MB notification extension) waits for the account, see "OPEN until the Apple developer account is available" at the end. The crypto suite is frozen only after all six are in.
 
+## Approved: expire old bucket versions after 28 days (no code change yet)
+
+Approved by the owner on 2026-12-08, not built. Nothing in `infrastructure/` or any other code changes until the owner says so.
+
+- What: the Scaleway bucket `nookly-files` stays versioned (the server relies on that to recover a deleted or overwritten object). A lifecycle rule permanently deletes non current versions 28 days after they became non current. Current files, the bucket and recovery inside the 28 days are untouched.
+- Why: once v1 is cleared the old plaintext files must really disappear and not live on as hidden old versions, and the bucket must stop growing with every delete. 28 days matches the `reclaim` window.
+- How, when it is time: a lifecycle rule block next to the existing `abort-incomplete-uploads` rule in `infrastructure/main.tf`, as a pull request. A merge to `main` that changes `infrastructure/` applies it (when `DEPLOY_ENABLED` is true), so the merge is the moment it takes effect. It is applied before P2 and before `ops:clear-v1`.
+
 ## Decisions
 
 ### Scope and audience
@@ -571,7 +579,7 @@ Also: a replaced identity counts as removed for `archived` acks as soon as an ow
 3. Check whether "sign out device" deletes locally today and whether "start over" can use the 403 path without violating D110.
 4. Legal check of retention (28 days) and the privacy text; real backup retention at Heroku and Scaleway.
 5. Quota defaults and the 110 percent text overshoot; the owner-lost freeze (180 days) and Space delete with several owners (one starts, any other cancels) are decided.
-6. Major versions (proposal, by name): desktop, CLI and mobile 2.0.0 with release A "Encryption" (the release that migrates existing users to encrypted data), 3.0.0 with release B "Collaboration MVP" (shared Spaces), and Nookly v4 is the public beta (owner's naming, see Pricing). The server goes to 2.0.0 only with "gate and closing" (the v1 plaintext write path is removed). An agent reports and waits, it never bumps a major.
+6. Major versions (decided 2026-12-08): desktop, CLI and mobile 2.0.0 is encryption (release A "Encryption", the release that migrates existing users to encrypted data), 3.0.0 is collaboration (release B "Collaboration MVP", shared Spaces), 4.0.0 is the public beta (the database moves then, see Pricing). The server goes to 2.0.0 only with "gate and closing" (the v1 plaintext write path is removed). An agent reports and waits, it never bumps a major.
 7. Plan hygiene: this file is chronological. Before implementation starts, fold it into the permanent docs (`docs/development/sync-protocol.md`, `server.md`, `06-decisions-log.md`, `07-deferred-scope.md`) and drop the superseded text.
 
 ### Open points worked through (2026-12-08)
@@ -615,6 +623,7 @@ The slide is [`pricing/beta-pricing-slide.png`](pricing/beta-pricing-slide.png).
 - **Cost basis**: Scaleway Multi-AZ at 0.0146 EUR per GB per month net, factor 1.3 for old versions (the 28 day lifecycle rule, see open decisions), database 0.20 EUR per GB per month after the move. At 40 percent utilization the margin after payment fees, storage and database (before fixed costs) is about 69 percent at 50 GB, 53 percent at 200 GB and 39 percent at 2 TB. A full 1 TB class and above loses money, so large classes need a fair use rule or a higher price (open).
 - **Hosting**: the database stays on Heroku until Nookly v4, when the public beta starts, then it moves. Object storage stays on Scaleway; a cheaper provider (Hetzner has a 6.49 EUR net minimum per month and is cheaper only above about 450 GB) is revisited when volume justifies it. Heroku Essential-0 has a 1 GB limit (warning at 90 percent): check the database size once the encrypted records exist (P5).
 - **Market position**: iCloud+, Google One and Dropbox are cheaper from 1 TB on (their 2 TB is 9.99 EUR), note apps (Notion, Capacities) charge about 10 USD per seat for "unlimited" storage with a file size limit, Anytype and Obsidian Sync are the encrypted peers.
+- **Idea, not decided and not to be built yet**: fixed prices for every class up to 2 TB, and usage based pricing above that (billed on stored ciphertext bytes, which the server can count despite E2EE, for example through Stripe usage based billing). It would follow the cost of big accounts instead of guessing the utilization, at the price of an unpredictable bill and metering work.
 - **Not decided, the owner looks at pricing again later**: fair use or price for large classes, annual billing, the build time of the Stripe integration (the quota arrives with release B).
 
 ## Privacy text (to be written, not now)
@@ -636,7 +645,8 @@ The privacy policy is drafted by the assistant first and then corrected and exte
 - Guests ship with release E (rule and module shares), as in the release cut.
 - The sixth class `self` is adopted (no veto).
 - Plan hygiene (fold this file into `sync-protocol.md`, `server.md`, `06-decisions-log.md` and `07-deferred-scope.md`, drop superseded text) happens when P0 starts, not now.
-- Still waiting for the owner: the 28 day Terraform lifecycle rule (needs approval and an explanation), the major version proposal, now named by release: 2.0.0 with release A "Encryption", 3.0.0 with release B "Collaboration MVP", server 2.0.0 with "gate and closing"; the assistant never bumps a major.
+- Terraform lifecycle rule: approved, see "Approved: expire old bucket versions after 28 days" at the top. Nothing is built.
+- Still waiting for the owner: nothing on versions: decided (2 encryption, 3 collaboration, 4 public beta; server 2.0.0 with "gate and closing"; the assistant never bumps a major).
 
 ## Remote sign out design (decided 2026-12-08)
 
