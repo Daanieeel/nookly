@@ -2,6 +2,8 @@
 
 Status: draft, being worked out in a three-way discussion (threads "Collaborative space sharing", "E2EE multi-device architecture" and the planning thread). Goal of the session: one complete plan for collaboration and end to end encryption.
 
+How to read this file: it is chronological. Later rounds override earlier text. The "Final plan" section at the end (Round 5) is the current state; the Glossary and the list of superseded statements there come first when two sections disagree.
+
 Hard constraint: user data is never lost. Every step below needs a safe migration, a rollback path and a test that proves existing data survives.
 
 ## Decisions
@@ -352,3 +354,93 @@ Place: Settings, Sync, "Held back changes", grouped by Space and reason; a badge
 5. Real backup retention at the hosting providers.
 6. Spike: HPKE on Hermes (JS speed) and within the notification extension's memory budget, before the suite is frozen.
 7. Share count limit: 50 Spaces (collaboration thread) versus 100 (encryption thread): V1 uses 50, a server setting.
+
+
+### Round 5 (final review, phase plan)
+
+**Glossary**: Space = what the user sees and, technically, one dataset (a private Space is a dataset with one member). Dataset = the unit of sync, keys, membership and quota (kinds `personal`, `space`, `public`, `mailbox`). Share = a guest, rule or module set with a key domain, never a second kind of Space. Grant = a guest's wrapped domain key. Domain (`kd`) = the key scope of a cell. `mailbox` = the server side dataset, `inbox` = the local table fed from it.
+
+**Superseded statements (do not implement these)**
+- "Encryption first, collaboration data born encrypted": phase 0 runs first in plaintext, collaboration tables exist empty and are filled only after the crypto phases.
+- Passkey as alternative: recovery key is always mandatory, passkey is comfort only.
+- "Device deletes its local copy on removal": archive first, never a wipe without an archive.
+- "Share = container of members plus items" and `own:v2` for everything: a Space is a dataset, the personal dataset holds only account data, overlay and settings.
+- Assignee in the overlay: the assignee is shared; the overlay holds pins, hidden, space order, `last_opened_at`, read state, FSRS.
+- `item_epoch`, derived item key, stable random item key plus keybag: key domains replace them (guest removal is a Space rotation without re-keying old cells).
+- Blob dedupe and `HMAC(K_index, sha256)` names: random blob ids and keys, no dedupe. `files` gets `blob_id` and `blob_key` (additive columns), the `sha256` stays as an encrypted field for local dedupe and the `file_texts` check; the eviction rule must use `(dataset, blob_id)`. During `migrating` v1 and v2 count twice against quota, every file is re-uploaded: a temporary quota allowance is needed.
+- Public link "revoke bumps item_epoch" and live items: published copy with its own link key.
+- Space delete purge "after 30 days alone": the server purges only after every member sent `archived` (or was removed), an owner can force it after a warning. The 30 day grace is a minimum.
+- Notification key per device (HPKE per device): one account notification keypair in the shared keychain plus the mailbox. Rotated on re-key.
+- Rule shares belong to the creator: they belong to the Space.
+- "Invitee reads at once": the invitee reads only after an owner device wraps the key (see decisions below for the optional instant access).
+- Skew limit 15 minutes applies to shared datasets only, personal stays 1 day.
+- Timed dates "instant plus zone": the existing data is floating, no migration.
+- Hash chain per dataset detects restores (accidents), not malicious omission. Say so in the text.
+
+**Security hardening added (encryption thread, accepted)**
+- Log entries and acks carry `dataset`, `v`, `suite` inside the signature (replay across Spaces). `key-ack`, `archived` and wraps carry dataset and epoch, acks also `log_seq`.
+- Each client pins the highest log head seen and never accepts a shorter one. Every change carries `log_seq` and an 8 byte `log_hash` in AAD and signature, so withheld or forked logs show up as "unknown hash". `add_member` carries the log head so a joiner does not trust the first pull blindly.
+- `archived` ack carries `{dataset, space_delete log_seq, archive_root, count}`, `archive_root` = hash over the sorted `(rid, fid, clock)` of the archive, the server compares it with its own inventory without decrypting, and the client sends it only after `PRAGMA integrity_check` and fsync.
+- Per author byte and rate budget on the server, owners see bytes per author. `unknown` only when the cell's `v` and `suite` are known but the client is older than the latest release; if the client is current it counts as hostile (`scope`) and can be discarded.
+- Rekey carries `prev_ct_hash` in the AAD, and the decrypted new value must equal the locally known value of the same clock, otherwise quarantine `decrypt`. The rekeying owner shows as stamp, the original authorship does not live on in history (documented).
+- Each rotate entry carries `kcv_kd = HMAC(DK_e(kd), "kcv" || dataset || epoch || kd)` per grant so a server cannot hand a guest a wrong domain key.
+- Owner removal only with 24 hours delay and a notice to all owners, any other owner can cancel (coup protection). Members keep local copies and "keep as new Space".
+- "Start over" only after a 14 day wait, with push and mail to all devices, cancelable by any signed in device or the recovery key; server ciphertext stays until the wait ended plus 30 days; no "start over" while a device was active in the last 30 days without its confirmation. `owner-lost` arises only from the signed "start over" entry, never from a server status.
+- Last owner and races: the server serializes by `prev_hash`, the client state machine rejects any entry that leads to zero owners.
+- Owner undo tool: "revert changes by X since T". The server knows author and time in plaintext, the client decrypts the overwritten cells (kept 30 days) and writes them back with new clocks. This is the answer to destruction by a member (a malicious editor can destroy anything inside their rights).
+
+**Product and UX fixes (collaboration thread, accepted)**
+- Rekey for big shares is not bearable on a phone (200,000 cells): rekey runs only on owner devices with progress on both sides, the grant becomes `active` only after the rekey is done. V1 allows one item in exactly one guest container (no `x:` domains until rule shares); old shares of several recipients on one item become one container with several guests. A rule share that releases an item needs a plan for who re-keys it back (open).
+- The key parking limit must not stop the whole Space: move the cursor on, keep the parked cells compactly on disk, treat the limit only as a storage limit.
+- The owner as bottleneck (invite approval, guest shares, label deletion, public link mirror): from the third member on, a hint "appoint a second owner"; silent push to wrap (needs the HPKE spike); `space_modules` add is class `space` (editor), remove stays `admin`; every waiting state names who can resolve it.
+- Mailbox: small fixed event list (mention, assignment, reply to my item, invite, join, role change, removal, rule confirmation, quarantine report, quota), never "item changed", the recipient may tombstone own entries.
+- Mobile performance is a risk: every cell has Ed25519 plus AEAD; 100,000 cells in pure JS on Hermes take minutes, with native libsodium via JSI seconds; native crypto is mandatory. About 250 bytes overhead per cell: 300,000 cells are about 75 MB, measure on real data before release.
+- A cross Space edge `to_box` needs `edge_id`, `dataset` and `epoch` in the AAD (a server could swap boxes between edges). A removed target member can still open old boxes (same "protects only new data" property), a guest always sees a placeholder in V1, after a rotation the box under `SRK_e` stays readable through the backward chain.
+- Tables: `user_entity_state`, `user_space_state`, `user_module_state`, `inbox_read`, `user_card_state` (V2) are overlay in the personal dataset (only the account writes), written through a registry projection (the entity fields `pinned`, `hidden` stay and are projected), no own commands. `comments` (id, entity_id scope, block_id, parent_id, author_account, body, created_at, edited_at, resolved_at, resolved_by, deleted_at): class `comment`, in the Space dataset (guests in the item domain), create by owner, editor, commenter, edit and delete only by the author, owner moderates (client rule), `author_account` immutable, soft delete; exposed as a child collection of the page types through the generic CLI. `inbox_entries` is local, read only in the CLI (`list`, `get`, `readOnly` in `describe`). `members` (account_id, display_name, color, avatar, joined_at) per Space, written by the member for their own row. `member_roles` is local, derived from the signed log, never a cell, read only.
+- A sixth class `self` (any role may write rows whose `author_account` equals the signer: profile, later bookmarks) is adopted so viewers can set a name and avatar. Veto welcome.
+- Open: do guests count towards the 10 members? Which key and context encrypts Space tables (labels, modules, statuses)? Proposal: `DK_e("space")`. The `datasets.kind` list must include `mailbox`. The migration creates a dataset for every existing Space even beyond the 50 Space limit (the limit applies on creation only).
+
+**Phase plan (final proposal, encryption thread)** Sizes: S days, M 1 to 2 weeks, L 3 to 6 weeks, XL 2+ months.
+
+| Phase | Content | Depends on | Parallel to | Milestone | Release | Flag | Rollback | Size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P0 plaintext preparation | overlay (dual write), classification, statuses and tags per Space (with mapping), mentions, empty tables, server first | none | P1 | upgrade tests over all schema versions green, old clients see the same pins | client minor, no changelog while invisible | none (additive) | old columns stay and are written in parallel, nothing deleted | M |
+| P1 crypto base and spec | envelope v1, test vectors (positive and negative), threat model, spike HPKE on Hermes and in the 24 MB extension limit, decide one Rust crypto library for all platforms versus three implementations with shared vectors, freeze log format with `dataset`, `v`, `log_hash` | none | P0 | vectors identical on Rust, TS, RN, spike report | none | none | none needed | M |
+| P2 server dual mode | `datasets`, `dataset_members`, `dataset_grants`, `membership_log`, `records_v2`, `blobs_v2`, `doc_updates`, `hello` with hash chain and generation and `capabilities`, ACL, class and op, ciphertext quota, epoch CAS, author budget, rate limits | P1 | none | tested against real old clients (1.0.3, 1.8.0), rollback of the additive migration tested | server N | server capability `e2ee` via env (off) | drop v2, v1 untouched | L |
+| P3 identity and recovery | ARK, recovery key with confirmation, passkey (comfort), pairing with security number, sigchain with recovery root, device list (50), stages 1 and 2 for a stolen device, directory pins | P1, P2 | P4 (design) | two devices pair, recovery test, remove device | client minor | `e2ee_identity` (internal, then opt-in beta) | key material is ignored, nothing depends on it | L |
+| P4 dataset core | Space dataset with one member: membership log, SRK, wraps, epochs, backward chain, rotation with KCV, `key-ack`, parking `key`, quarantine basics, Yjs relay with client materialization, snapshot rules, mailbox skeleton; tested with artificial accounts without user data | P2, P3 | P5 design | interruption matrix row 5 green (rotation with partial wraps, CAS race), fuzz tests of envelope checks | client minor | `e2ee_core` | no user state | XL |
+| P5 migration of existing users | one dataset per existing Space, personal dataset, blobs (chunked), `file_texts`, `conflicts`, `documents`; lease, backup, dry run, verification with a second device, `closing` and tail sync, v1 only after every device confirmed; only accounts without existing shares | P3, P4 | P6 design | interruption matrix row 4 complete, staged rollout (own accounts, 5, 25, all percent) | server N plus client minor | `e2ee_migrate` per account (server side, can be switched off) | until `on`: drop v2, v1 intact; after `on`: no way back, instead v1 and a local backup for 30 days, safety archive | XL |
+| P6 shared Spaces | invite with approval, roles and role matrix (generated from the registry), signature and log checks, removal with rotation, leave, archive, delete and restore, owner transfer, owner-lost and "start over" with wait, quarantine view, owner undo tool | P4, P5 for existing users | P7, P9 | two account end to end test, interruption matrix row 5 complete, external security review of the protocol | client minor | `spaces_shared` per account | a Space without a second member stays private, nothing is destroyed | XL |
+| P7 guests and legacy shares | key domains, grants, `item_index_keys`, `rekey`, whitelist per type, convert `shares` to `dataset_grants`, "copy to my Nookly", move between Spaces | P6 | P8 | interruption matrix row 6, legacy share fixture with real data survives | client minor | `guests` | legacy shares stay frozen and readable, nothing deleted | L |
+| P8 daily collaboration | presence (later), comments, mentions, assignee, my tasks, last edited by, conflict hint, FSRS overlay | P6 | P7 | conflict row visible to all editors | client minor, changelog | `collab_ui` | purely additive | L |
+| P9 notifications | mailbox, notification keypair, push relay, iOS extension, Android, center | P3, P6 | P7, P8 | push decrypts in the extension below 24 MB, fallback "new activity" | client minor, maybe relay | `notify` | switchable, the center stays | M to L |
+| P10 gate and closing | server N+1 (`closing`, minimum client), `ops:clear-v1`, backups age out, `v1_cleared_at`, server N+2 (v1 write path removed) | P5, P7 (legacy shares), grace after the iOS release | none | every device confirmed, backups aged | server N+1, later N+2 (breaking, major bump to report) | `REQUIRE_E2EE` (self hosters off) | any time before N+2 | M |
+| V1.x / V2 | public links, rule and module shares, passkey PRF comfort, presence cursors, strict removal, social recovery, PQ hybrid, app lock | P6 to P9 | | | | | | M to L each |
+
+Dependency corrections against the old plan: the dataset core (P4) comes before the migration (P5) because every existing Space becomes a dataset with an SRK; the Yjs relay with client materialization belongs in P4 because `documents.state` is encrypted during the migration; accounts with existing shares do not go to `closing` in P5 (their shares would be frozen until P7) and migrate after P7, which makes P7 a prerequisite of the gate (P10); P6 needs an external review before release.
+
+**Top risks and countermeasures**
+1. Corruption or data loss while migrating living users (P5): parallel dataset, verification with a second device, v1 until every device confirmed, safety archive, dry run, staged rollout with a server side switch, full interruption matrix.
+2. Lock out by a lost key or account takeover (recovery, "start over"): mandatory confirmation, 3 month check, "only 1 device" warning, 14 day wait and cancel for "start over", ciphertext kept until after the wait.
+3. A mistake in a protocol of our own (log, rotation, signatures, grants): standard primitives (libsodium, HPKE), positive and negative vectors, property and fuzz tests, external review before P6, freeze the log format early (P1).
+4. Scope and duration, with a long time without visible value: every phase ships alone and can fall back, the release cut below, a feature flag until all checks are green.
+5. Platform limits and divergence of crypto implementations (Hermes, 24 MB extension, background sync, keychain, Tauri): the P1 spike first, one shared Rust crypto library if the spike allows, vectors on every platform as a CI duty.
+6. (product) Owner bottleneck, "like Notion" expectations (silent overwrites, no history), time to first visible benefit, mobile performance, recovery text trust: second owner hint, conflict hint and "last edited by", the release cut, native crypto with measured budgets, an honest reset text.
+
+**Proposed release cut** (to be confirmed by the user)
+- Release 0 (invisible): phase 0 in plaintext, server first.
+- Release A "Encryption" (visible): P1 to P5, recovery key setup, pair devices, "data encrypted", device status. No new collaboration yet.
+- Release B = collaboration MVP: shared Space with owner, editor and viewer, invite by username, email or link, member list with avatars and role changes, leave and remove with archive, delete Space with grace, live editing (parity with today), "last edited by" and conflict hint, in-app center for invite, join, role and removal, existing page and task shares unchanged as guests (parity).
+- Release C: comments, commenter, mentions, assignment, my tasks.
+- Release D: push and public links.
+- Release E: rule and module shares, share decks.
+- Not to cut (data loss protection): archive and held changes, recovery confirmation, rotation, v1 retention, interruption matrix, quarantine, Space delete with ack, parallel dataset with verification, KCV and `key-ack`, hash chain and inventory resync, 30 days of overwritten ciphertext, owner undo tool, wait for "start over", `owner-lost` rules, the external review.
+
+**Open for the user (collected after round 5)**
+1. Join view: "waits for an owner" as default plus an invite option "instant access" (pre-wrapped key, the link is the secret) for known people, or no instant access at all?
+2. CLI: everything that needs a log entry or key (invite, remove, role, rotation, grants, public link, Space delete, owner transfer) cannot run in the CLI because it only knows the local database and has no signing key. The registry marks those `cli: read`. AGENTS.md requires asking. Confirm?
+3. May a removed member send their unsent changes to an owner for adoption (otherwise they are honestly lost for the Space)?
+4. 14 day wait for "start over" and 24 hour delay for removing an owner: yes for both (both threads recommend)?
+5. Owner undo tool "revert changes by X since T" in V1 or V1.x (encryption thread recommends V1)?
+6. Accounts with existing shares migrate to encryption only after P7 (they stay unencrypted but unchanged until then): acceptable?
+7. Release cut above (push, public links and rule shares come after the collaboration MVP): confirm the order.
