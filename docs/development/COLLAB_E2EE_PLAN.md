@@ -543,3 +543,19 @@ Also: a replaced identity counts as removed for `archived` acks as soon as an ow
 6. Check whether "sign out device" deletes locally today and whether "start over" can use the 403 path without violating D110.
 7. Guests (moved out of V1): before E or together with E; formats are frozen, the date is open.
 8. CLI naming (`member create` instead of `invite`) is a taste call for the user.
+
+### User decisions after round 6 (final)
+- CLI on a machine with the app is the same device (same key, same `nookly.db`); on a machine without the app it is its own paired device. The CLI covers every feature and works without the running app (headless run of the same binary, no daemon in V1).
+- Destructive CLI operations (remove member or owner, delete Space, owner transfer, revoke device, re-key, "start over", revoke link) need a typed confirmation in a terminal or an approval in the app; `--yes` alone is not enough for them. Normal operations stay scriptable.
+- Release B (shared Spaces) ships without guests. Guests come with E (rule and module shares) or as their own step; formats are frozen so they need no envelope change.
+- `reclaim` is in: an old device or the old recovery root can restore the old dataset for 28 days after "start over", password reset or account deletion. The delete text names the retention and offers "delete for good now" (gives up `reclaim`). A lawyer checks the wording.
+- Naming: the CLI uses the generic resource verbs (`member create` etc.). Final naming is a taste call that can still change.
+
+### Open before building starts
+1. Run the production query on `shares` (status counts, open invites) and `documents`.
+2. P1 spike: HPKE on Hermes and in the 24 MB notification extension, one Rust crypto library versus three implementations, headless sync without GUI libraries (WAL and `busy_timeout` check), cost of per cell overhead on real data.
+3. Check whether "sign out device" deletes locally today and whether "start over" can use the 403 path without violating D110.
+4. Legal check of retention (28 days) and the privacy text; real backup retention at Heroku and Scaleway.
+5. Quota defaults and the 110 percent text overshoot; the owner-lost freeze (180 days) and Space delete with several owners (one starts, any other cancels) are decided.
+6. Major versions: encryption (P5) is proposed as 2.0.0, collaboration (B) as 3.0.0, server 2.0.0 only with the v1 removal (N+2). An agent reports and waits, it never bumps a major.
+7. Plan hygiene: this file is chronological. Before implementation starts, fold it into the permanent docs (`docs/development/sync-protocol.md`, `server.md`, `06-decisions-log.md`, `07-deferred-scope.md`) and drop the superseded text.
