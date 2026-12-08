@@ -6,6 +6,18 @@ How to read this file: it is chronological. Later rounds override earlier text. 
 
 Hard constraint: user data is never lost. Every step below needs a safe migration, a rollback path and a test that proves existing data survives.
 
+## Start here: P1 spikes without the Apple account (approved 2026-12-08)
+
+Five of the six P1 spikes do not need the Apple developer account and start first, on throwaway branches (no production code, nothing lands in the app). Each ends in a short report in this file: "works", "works with effort" or "does not work, plan B".
+
+1. HPKE and bulk decrypt speed on Hermes (iOS simulator, about 100,000 cells as on the real account), with a margin because the simulator runs on the Mac CPU.
+2. One Rust crypto library for desktop, phone and CLI versus three implementations with shared test vectors: does it build for iOS and Android in the Expo setup, binary size, speed across the bridge.
+3. Headless CLI sync without GUI libraries (hidden window, a Bun or Node sidecar, or a Rust engine).
+4. SQLite for app plus CLI on one file: WAL or not, `busy_timeout`, concurrent writes, the backup code with `-wal` and `-shm`.
+5. Per cell overhead of the envelope on real data (cell count from the real account, projected size and sync time).
+
+The sixth spike (memory in the 24 MB notification extension) waits for the account, see "OPEN until the Apple developer account is available" at the end. The crypto suite is frozen only after all six are in.
+
 ## Decisions
 
 ### Scope and audience
@@ -582,6 +594,43 @@ Also: a replaced identity counts as removed for `archived` acks as soon as an ow
 **OPEN until the Apple developer account is available: P1 spikes**
 - Status: not started. Everything below is on hold, nothing in P1 is frozen (envelope, suite, log format).
 - What the account blocks: the notification extension spike (memory in the 24 MB extension limit). Real push and an App Group need a paid account. Without it only a rough measure is possible (the decrypt code in a normal app on a device with a free Personal Team, compared with 24 MB), which is a hint and not proof.
-- What does not need the account and can run earlier on the Mac and the iOS simulator: HPKE and bulk decrypt speed on Hermes, one Rust crypto library versus three implementations, headless CLI sync without GUI libraries, WAL and `busy_timeout` for app plus CLI on one file, per cell overhead on real data. Whether to run these before the account arrives is not decided.
+- What does not need the account and can run earlier on the Mac and the iOS simulator: HPKE and bulk decrypt speed on Hermes, one Rust crypto library versus three implementations, headless CLI sync without GUI libraries, WAL and `busy_timeout` for app plus CLI on one file, per cell overhead on real data. They are approved to start before the account arrives (see "Start here" at the top).
 - Related: the Apple support case on enrollment is still open and also blocks Sign in with Apple and the iOS release.
 - Rule: P1 is not closed and the crypto suite is not frozen until the extension spike has a real device result. If the extension does not fit, plan B is a native crypto path for the extension (CryptoKit HPKE on iOS 17 and later) and no Hermes in the extension.
+
+## Pricing (decided 2026-12-08)
+
+The slide is [`pricing/beta-pricing-slide.png`](pricing/beta-pricing-slide.png). Everything here is beta pricing, not final, and the owner expects to raise it if Nookly does well.
+
+- **Model**: Free plan with 2 GB. A paid account pays a base price plus a storage class for files. Storage classes can be combined freely with the base price.
+- **Base price**: 1.99 EUR per month gross (incl. 19 percent VAT), includes 10 GB of files, sync, encryption and collaboration.
+- **Storage class surcharge per month (gross)**: 50 GB +0.99, 100 GB +1.49, 200 GB +2.99, 500 GB +7.49, 1 TB +14.99, 2 TB +29.99, 4 TB +59.99, 8 TB +119.99 EUR. Example: 200 GB is 4.98 EUR in total.
+- **Entities (notes, tasks and so on) are not sold**: Free 100 MB, every paid account 500 MB, text stays acceptable up to 110 percent of the quota (see Quota above). Files are by far the largest part, the real heaviest account has 0.91 GB of files and 15 MB of records.
+- **Beta customers keep their price**, without any big promise: no public commitment, no wording that guarantees it for life. The decision can be revisited.
+- **Today's users**: billing does not start yet ("the real pricing model stays out for now"). Every existing account simply gets the 50 GB storage class limit, unbilled. The heaviest real account (0.91 GB) fits. An account above its limit is never cut off or deleted, uploads are held (see Quota).
+- **Payment provider**: Stripe. Still open: the owner's VAT status (small business or VAT registered), which decides whether supplier VAT is a real cost.
+- **Cost basis**: Scaleway Multi-AZ at 0.0146 EUR per GB per month net, factor 1.3 for old versions (the 28 day lifecycle rule, see open decisions), database 0.20 EUR per GB per month after the move. At 40 percent utilization the margin after payment fees, storage and database (before fixed costs) is about 69 percent at 50 GB, 53 percent at 200 GB and 39 percent at 2 TB. A full 1 TB class and above loses money, so large classes need a fair use rule or a higher price (open).
+- **Hosting**: the database stays on Heroku until Nookly v4, when the public beta starts, then it moves. Object storage stays on Scaleway; a cheaper provider (Hetzner has a 6.49 EUR net minimum per month and is cheaper only above about 450 GB) is revisited when volume justifies it. Heroku Essential-0 has a 1 GB limit (warning at 90 percent): check the database size once the encrypted records exist (P5).
+- **Market position**: iCloud+, Google One and Dropbox are cheaper from 1 TB on (their 2 TB is 9.99 EUR), note apps (Notion, Capacities) charge about 10 USD per seat for "unlimited" storage with a file size limit, Anytype and Obsidian Sync are the encrypted peers.
+- **Not decided**: fair use for large classes, annual billing, the build time of the Stripe integration (the quota arrives with release B).
+
+## Privacy text (to be written, not now)
+
+The privacy policy is drafted by the assistant first and then corrected and extended by the owner. It is written as optimal and complete as possible, and reviewed by a lawyer (this includes the 28 day retention). It is not written now. It must cover at least:
+
+- Who is responsible, contact, data protection officer if required.
+- What is processed: account data (email, login, 2FA, passkeys), devices, sessions, dataset membership and roles, ciphertext records and files, sizes, timestamps, the coarse change class, push tokens, payment data (held by Stripe).
+- What the server cannot read: content. Said without overclaiming: metadata is visible, public link copies are plaintext on purpose, a lost recovery key means lost data.
+- Sub-processors and places: Heroku (app and database), Scaleway (files), Cloudflare (DNS), Resend (mail), Stripe (payments), Apple and Google push.
+- Retention: deleted data stays for 28 days (reclaim), daily backups age out after about 8 days, manual backups are deleted, account deletion path.
+- Rights (access, export, deletion, objection) and how to use them, including that an export is the user's own decrypted copy.
+- Handing data to authorities: only ciphertext and metadata exist.
+- Abuse handling when the operator cannot read content (reports, public links), children, changes of the policy, cookies on the website.
+
+## Decisions taken on 2026-12-08 (small items)
+
+- CLI naming stays `member create` (generic resource verbs, final naming can still change).
+- Guests ship with release E (rule and module shares), as in the release cut.
+- The sixth class `self` is adopted (no veto).
+- Plan hygiene (fold this file into `sync-protocol.md`, `server.md`, `06-decisions-log.md` and `07-deferred-scope.md`, drop superseded text) happens when P0 starts, not now.
+- Still waiting for the owner: remote sign out design (asked separately), the 28 day Terraform lifecycle rule (needs approval and an explanation), the major version proposal (2.0.0 at P5, 3.0.0 at B; the assistant never bumps a major).
