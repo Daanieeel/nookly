@@ -44,6 +44,9 @@ export const SHEET_TURN = SPRING.sheet.duration + FADE.in;
 /// How much a pressed control shrinks.
 export const SPIN_TURN = 1000;
 
+/// How long a loading placeholder takes to fade one way; it then fades back, and so on.
+export const SKELETON_PULSE = 900;
+
 export const PRESS_SCALE = 0.97;
 /// How much a checkbox shrinks: small things give way more, as Reminders' circle does.
 export const CHECK_PRESS_SCALE = 0.85;

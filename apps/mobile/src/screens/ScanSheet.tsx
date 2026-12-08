@@ -1,5 +1,5 @@
 import { type EntityRecord, addFile, attachLabel, relate, renameFile } from "@nookly/shared/data";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useLocalWrite } from "../data/context.tsx";
 import { useFile } from "../data/queries.ts";
@@ -28,10 +28,21 @@ function scanName(day: Date): string {
 /// File, or null when they back out.
 export function useScanDocument(spaceId: string) {
   const scanner = useScanner();
-  const scan = useLocalWrite(async (db, _: undefined) => {
-    const uri = await scanner.scan();
-    if (!uri) return null;
-    return addFile(db, spaceId, `${scanName(new Date())}.pdf`, uri);
+  // The camera takes a moment to appear and the phone allows one scan at a time, so a second
+  // press joins the scan that is running instead of starting another ("A scan is already in
+  // progress"). Both presses get the same File, and the later one is the one that opens the sheet.
+  const running = useRef<Promise<string | null> | null>(null);
+  const scan = useLocalWrite((db, _: undefined) => {
+    if (running.current) return running.current;
+    const run = (async () => {
+      const uri = await scanner.scan();
+      if (!uri) return null;
+      return addFile(db, spaceId, `${scanName(new Date())}.pdf`, uri);
+    })().finally(() => {
+      running.current = null;
+    });
+    running.current = run;
+    return run;
   });
   return { available: scanner.available, scan };
 }

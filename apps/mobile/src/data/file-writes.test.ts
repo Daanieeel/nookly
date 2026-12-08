@@ -26,13 +26,17 @@ function later<Args extends unknown[]>(real: (this: File, ...args: Args) => Prom
 }
 
 // The stand in's own, kept before any test replaces them.
-const { write, copy, move } = File.prototype;
+const { write, copy, move, bytesSync } = File.prototype;
 
 beforeEach(() => {
   jest.spyOn(File.prototype, "write").mockImplementation(later(write));
   jest.spyOn(File.prototype, "copy").mockImplementation(later(copy));
   jest.spyOn(File.prototype, "move").mockImplementation(later(move));
-  // The phone hashes with expo-crypto; under Node, Node's own SHA-256 stands in for it.
+  // The phone hashes a file in its native code, and bytes it made with expo-crypto; under
+  // Node, Node's own SHA-256 stands in for both.
+  jest.spyOn(File.prototype, "digest").mockImplementation(async function (this: File) {
+    return sha256(bytesSync.call(this));
+  });
   jest.spyOn(Crypto, "digest").mockImplementation(async (_algorithm, data) => {
     // SAFETY: the phone's code hashes bytes it read from a file, or made itself.
     const bytes = data as Uint8Array<ArrayBuffer>;

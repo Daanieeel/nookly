@@ -218,6 +218,58 @@ describe("the Files list's thumbnails", () => {
     ]);
   });
 
+  // A picture the phone has not made a thumbnail of yet stays the kind's icon: the file
+  // itself is drawn at its full size, which for a few dozen photos is more than the phone has.
+  it("waits for a picture's thumbnail instead of drawing the whole file", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    await addFile(data.db, space, "photo.jpg", "file:///docs/files/photo.jpg");
+    const finishers: Array<(uri: string) => void> = [];
+    const slow: FileViewer = {
+      ...standIn,
+      thumbnail: () => new Promise<string>((resolve) => finishers.push(resolve)),
+    };
+    const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data, "/", {
+      fileViewer: slow,
+    });
+    expect(await screen.findByRole("button", { name: "photo.jpg" })).toBeTruthy();
+    expect(screen.queryByTestId("file-thumb")).toBeNull();
+    await waitFor(() => expect(finishers).toHaveLength(1));
+    finishers[0]?.("file:///thumbs/photo.jpg.png");
+    await waitFor(() =>
+      expect(screen.getByTestId("file-thumb").props.source.uri).toBe(
+        "file:///thumbs/photo.jpg.png",
+      ),
+    );
+  });
+
+  it("makes only a few thumbnails at a time", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    for (let i = 0; i < 12; i++) {
+      await addFile(data.db, space, `doc${i}.pdf`, `file:///docs/files/doc${i}.pdf`);
+    }
+    let running = 0;
+    let most = 0;
+    const counting: FileViewer = {
+      ...standIn,
+      thumbnail: async (uri) => {
+        running += 1;
+        most = Math.max(most, running);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        running -= 1;
+        return `file:///thumbs/${uri.split("/").pop()}.png`;
+      },
+    };
+    const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data, "/", {
+      fileViewer: counting,
+    });
+    await waitFor(() => expect(screen.getAllByTestId("file-thumb")).toHaveLength(12), {
+      timeout: 3000,
+    });
+    expect(most).toBeLessThanOrEqual(3);
+  });
+
   // The system draws a File with a password as a large padlock.
   it("shows a large lock for a file with a password", async () => {
     const data = testData();

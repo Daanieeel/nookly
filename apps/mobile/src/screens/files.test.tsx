@@ -49,6 +49,30 @@ describe("files", () => {
     expect(screen.getByText(/^Downloading from your account · /)).toBeTruthy();
   });
 
+  it("shows it is loading, not that there are no files, until the files are read", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    writePreference(starterViewsKey(space), true);
+    // A phone busy with other work answers the read late.
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const read = data.driver.query.bind(data.driver);
+    jest.spyOn(data.driver, "query").mockImplementation(async (sql, params) => {
+      if (
+        sql.includes("JOIN files f ON f.entity_id = e.id") &&
+        sql.includes("ORDER BY e.created_at")
+      )
+        await gate;
+      return read(sql, params);
+    });
+    const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data);
+    expect(screen.queryByText("No Files")).toBeNull();
+    expect(screen.getByRole("progressbar", { name: "Loading files" })).toBeTruthy();
+    release();
+    expect(await screen.findByText("No Files")).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: "Loading files" })).toBeNull();
+  });
+
   // A tablet's list of files is the desktop's table (5.5): name, kind, where it is, added.
   it("lists files as a table on a tablet", async () => {
     const data = testData();
@@ -388,6 +412,30 @@ describe("scanning a document", () => {
     expect((await relatedItems(data.db, scanned.entity.id)).map((r) => r.entity.id)).toEqual([
       page,
     ]);
+  });
+
+  // The camera takes a moment to appear, so a second press can land while it opens. The phone
+  // allows one scan at a time ("A scan is already in progress"), and the second press must
+  // neither show that error nor stop the sheet for the scan that is running.
+  it("scans once and still asks for a name when Scan is pressed twice", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    writePreference(starterViewsKey(space), true);
+    const finish: Array<(uri: string) => void> = [];
+    const scan = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish.push(resolve);
+        }),
+    );
+    const screen = await filesPage(space, data, { available: true, scan });
+    await pressBarButton(screen, "Scan Document");
+    await pressBarButton(screen, "Scan Document");
+    await waitFor(() => expect(finish).toHaveLength(1));
+    finish[0]?.("file:///docs/files/twice.pdf");
+    expect(await screen.findByLabelText("Name")).toBeTruthy();
+    expect(scan).toHaveBeenCalledTimes(1);
+    expect(await listFiles(data.db, space)).toHaveLength(1);
   });
 
   it("adds nothing when the person backs out of the camera", async () => {

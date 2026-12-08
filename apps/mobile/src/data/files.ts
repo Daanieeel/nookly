@@ -17,10 +17,11 @@ export const FILES_FOLDER = "files";
 const hex = (buffer: ArrayBuffer) =>
   [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/// The SHA-256 of a file's contents, read whole: files of a few hundred megabytes at
-/// most go through a phone, and `expo-crypto` hashes in one go.
-export async function sha256Of(file: File): Promise<string> {
-  return hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, await file.bytes()));
+/// The SHA-256 of a file's contents, hashed by the phone itself in small pieces: the file is
+/// never read into the app's memory, so several large files can land at once without the
+/// phone running out of it.
+export function sha256Of(file: File): Promise<string> {
+  return file.digest("SHA-256");
 }
 
 /// A file name safe to store: its last part, without separators or a leading dot.
