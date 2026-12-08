@@ -444,3 +444,13 @@ Dependency corrections against the old plan: the dataset core (P4) comes before 
 5. Owner undo tool "revert changes by X since T" in V1 or V1.x (encryption thread recommends V1)?
 6. Accounts with existing shares migrate to encryption only after P7 (they stay unencrypted but unchanged until then): acceptable?
 7. Release cut above (push, public links and rule shares come after the collaboration MVP): confirm the order.
+
+### User decisions after round 5 (final)
+- Invites: the default is "waits until an owner device wraps the key", plus an optional per invite "instant access" (the key is pre-wrapped into the link, the link is the secret) for known people.
+- CLI: it must cover every feature and work when the desktop app is not running. So the CLI is its own paired device with its own device key and signs for itself (no read only exception). Design to be specified in round 6.
+- A removed member's unsent changes stay in the local archive only (no hand over offer to an owner). Honestly lost for the Space, never for the member.
+- Removing an owner is delayed by 24 hours (any other owner can cancel). "Start over" has no 14 day wait. Residual risk (password reset then "start over" destroys the server copy) is reduced by keeping the server ciphertext for 30 days after "start over" and by device re-push (a device that still holds the data re-uploads after a generation mismatch).
+- The owner undo tool ("revert changes by X since T") ships in V1 together with shared Spaces.
+- There are no real shares today (the desktop app has no share buttons), so converting legacy shares is not a migration risk: every account migrates in P5 and the legacy conversion in P7 shrinks to a safety path. Verify with a server query (count of `shares` rows) before the legacy code is removed.
+- Release cut confirmed: 0 invisible, A encryption, B collaboration MVP, C comments, D push and public links, E rule and module shares and decks.
+- Major versions: the user sees encryption as a major release and collaboration as a second major release. Per AGENTS.md the major version is never bumped by an agent; when the work reaches those releases the agent reports it and waits for the user to cut the major. Release A is the proposed first major (encryption, migration, minimum client, v1 gate), release B the proposed second (shared Spaces).
