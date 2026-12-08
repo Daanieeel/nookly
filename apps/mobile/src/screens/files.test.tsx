@@ -49,6 +49,30 @@ describe("files", () => {
     expect(screen.getByText(/^Downloading from your account · /)).toBeTruthy();
   });
 
+  it("shows it is loading, not that there are no files, until the files are read", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    writePreference(starterViewsKey(space), true);
+    // A phone busy with other work answers the read late.
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const read = data.driver.query.bind(data.driver);
+    jest.spyOn(data.driver, "query").mockImplementation(async (sql, params) => {
+      if (
+        sql.includes("JOIN files f ON f.entity_id = e.id") &&
+        sql.includes("ORDER BY e.created_at")
+      )
+        await gate;
+      return read(sql, params);
+    });
+    const screen = await renderScreens({ index: () => <FileRows spaceId={space} /> }, data);
+    expect(screen.queryByText("No Files")).toBeNull();
+    expect(screen.getByRole("progressbar", { name: "Loading files" })).toBeTruthy();
+    release();
+    expect(await screen.findByText("No Files")).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: "Loading files" })).toBeNull();
+  });
+
   // A tablet's list of files is the desktop's table (5.5): name, kind, where it is, added.
   it("lists files as a table on a tablet", async () => {
     const data = testData();

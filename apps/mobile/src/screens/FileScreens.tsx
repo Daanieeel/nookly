@@ -4,7 +4,9 @@ import { Card } from "../ui/kit/Card.tsx";
 import { type Column, DataTable } from "../ui/DataTable.tsx";
 import { useIsTablet } from "../ui/pane.tsx";
 import { FixedTop } from "../ui/fixed-top.tsx";
+import { limited } from "../data/limit.ts";
 import { ListEmpty } from "../ui/ListEmpty.tsx";
+import { Skeleton, SkeletonGroup } from "../ui/kit/Skeleton.tsx";
 import { MODULE_ICONS } from "../ui/icons.tsx";
 import { ENTITY_FILTERS_NONE } from "../ui/entity-filters.tsx";
 import { useRowEdge } from "../ui/row-edge.tsx";
@@ -205,6 +207,9 @@ function PasswordLock({ waits, small = false }: { waits: boolean; small?: boolea
 /// first page, a frame of a video, an Office document's own picture, made by the system.
 /// Without one, nothing: the caller shows the kind's icon. The same for a file with a
 /// password, whose picture would be the system's padlock.
+/// Pictures of files are made a few at a time, not all at once.
+const onePicture = limited(3);
+
 function FileThumb({
   file,
   size,
@@ -222,9 +227,12 @@ function FileThumb({
   const thumbnail = useQuery({
     queryKey: ["file-thumbnail", path, size],
     enabled: shown && Boolean(path),
-    queryFn: async () => (path ? await viewer.thumbnail(path, name, size) : null),
+    queryFn: () => (path ? onePicture(() => viewer.thumbnail(path, name, size)) : null),
   });
-  const picture = thumbnail.data ?? (shown && fileKindOf(name) === "image" ? path : null);
+  // The picture itself stands in only when the system could make no thumbnail of it: drawn
+  // whole, a photo takes the memory of its every pixel, and a page of them more than the phone has.
+  const picture =
+    thumbnail.data ?? (shown && thumbnail.isSuccess && fileKindOf(name) === "image" ? path : null);
   if (!picture) return fallback;
   return (
     <Image
@@ -234,6 +242,36 @@ function FileThumb({
       className="size-full"
       accessibilityIgnoresInvertColors
     />
+  );
+}
+
+/// What the Files page shows while its files are read: tiles or rows in the shape of the real
+/// ones, so the page does not jump when they arrive.
+function FilesSkeleton({ grid }: { grid: boolean }) {
+  return (
+    <SkeletonGroup label="Loading files">
+      {grid ? (
+        <Grid min={140} max={6}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <View key={i} className="gap-2">
+              <Skeleton height={undefined} radius={16} className="aspect-square w-full" />
+              <Skeleton height={14} width="80%" radius={5} />
+              <Skeleton height={12} width="55%" radius={5} />
+            </View>
+          ))}
+        </Grid>
+      ) : (
+        Array.from({ length: 6 }, (_, i) => (
+          <View key={i} className="min-h-14 flex-row items-center gap-3 py-2">
+            <Skeleton width={40} height={40} radius={10} />
+            <View className="flex-1 gap-1.5">
+              <Skeleton height={14} width="65%" radius={5} />
+              <Skeleton height={12} width="40%" radius={5} />
+            </View>
+          </View>
+        ))
+      )}
+    </SkeletonGroup>
   );
 }
 
@@ -549,7 +587,7 @@ function ReindexFiles({ spaceId, files }: { spaceId: string; files: readonly Fil
 /// on the desktop; the bar to paste a link floats over its end (`FilePasteBar`).
 export function FileRows({ spaceId }: { spaceId: string }) {
   const device = useDeviceWord();
-  const { data: files = [] } = useFiles(spaceId);
+  const { data: files = [], isPending: loading } = useFiles(spaceId);
   const { data: labels = [] } = useLabels(spaceId);
   const { data: views = [] } = useViews({ spaceId, module: "files" });
   useStarterViews(spaceId);
@@ -725,10 +763,11 @@ export function FileRows({ spaceId }: { spaceId: string }) {
           </Text>
         ) : null}
         <ReindexFiles spaceId={spaceId} files={files} />
+        {loading ? <FilesSkeleton grid={display.layout === "grid"} /> : null}
         <ListEmpty
           glyph={MODULE_ICONS.files}
-          total={files.length}
-          shown={groups.length}
+          total={loading ? 1 : files.length}
+          shown={loading ? 1 : groups.length}
           nothingYet={{ title: "No Files", message: "Tap + to add some, or paste a link below." }}
           onClear={() => {
             setQuery("");
