@@ -8,6 +8,7 @@ All notable changes to Nookly are listed here.
 
 - Fixed the iPhone and iPad app freezing and then closing on pages with many large icons or pictures, such as Files.
 - The Files page now shows placeholders while your files load instead of saying you have no files.
+- Fixed scanning a document on the iPhone and iPad sometimes showing an error instead of asking you to name the scan.
 
 ## 1.8.0 (2026-12-05)
 

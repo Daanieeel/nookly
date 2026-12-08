@@ -414,6 +414,30 @@ describe("scanning a document", () => {
     ]);
   });
 
+  // The camera takes a moment to appear, so a second press can land while it opens. The phone
+  // allows one scan at a time ("A scan is already in progress"), and the second press must
+  // neither show that error nor stop the sheet for the scan that is running.
+  it("scans once and still asks for a name when Scan is pressed twice", async () => {
+    const data = testData();
+    const space = await createSpace(data.db, "Uni", "#3b82f6");
+    writePreference(starterViewsKey(space), true);
+    const finish: Array<(uri: string) => void> = [];
+    const scan = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish.push(resolve);
+        }),
+    );
+    const screen = await filesPage(space, data, { available: true, scan });
+    await pressBarButton(screen, "Scan Document");
+    await pressBarButton(screen, "Scan Document");
+    await waitFor(() => expect(finish).toHaveLength(1));
+    finish[0]?.("file:///docs/files/twice.pdf");
+    expect(await screen.findByLabelText("Name")).toBeTruthy();
+    expect(scan).toHaveBeenCalledTimes(1);
+    expect(await listFiles(data.db, space)).toHaveLength(1);
+  });
+
   it("adds nothing when the person backs out of the camera", async () => {
     const data = testData();
     const space = await createSpace(data.db, "Uni", "#3b82f6");
