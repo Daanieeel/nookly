@@ -633,4 +633,14 @@ The privacy policy is drafted by the assistant first and then corrected and exte
 - Guests ship with release E (rule and module shares), as in the release cut.
 - The sixth class `self` is adopted (no veto).
 - Plan hygiene (fold this file into `sync-protocol.md`, `server.md`, `06-decisions-log.md` and `07-deferred-scope.md`, drop superseded text) happens when P0 starts, not now.
-- Still waiting for the owner: remote sign out design (asked separately), the 28 day Terraform lifecycle rule (needs approval and an explanation), the major version proposal (2.0.0 at P5, 3.0.0 at B; the assistant never bumps a major).
+- Still waiting for the owner: the 28 day Terraform lifecycle rule (needs approval and an explanation), the major version proposal (2.0.0 at P5, 3.0.0 at B; the assistant never bumps a major).
+
+## Remote sign out design (decided 2026-12-08)
+
+Builds on the D110 decision above (a password alone must not sign out or wipe a device).
+
+- **Approval**: another signed in device gets a dialog with allow or deny. After allow it shows a 6 digit code that is typed on the device that asked, like Apple does it.
+- **Lifetime**: a request expires after 10 minutes.
+- **No other device online**: the recovery key signs a device out immediately, without a wait. Consequence accepted by the owner: whoever holds the recovery key can already take over the whole account, so a wait would not stop them, and it keeps a lost only device recoverable. Every device is told afterwards (mailbox event), so an unwanted sign out is visible.
+- **Data on the signed out device**: archived on the device (never deleted by default, in line with "data is never lost"). "Erase this device" exists as an extra for lost devices, needs its own approval (or the recovery key) and a two step confirmation.
+- Still open inside this design: the exact request format in the protocol, the code attempt limit (proposal 5 wrong tries, then the request dies) and the wording of the dialogs.
