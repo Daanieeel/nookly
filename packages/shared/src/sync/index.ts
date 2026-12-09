@@ -12,3 +12,4 @@ export * from "./docs.ts";
 export * from "./conflict-view.ts";
 export * from "./presence.ts";
 export * from "./copy.ts";
+export * from "./rules.ts";
