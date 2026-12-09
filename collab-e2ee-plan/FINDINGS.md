@@ -499,3 +499,24 @@ Accept. A later `v` can lift it.
 ### R3. Error text in logs
 
 `reason` and the `Debug` text in the batch output must not contain header values, table, field or primary key names (the logging rule "no envelope field in logs"). Output only the variant name.
+
+## Server questions from P2 (2026-12-09)
+
+### S1. Higher `v` or `suite` on the server
+
+Decision: the dataset's signed log is the limit, not the server's constant. The membership log is plaintext to the server (it already counts roles from it), so the server reads `cell_suite` and `max_v` of the epoch from the last `create` or `rotate` and accepts cells up to those limits, provided the header is parseable as v1 (keys 1 to 16). Above the limit the answer is a new code `format-too-new`, not `invalid`, and clients treat it as "hold the change, never discard" (like `quota-exceeded`). Datasets without a log (personal, mailbox, public) use a server setting advertised in `hello` `capabilities`; a client never writes a higher `v` than advertised. Raising `max_v` needs a rotate entry, which is rare and intended (T18).
+
+### S2. Owner removes or demotes another owner
+
+Safe as the P2 state, with one condition: the crate refuses the same entries (state machine error `PendingUnsupported`) until the pending rules exist, otherwise a malicious server that accepts them would get them applied by clients. Several owners cannot exist before P6 anyway. Self demotion and leave stay allowed while another owner remains.
+
+### S3. Bindings
+
+No objection, with these points:
+
+- Bind the family per `rid` and the class per `(rid, fid)`, not per `rid`: an entity row has content and structure fields on one `rid` (for example `deleted_at` is structure).
+- Comments: owners are exempt for moderation (a soft delete cell on another author's comment rid), nobody else. Never for `self`.
+- History table: retention 28 days, owners only (undo tool), purged with the Space purge and with "delete for good now", counted in the quota.
+- `/v2/datasets/release` must need an owner device signature (domain `nookly/binding-release/v1` over dataset, rid, fid, server nonce), not only the session. Otherwise a stolen session token can free bindings and re-open the griefing. Log each release in an append only table.
+- `self` rows under `(rid, scope_id)` are fine: a forged cell with someone else's `rid` fails the receiver's `pk == signer` and `rid` checks, so it is only quarantine spam, limited by the rate limits.
+- Recommendation (not blocking): verify the cell signature at ingest against the sigchain directory the server already holds, and take `author_account` from the signed `device_id`, not from the session. Then a stolen session token without a device key cannot write cells.
