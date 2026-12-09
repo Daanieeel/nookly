@@ -7,7 +7,15 @@
 - Last updated: 2026-12-09.
 - Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 2, 3, 4 and 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports").
 - Next: second half of P1 spike 1: build the iOS app in the simulator with the spike 2 crate as a throwaway Expo module (on a `spike/*` branch or worktree, never on this branch) and time batches of 500 cells per call. Then: P1 report and the format freeze questions to the audit thread, plan hygiene once the owner confirmed FINDINGS, then P2.
-- Paused 2026-12-09 at the owner's request (stop at 10:15, continue later).
+- Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
+- Running in parallel (each on its own branch and worktree off this branch; the lead folds them in here, then deletes branch and worktree):
+  - Spike 1 second half (lead): throwaway app on `spike/hermes-native-crypto`, worktree in the scratchpad, bundle id `app.nookly.mobile.spike1`.
+  - `BEGIN IMMEDIATE` fix (subagent, in this checkout, commits only its files).
+  - P1 Rust crypto crate, envelope v1 with FINDINGS changes, test vectors, spec `docs/development/envelope-v1.md` (delegated, worktree).
+  - P2 server dual mode: v2 tables, `hello`, push and pull v2 behind env `e2ee` (off), FINDINGS 1 (delegated, worktree).
+  - Role matrix: class per synced table and field in the registry, `rules.json`, TS validator, Rust write guard (delegated, worktree).
+  - P1 threat model `docs/development/e2ee-threat-model.md` (delegated, worktree).
+  - Working assumption for all of them: FINDINGS are applied as written (owner: "beachte diese während deiner umsetzung"); the freeze still waits for the owner and the audit thread.
 - Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`; then the plan hygiene.
 - Not pushed, no PR yet.
 
