@@ -1,0 +1,847 @@
+{
+  "rules": {
+    "classes": [
+      "content",
+      "structure",
+      "comment",
+      "space",
+      "admin",
+      "overlay"
+    ],
+    "ops": [
+      "upsert",
+      "tombstone",
+      "rekey"
+    ],
+    "reasons": [
+      "role",
+      "unknown"
+    ],
+    "roles": {
+      "commenter": {
+        "guest": false,
+        "rekey": false,
+        "role": "commenter",
+        "tombstone": [],
+        "write": [
+          "comment"
+        ]
+      },
+      "editor": {
+        "guest": false,
+        "rekey": false,
+        "role": "editor",
+        "tombstone": [
+          "structure"
+        ],
+        "write": [
+          "content",
+          "structure",
+          "comment",
+          "space"
+        ]
+      },
+      "guestCommenter": {
+        "guest": true,
+        "rekey": false,
+        "role": "guestCommenter",
+        "tombstone": [],
+        "write": [
+          "comment"
+        ]
+      },
+      "guestEditor": {
+        "guest": true,
+        "rekey": false,
+        "role": "guestEditor",
+        "tombstone": [],
+        "write": [
+          "content",
+          "comment"
+        ]
+      },
+      "guestViewer": {
+        "guest": true,
+        "rekey": false,
+        "role": "guestViewer",
+        "tombstone": [],
+        "write": []
+      },
+      "owner": {
+        "guest": false,
+        "rekey": true,
+        "role": "owner",
+        "tombstone": [
+          "content",
+          "structure",
+          "comment",
+          "space",
+          "admin",
+          "overlay"
+        ],
+        "write": [
+          "content",
+          "structure",
+          "comment",
+          "space",
+          "admin",
+          "overlay"
+        ]
+      },
+      "viewer": {
+        "guest": false,
+        "rekey": false,
+        "role": "viewer",
+        "tombstone": [],
+        "write": []
+      }
+    },
+    "tables": {
+      "account_settings": {
+        "author": null,
+        "change": {},
+        "class": "overlay",
+        "create": [
+          "overlay"
+        ],
+        "delete": "overlay",
+        "fields": {
+          "key": "overlay",
+          "updated_at": "overlay",
+          "value": "overlay"
+        },
+        "guest": false,
+        "purge": "overlay"
+      },
+      "assignments": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "due_date": "content",
+          "due_session_after": "content",
+          "due_session_offset_days": "content",
+          "entity_id": "content",
+          "evaluated_at": "content",
+          "grade": "content",
+          "status": "content",
+          "ungraded": "content",
+          "weight": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "blocks": {
+        "author": null,
+        "change": {
+          "entity_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "attrs": "content",
+          "block_type": "content",
+          "content": "content",
+          "created_at": "content",
+          "entity_id": "content",
+          "filename": "content",
+          "id": "content",
+          "language": "content",
+          "position": "content",
+          "updated_at": "content"
+        },
+        "guest": true,
+        "purge": "admin"
+      },
+      "bookmarks": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "description": "content",
+          "entity_id": "content",
+          "favicon_url": "content",
+          "fetched_title": "content",
+          "metadata_fetched_at": "content",
+          "preferred_image": "content",
+          "preview_image_url": "content",
+          "screenshot_blob": "content",
+          "url": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "calendar_entries": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "admin",
+        "fields": {
+          "all_day": "content",
+          "cancelled": "content",
+          "date": "content",
+          "description": "content",
+          "end_date": "content",
+          "end_time": "content",
+          "entity_id": "content",
+          "location": "content",
+          "overridden_fields": "content",
+          "start_time": "content",
+          "template_id": "structure"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "calendar_entry_templates": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "all_day": "content",
+          "anchor_date": "content",
+          "description": "content",
+          "end_time": "content",
+          "entity_id": "content",
+          "legacy_filled": "content",
+          "location": "content",
+          "recurrence": "content",
+          "series_end": "content",
+          "start_time": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "courses": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "entity_id": "content",
+          "professor": "content",
+          "room": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "entities": {
+        "author": null,
+        "change": {
+          "hidden_at": "admin",
+          "key_number": "admin",
+          "key_prefix": "admin",
+          "pinned": "admin",
+          "space_id": "admin",
+          "type": "admin"
+        },
+        "class": "structure",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "created_at": "structure",
+          "deleted_at": "structure",
+          "hidden_at": "structure",
+          "icon": "content",
+          "id": "structure",
+          "key_number": "structure",
+          "key_prefix": "structure",
+          "pinned": "structure",
+          "space_id": "structure",
+          "title": "content",
+          "type": "structure",
+          "updated_at": "content"
+        },
+        "guest": true,
+        "purge": "admin"
+      },
+      "entity_labels": {
+        "author": null,
+        "change": {},
+        "class": "structure",
+        "create": [
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "entity_id": "structure",
+          "label_id": "structure"
+        },
+        "guest": false,
+        "purge": "structure"
+      },
+      "entity_references": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "entity_id": "content",
+          "last_known_title": "content",
+          "origin_device_id": "content",
+          "provider": "content",
+          "remote_id": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "exams": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "entity_id": "content",
+          "exam_date": "content",
+          "exam_time": "content",
+          "grade": "content",
+          "room": "content",
+          "status": "content",
+          "weight": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "file_texts": {
+        "author": null,
+        "change": {
+          "entity_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "blob": "content",
+          "engine_version": "content",
+          "entity_id": "content",
+          "id": "content",
+          "platform": "content",
+          "source_blob": "content",
+          "status": "content",
+          "updated_at": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "files": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "blob": "content",
+          "entity_id": "content",
+          "origin": "content",
+          "original_filename": "content",
+          "provider": "content",
+          "url": "content"
+        },
+        "guest": true,
+        "purge": "admin"
+      },
+      "index_card_decks": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "entity_id": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "index_card_reviews": {
+        "author": null,
+        "change": {
+          "card_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "card_id": "content",
+          "elapsed_days": "content",
+          "id": "content",
+          "previous": "content",
+          "rating": "content",
+          "reviewed_at": "content",
+          "scheduled_days": "content",
+          "state": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "index_cards": {
+        "author": null,
+        "change": {
+          "deck_entity_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "back": "content",
+          "back_blocks": "content",
+          "created_at": "content",
+          "deck_entity_id": "structure",
+          "deleted_at": "structure",
+          "difficulty": "content",
+          "due_at": "content",
+          "elapsed_days": "content",
+          "front": "content",
+          "front_blocks": "content",
+          "id": "content",
+          "lapses": "content",
+          "last_review_at": "content",
+          "reps": "content",
+          "scheduled_days": "content",
+          "stability": "content",
+          "state": "content",
+          "updated_at": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "labels": {
+        "author": null,
+        "change": {
+          "space_id": "admin"
+        },
+        "class": "space",
+        "create": [
+          "space"
+        ],
+        "delete": "admin",
+        "fields": {
+          "color": "space",
+          "created_at": "space",
+          "id": "space",
+          "name": "space",
+          "space_id": "space"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "note_settings": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "code_language": "content",
+          "entity_id": "content"
+        },
+        "guest": true,
+        "purge": "admin"
+      },
+      "recipe_ingredients": {
+        "author": null,
+        "change": {
+          "recipe_entity_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "created_at": "content",
+          "deleted_at": "structure",
+          "id": "content",
+          "position": "structure",
+          "recipe_entity_id": "structure",
+          "text": "content",
+          "updated_at": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "recipe_steps": {
+        "author": null,
+        "change": {
+          "recipe_entity_id": "admin"
+        },
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "created_at": "content",
+          "deleted_at": "structure",
+          "duration_minutes": "content",
+          "id": "content",
+          "position": "structure",
+          "recipe_entity_id": "structure",
+          "text": "content",
+          "updated_at": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "recipe_tag_links": {
+        "author": null,
+        "change": {},
+        "class": "structure",
+        "create": [
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "recipe_entity_id": "structure",
+          "tag_id": "structure"
+        },
+        "guest": false,
+        "purge": "structure"
+      },
+      "recipe_tags": {
+        "author": null,
+        "change": {},
+        "class": "admin",
+        "create": [
+          "admin"
+        ],
+        "delete": "admin",
+        "fields": {
+          "color": "admin",
+          "icon": "admin",
+          "id": "admin",
+          "name": "admin",
+          "position": "admin"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "recipes": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "banner_blob": "content",
+          "duration_minutes": "content",
+          "entity_id": "content",
+          "kind": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "relationships": {
+        "author": null,
+        "change": {
+          "from_entity_id": "admin"
+        },
+        "class": "structure",
+        "create": [
+          "structure"
+        ],
+        "delete": "structure",
+        "fields": {
+          "created_at": "structure",
+          "from_block_id": "structure",
+          "from_entity_id": "structure",
+          "id": "structure",
+          "relationship_type": "structure",
+          "to_block_id": "structure",
+          "to_entity_id": "structure"
+        },
+        "guest": false,
+        "purge": "structure"
+      },
+      "semesters": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "admin",
+        "fields": {
+          "end_date": "content",
+          "entity_id": "content",
+          "is_current": "content",
+          "manual_position": "structure",
+          "start_date": "content",
+          "term_type": "content",
+          "year": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "series_slots": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "slot_date": "content",
+          "template_id": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "session_templates": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "anchor_date": "content",
+          "end_time": "content",
+          "entity_id": "content",
+          "legacy_filled": "content",
+          "location": "content",
+          "series_end": "content",
+          "start_time": "content",
+          "weekday": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "sessions": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "admin",
+        "fields": {
+          "cancelled": "content",
+          "date": "content",
+          "end_time": "content",
+          "entity_id": "content",
+          "location": "content",
+          "notes": "content",
+          "overridden_fields": "content",
+          "start_time": "content",
+          "template_id": "structure"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "space_modules": {
+        "author": null,
+        "change": {
+          "hidden_at": "admin",
+          "position": "admin"
+        },
+        "class": "space",
+        "create": [
+          "space"
+        ],
+        "delete": "admin",
+        "fields": {
+          "added_at": "space",
+          "hidden_at": "space",
+          "module_key": "space",
+          "position": "space",
+          "space_id": "space"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "spaces": {
+        "author": null,
+        "change": {},
+        "class": "admin",
+        "create": [
+          "admin"
+        ],
+        "delete": "admin",
+        "fields": {
+          "color": "admin",
+          "created_at": "admin",
+          "icon": "admin",
+          "id": "admin",
+          "name": "admin",
+          "position": "admin",
+          "updated_at": "admin"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "study_blocks": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "date": "content",
+          "end_time": "content",
+          "entity_id": "content",
+          "start_time": "content"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "task_statuses": {
+        "author": null,
+        "change": {},
+        "class": "admin",
+        "create": [
+          "admin"
+        ],
+        "delete": "admin",
+        "fields": {
+          "color": "admin",
+          "doneness": "admin",
+          "id": "admin",
+          "name": "admin",
+          "position": "admin"
+        },
+        "guest": false,
+        "purge": "admin"
+      },
+      "tasks": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content"
+        ],
+        "delete": "admin",
+        "fields": {
+          "completed_at": "content",
+          "due_date": "content",
+          "effort": "content",
+          "entity_id": "content",
+          "repeat_rule": "content",
+          "start_date": "content",
+          "status_id": "content"
+        },
+        "guest": true,
+        "purge": "admin"
+      },
+      "user_entity_state": {
+        "author": null,
+        "change": {},
+        "class": "overlay",
+        "create": [
+          "overlay"
+        ],
+        "delete": "overlay",
+        "fields": {
+          "entity_id": "overlay",
+          "hidden_at": "overlay",
+          "pinned": "overlay"
+        },
+        "guest": false,
+        "purge": "overlay"
+      },
+      "user_module_state": {
+        "author": null,
+        "change": {},
+        "class": "overlay",
+        "create": [
+          "overlay"
+        ],
+        "delete": "overlay",
+        "fields": {
+          "module_key": "overlay",
+          "position": "overlay",
+          "space_id": "overlay"
+        },
+        "guest": false,
+        "purge": "overlay"
+      },
+      "user_space_state": {
+        "author": null,
+        "change": {},
+        "class": "overlay",
+        "create": [
+          "overlay"
+        ],
+        "delete": "overlay",
+        "fields": {
+          "position": "overlay",
+          "space_id": "overlay"
+        },
+        "guest": false,
+        "purge": "overlay"
+      },
+      "views": {
+        "author": null,
+        "change": {},
+        "class": "content",
+        "create": [
+          "content",
+          "structure"
+        ],
+        "delete": "admin",
+        "fields": {
+          "config": "content",
+          "entity_id": "content",
+          "module": "structure",
+          "position": "structure"
+        },
+        "guest": false,
+        "purge": "admin"
+      }
+    }
+  },
+  "rulesHash": "f1b07f924a0a8ef2936270ac8b07300070cc7cb75027d408e979e2cb09f262da",
+  "rulesVersion": 1
+}

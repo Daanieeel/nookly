@@ -14,12 +14,19 @@ pub mod batch;
 mod export_tests;
 pub mod loopback;
 // The registry is what `export_tests` writes to `packages/shared`, which is where
-// the engine reads it; the app itself never needs it at runtime.
-#[cfg(test)]
+// the engine reads it. The app itself needs only its rules, for `rules::guard_write`,
+// which no write path calls until Spaces get roles.
+#[cfg_attr(not(test), allow(dead_code))]
 mod registry;
+#[cfg_attr(not(test), allow(dead_code))]
+pub mod rules;
+#[cfg(test)]
+mod rules_tests;
 pub mod secrets;
 #[cfg(test)]
 mod sync_tests;
+#[cfg_attr(not(test), allow(dead_code))]
+mod table_rules;
 
 use crate::error::AppResult;
 use rusqlite::Connection;

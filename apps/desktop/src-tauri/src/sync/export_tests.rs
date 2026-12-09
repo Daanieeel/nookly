@@ -2,20 +2,22 @@
 //! (`packages/shared/src/generated/desktop-schema.json`): every synced table with
 //! its columns and SQL, sync's own tables and triggers, and the registered entity
 //! and relationship types. Registering a type, a field or a table here is all it
-//! takes for every client to know it. After an intended change, rewrite the file
-//! and read the diff:
+//! takes for every client to know it. Next to it the rules of who may change what
+//! (`rules.json`). After an intended change, rewrite the files and read the diff:
 //!
 //!     NOOKLY_UPDATE_SNAPSHOTS=1 cargo test --lib sync::export_tests
 
 use super::registry::{columns, SYNCED_TABLES};
+use super::rules::{Reason, CLASSES, OPS, ROLES, RULES_HASHES};
 use crate::db::test_conn;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-fn export_path() -> PathBuf {
+fn export_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../packages/shared/src/generated/desktop-schema.json")
+        .join("../../../packages/shared/src/generated")
+        .join(name)
 }
 
 fn sql_of(conn: &Connection, kind: &str, filter: &str) -> Vec<String> {
@@ -112,13 +114,67 @@ fn export(conn: &Connection) -> Value {
     })
 }
 
-#[test]
-fn the_shared_schema_matches_the_desktop() {
+/// Who may change what, as every client checks it: the classes, the role table and,
+/// per synced table, the class of each column.
+fn rules() -> Value {
+    let tables: serde_json::Map<String, Value> = SYNCED_TABLES
+        .iter()
+        .map(|table| {
+            let rules = &table.rules;
+            let fields: serde_json::Map<String, Value> = rules
+                .fields
+                .all()
+                .map(|(name, class)| (name.into(), json!(class)))
+                .collect();
+            let change: serde_json::Map<String, Value> = rules
+                .admin_change
+                .iter()
+                .map(|name| ((*name).into(), json!("admin")))
+                .collect();
+            let value = json!({
+                "class": rules.class,
+                "create": rules.create,
+                "delete": rules.delete(),
+                "purge": rules.purge,
+                "fields": fields,
+                "change": change,
+                "author": rules.author,
+                "guest": rules.guest,
+            });
+            (table.name.to_string(), value)
+        })
+        .collect();
+    let roles: serde_json::Map<String, Value> = ROLES
+        .iter()
+        .map(|rights| {
+            (
+                json!(rights.role).as_str().unwrap().to_string(),
+                json!(rights),
+            )
+        })
+        .collect();
+    sorted(json!({
+        "classes": CLASSES,
+        "ops": OPS,
+        "reasons": [Reason::Role, Reason::Unknown],
+        "roles": roles,
+        "tables": tables,
+    }))
+}
+
+fn hash_of(rules: &Value) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(serde_json::to_string(rules).unwrap().as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Writes `value` to the generated file `name`, or checks it is what the file says.
+fn assert_snapshot(name: &str, value: Value) {
     let actual = format!(
         "{}\n",
-        serde_json::to_string_pretty(&sorted(export(&test_conn()))).unwrap()
+        serde_json::to_string_pretty(&sorted(value)).unwrap()
     );
-    let path = export_path();
+    let path = export_path(name);
     if std::env::var_os("NOOKLY_UPDATE_SNAPSHOTS").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, &actual).unwrap();
@@ -129,6 +185,39 @@ fn the_shared_schema_matches_the_desktop() {
         .replace("\r\n", "\n");
     assert!(
         expected == actual,
-        "the desktop schema changed. If that is intended, run\n  NOOKLY_UPDATE_SNAPSHOTS=1 cargo test --lib sync::export_tests\nand commit the diff of packages/shared/src/generated/desktop-schema.json."
+        "packages/shared/src/generated/{name} changed. If that is intended, run\n  NOOKLY_UPDATE_SNAPSHOTS=1 cargo test --lib sync::export_tests\nand commit its diff."
     );
+}
+
+#[test]
+fn the_shared_schema_matches_the_desktop() {
+    assert_snapshot("desktop-schema.json", export(&test_conn()));
+}
+
+/// A rules change is a new rules version: the membership log records the version each
+/// change was made under, so old changes keep being judged by the rules of their time.
+#[test]
+fn each_version_of_the_rules_has_its_own_hash() {
+    let hash = hash_of(&rules());
+    assert!(
+        RULES_HASHES.last() == Some(&hash.as_str()),
+        "the rules changed. Append \"{hash}\" to RULES_HASHES in sync/rules.rs (that raises rules_version), then update the snapshot."
+    );
+    for (i, earlier) in RULES_HASHES.iter().enumerate() {
+        assert!(
+            !RULES_HASHES[i + 1..].contains(earlier),
+            "a hash is listed twice"
+        );
+    }
+}
+
+#[test]
+fn the_shared_rules_match_the_desktop() {
+    let body = rules();
+    let mut value = json!({
+        "rulesVersion": RULES_HASHES.len(),
+        "rulesHash": hash_of(&body),
+    });
+    value["rules"] = body;
+    assert_snapshot("rules.json", value);
 }

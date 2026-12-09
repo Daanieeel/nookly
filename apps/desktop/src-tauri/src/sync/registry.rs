@@ -1,5 +1,7 @@
 //! Which tables sync and how. The source of `packages/shared/src/generated/desktop-schema.json`.
 
+use super::rules::Rules;
+use super::table_rules as T;
 use crate::error::AppResult;
 use rusqlite::Connection;
 use serde::Serialize;
@@ -64,13 +66,23 @@ pub struct SyncedTable {
     /// what the row's local columns hold a copy of; when another device changes one of
     /// them, the copy is dropped. Empty for everything a person writes.
     pub derived: &'static [&'static str],
+    /// Who may change what: the class of every synced column (see `rules`), exported
+    /// on its own to `rules.json`.
+    #[serde(skip)]
+    pub rules: Rules,
 }
 
-const fn table(name: &'static str, pk: &'static [&'static str], scope: Scope) -> SyncedTable {
+const fn table(
+    name: &'static str,
+    pk: &'static [&'static str],
+    scope: Scope,
+    rules: Rules,
+) -> SyncedTable {
     SyncedTable {
         name,
         pk,
         scope,
+        rules,
         merge: Merge::Field,
         local_columns: &[],
         derived: &[],
@@ -86,16 +98,21 @@ const ENTITY_PK: &[&str] = &["entity_id"];
 /// Every table whose rows sync. Each needs the three `sync_<table>_<op>` triggers,
 /// added by a migration (the tests check both).
 pub const SYNCED_TABLES: &[SyncedTable] = &[
-    table("spaces", ID, Scope::Space),
-    table("space_modules", &["space_id", "module_key"], Scope::Space),
-    table("labels", ID, Scope::Space),
-    table("task_statuses", ID, Scope::Catalog),
-    table("recipe_tags", ID, Scope::Catalog),
+    table("spaces", ID, Scope::Space, T::SPACES),
+    table(
+        "space_modules",
+        &["space_id", "module_key"],
+        Scope::Space,
+        T::SPACE_MODULES,
+    ),
+    table("labels", ID, Scope::Space, T::LABELS),
+    table("task_statuses", ID, Scope::Catalog, T::TASK_STATUSES),
+    table("recipe_tags", ID, Scope::Catalog, T::RECIPE_TAGS),
     // When a page was last opened is this device's own business (and opening a shared
     // page must not write to its owner's data).
     SyncedTable {
         local_columns: &["last_opened_at"],
-        ..table("entities", ID, Scope::Column { column: "id" })
+        ..table("entities", ID, Scope::Column { column: "id" }, T::ENTITIES)
     },
     table(
         "relationships",
@@ -103,28 +120,55 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         Scope::Column {
             column: "from_entity_id",
         },
+        T::RELATIONSHIPS,
     ),
-    table("entity_labels", &["entity_id", "label_id"], ENTITY_ID),
-    table("tasks", ENTITY_PK, ENTITY_ID),
-    table("blocks", ID, ENTITY_ID),
-    table("note_settings", ENTITY_PK, ENTITY_ID),
-    table("courses", ENTITY_PK, ENTITY_ID),
-    table("semesters", ENTITY_PK, ENTITY_ID),
-    table("session_templates", ENTITY_PK, ENTITY_ID),
-    table("sessions", ENTITY_PK, ENTITY_ID),
+    table(
+        "entity_labels",
+        &["entity_id", "label_id"],
+        ENTITY_ID,
+        T::ENTITY_LABELS,
+    ),
+    table("tasks", ENTITY_PK, ENTITY_ID, T::TASKS),
+    table("blocks", ID, ENTITY_ID, T::BLOCKS),
+    table("note_settings", ENTITY_PK, ENTITY_ID, T::NOTE_SETTINGS),
+    table("courses", ENTITY_PK, ENTITY_ID, T::COURSES),
+    table("semesters", ENTITY_PK, ENTITY_ID, T::SEMESTERS),
+    table(
+        "session_templates",
+        ENTITY_PK,
+        ENTITY_ID,
+        T::SESSION_TEMPLATES,
+    ),
+    table("sessions", ENTITY_PK, ENTITY_ID, T::SESSIONS),
     table(
         "series_slots",
         &["template_id", "slot_date"],
         Scope::Column {
             column: "template_id",
         },
+        T::SERIES_SLOTS,
     ),
-    table("calendar_entry_templates", ENTITY_PK, ENTITY_ID),
-    table("calendar_entries", ENTITY_PK, ENTITY_ID),
-    table("exams", ENTITY_PK, ENTITY_ID),
-    table("study_blocks", ENTITY_PK, ENTITY_ID),
-    table("assignments", ENTITY_PK, ENTITY_ID),
-    table("index_card_decks", ENTITY_PK, ENTITY_ID),
+    table(
+        "calendar_entry_templates",
+        ENTITY_PK,
+        ENTITY_ID,
+        T::CALENDAR_ENTRY_TEMPLATES,
+    ),
+    table(
+        "calendar_entries",
+        ENTITY_PK,
+        ENTITY_ID,
+        T::CALENDAR_ENTRIES,
+    ),
+    table("exams", ENTITY_PK, ENTITY_ID, T::EXAMS),
+    table("study_blocks", ENTITY_PK, ENTITY_ID, T::STUDY_BLOCKS),
+    table("assignments", ENTITY_PK, ENTITY_ID, T::ASSIGNMENTS),
+    table(
+        "index_card_decks",
+        ENTITY_PK,
+        ENTITY_ID,
+        T::INDEX_CARD_DECKS,
+    ),
     SyncedTable {
         merge: Merge::Record,
         ..table(
@@ -133,6 +177,7 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
             Scope::Column {
                 column: "deck_entity_id",
             },
+            T::INDEX_CARDS,
         )
     },
     table(
@@ -143,16 +188,22 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
             table: "index_cards",
             scope_column: "deck_entity_id",
         },
+        T::INDEX_CARD_REVIEWS,
     ),
     SyncedTable {
         local_columns: &["local_path", "source_path"],
-        ..table("files", ENTITY_PK, ENTITY_ID)
+        ..table("files", ENTITY_PK, ENTITY_ID, T::FILES)
     },
     // What a pointer File points at follows the File. Whether it could be reached, and
     // when, is each device's own finding, and its paths stay in `reference_device_paths`.
     SyncedTable {
         local_columns: &["last_seen_at", "last_result"],
-        ..table("entity_references", ENTITY_PK, ENTITY_ID)
+        ..table(
+            "entity_references",
+            ENTITY_PK,
+            ENTITY_ID,
+            T::ENTITY_REFERENCES,
+        )
     },
     // The words read from a File, by each kind of device that read it. The words
     // themselves are a file of their own, carried by file sync.
@@ -160,15 +211,15 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         merge: Merge::Record,
         local_columns: &["path"],
         derived: &["source_blob", "status"],
-        ..table("file_texts", ID, ENTITY_ID)
+        ..table("file_texts", ID, ENTITY_ID, T::FILE_TEXTS)
     },
     SyncedTable {
         local_columns: &["screenshot_path"],
-        ..table("bookmarks", ENTITY_PK, ENTITY_ID)
+        ..table("bookmarks", ENTITY_PK, ENTITY_ID, T::BOOKMARKS)
     },
     SyncedTable {
         local_columns: &["banner_path"],
-        ..table("recipes", ENTITY_PK, ENTITY_ID)
+        ..table("recipes", ENTITY_PK, ENTITY_ID, T::RECIPES)
     },
     table(
         "recipe_ingredients",
@@ -176,6 +227,7 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         Scope::Column {
             column: "recipe_entity_id",
         },
+        T::RECIPE_INGREDIENTS,
     ),
     table(
         "recipe_steps",
@@ -183,6 +235,7 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         Scope::Column {
             column: "recipe_entity_id",
         },
+        T::RECIPE_STEPS,
     ),
     table(
         "recipe_tag_links",
@@ -190,19 +243,36 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
         Scope::Column {
             column: "recipe_entity_id",
         },
+        T::RECIPE_TAG_LINKS,
     ),
-    table("views", ENTITY_PK, ENTITY_ID),
+    table("views", ENTITY_PK, ENTITY_ID, T::VIEWS),
     // Settings that follow the person, by setting id (migration 43).
-    table("account_settings", &["key"], Scope::Account),
+    table(
+        "account_settings",
+        &["key"],
+        Scope::Account,
+        T::ACCOUNT_SETTINGS,
+    ),
     // The personal overlay (migration 56): pins, hidden pages and the order of Spaces
     // and modules, each person's own. Kept equal to the old columns until those stop
     // being written (encryption plan, phase 0a).
-    table("user_entity_state", ENTITY_PK, Scope::Account),
-    table("user_space_state", &["space_id"], Scope::Account),
+    table(
+        "user_entity_state",
+        ENTITY_PK,
+        Scope::Account,
+        T::USER_ENTITY_STATE,
+    ),
+    table(
+        "user_space_state",
+        &["space_id"],
+        Scope::Account,
+        T::USER_SPACE_STATE,
+    ),
     table(
         "user_module_state",
         &["space_id", "module_key"],
         Scope::Account,
+        T::USER_MODULE_STATE,
     ),
 ];
 
@@ -255,6 +325,14 @@ pub fn columns(conn: &Connection, table: &str) -> AppResult<Vec<Column>> {
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// The rules of a synced table, None for a table that does not sync.
+pub fn rules_of(table: &str) -> Option<&'static Rules> {
+    SYNCED_TABLES
+        .iter()
+        .find(|t| t.name == table)
+        .map(|t| &t.rules)
 }
 
 /// SQL for the milliseconds since 1970 of a timestamp `expr`, in the format the app
