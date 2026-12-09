@@ -44,11 +44,12 @@ const READ_BY_JS = [
 ];
 const READ_BY_RUST = [/^packages\/shared\//, /^packages\/frontend\/src\/lib\/api\/backup\.ts$/];
 
-const RUST = [/^apps\/desktop\//, ...READ_BY_RUST];
+const RUST = [/^apps\/desktop\//, /^crates\//, ...READ_BY_RUST];
 
 /** Nothing here runs in the JS jobs: the Rust crate, Terraform, other workflows, documentation. */
 const NOT_JS = [
   /^apps\/desktop\/src-tauri\//,
+  /^crates\//,
   /^infrastructure\//,
   /^\.github\//,
   /^docs\//,
@@ -58,7 +59,7 @@ const NOT_JS = [
 
 /** oxfmt skips the Rust crate's sources and the Terraform. */
 const NOT_FORMATTED = [
-  /^apps\/desktop\/src-tauri\/.*(\.rs|Cargo\.(toml|lock))$/,
+  /^(apps\/desktop\/src-tauri|crates\/[^/]+)\/.*(\.rs|Cargo\.(toml|lock))$/,
   /^infrastructure\//,
 ];
 

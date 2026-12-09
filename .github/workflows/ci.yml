@@ -141,7 +141,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: |
+            apps/desktop/src-tauri
+            crates/nookly-crypto
 
       - uses: oven-sh/setup-bun@v2
 
@@ -155,13 +157,27 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo test --locked
 
+      - name: cargo test (nookly-crypto)
+        working-directory: crates/nookly-crypto
+        run: cargo test --locked
+
       - name: cargo clippy
         if: matrix.os == 'ubuntu-latest'
         run: bun run lint:rust
 
+      - name: cargo clippy (nookly-crypto)
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: crates/nookly-crypto
+        run: cargo clippy --locked --all-targets -- -D warnings
+
       - name: cargo fmt --check
         if: matrix.os == 'ubuntu-latest'
         run: bun run format:check:rust
+
+      - name: cargo fmt --check (nookly-crypto)
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: crates/nookly-crypto
+        run: cargo fmt --check
 
   # Report only: the findings are read, not enforced, so a new advisory in a
   # dependency can't block an unrelated change.

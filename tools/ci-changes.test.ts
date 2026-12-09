@@ -38,6 +38,11 @@ describe("ci plan", () => {
     expect(ran(["apps/desktop/src-tauri/src/db/mod.rs"])).toEqual(["duplication", "rust"]);
   });
 
+  test("a change to the crypto crate runs Rust and its audit, not the JS checks", () => {
+    expect(ran(["crates/nookly-crypto/src/envelope.rs"])).toEqual(["duplication", "rust"]);
+    expect(ran(["crates/nookly-crypto/Cargo.lock"])).toEqual(["audit", "duplication", "rust"]);
+  });
+
   test("a change to the shared package runs Rust too, since its tests read it", () => {
     expect(ran(["packages/shared/src/sync/engine.ts"])).toEqual(
       ["duplication", "format", "js", "lint", "rust"].sort(),
