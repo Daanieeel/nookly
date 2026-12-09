@@ -83,7 +83,12 @@ fn check_chunk_size(chunk_size: u32) -> Result<(), BlobError> {
 }
 
 /// Encrypts a blob chunk by chunk. Every chunk but the last is exactly `chunk_size` bytes, the
-/// last is 0 to `chunk_size` (an empty blob is one empty last chunk).
+/// last is 1 to `chunk_size` bytes; it is empty only for an empty blob (E1: one plaintext has
+/// one valid stream).
+///
+/// The blob key is random per blob and kept in the encrypted row that references the blob. A
+/// new upload, a re-upload or a re-encryption always takes a new blob key (and a new stream
+/// header), so a nonce never repeats under one key.
 pub struct BlobSealer {
     key: SecretKey,
     dataset: Id16,
@@ -125,7 +130,11 @@ impl BlobSealer {
             return Err(BlobError::Finished);
         }
         let len = plaintext.len();
-        if len > self.chunk_size as usize || (!last && len != self.chunk_size as usize) {
+        // Canonical stream (E1): only an empty blob has an empty last chunk.
+        if len > self.chunk_size as usize
+            || (!last && len != self.chunk_size as usize)
+            || (last && len == 0 && self.index > 0)
+        {
             return Err(BlobError::ChunkLength);
         }
         let params = StreamParams {
@@ -150,7 +159,8 @@ impl BlobSealer {
 }
 
 /// Decrypts a blob chunk by chunk, in order. Reordering, dropping, repeating or cutting off
-/// chunks fails: [`BlobOpener::finish`] fails unless the final chunk arrived.
+/// chunks fails: [`BlobOpener::finish`] fails unless the final chunk arrived. An empty final
+/// chunk after other chunks is refused ([`BlobError::ChunkLength`], E1).
 pub struct BlobOpener {
     key: SecretKey,
     dataset: Id16,
@@ -202,7 +212,9 @@ impl BlobOpener {
                 &params.aad(self.index, last),
                 ct,
             ) {
-                if !last && pt.len() != self.chunk_size as usize {
+                if (!last && pt.len() != self.chunk_size as usize)
+                    || (last && pt.is_empty() && self.index > 0)
+                {
                     return Err(BlobError::ChunkLength);
                 }
                 if last {
@@ -778,10 +790,82 @@ mod tests {
             Err(BlobError::ChunkLength)
         );
         sealer.seal_chunk(b"abcd", false).unwrap();
-        sealer.seal_chunk(b"", true).unwrap();
+        // E1: an empty last chunk after other chunks would give one plaintext two valid streams.
+        assert_eq!(sealer.seal_chunk(b"", true), Err(BlobError::ChunkLength));
+        sealer.seal_chunk(b"ab", true).unwrap();
         assert_eq!(sealer.seal_chunk(b"x", true), Err(BlobError::Finished));
+        // A full last chunk is the canonical end of a blob that is a multiple of the chunk size.
+        let mut sealer = BlobSealer::new(key(), [1; 16], [2; 16], 4, &mut OsRng).unwrap();
+        sealer.seal_chunk(b"abcd", false).unwrap();
+        sealer.seal_chunk(b"abcd", true).unwrap();
+        // An empty blob is one empty last chunk, nothing else.
+        let mut sealer = BlobSealer::new(key(), [1; 16], [2; 16], 4, &mut OsRng).unwrap();
+        sealer.seal_chunk(b"", true).unwrap();
         assert!(BlobSealer::new(key(), [1; 16], [2; 16], 0, &mut OsRng).is_err());
         assert!(BlobSealer::new(key(), [1; 16], [2; 16], BLOB_CHUNK_SIZE + 1, &mut OsRng).is_err());
+    }
+
+    /// Seals a chunk with no stream rules, as a hostile or buggy writer would.
+    fn raw_chunk(
+        header: &StreamHeader,
+        chunk_size: u32,
+        index: u32,
+        last: bool,
+        pt: &[u8],
+    ) -> Vec<u8> {
+        let params = StreamParams {
+            dataset: &[1; 16],
+            blob_id: &[2; 16],
+            chunk_size,
+            header,
+        };
+        aead_seal(
+            &key(),
+            &params.nonce(index, last),
+            &params.aad(index, last),
+            pt,
+        )
+    }
+
+    #[test]
+    fn the_opener_refuses_an_empty_last_chunk_after_other_chunks() {
+        // E1: "abcd" as one full chunk then an empty last chunk is a second valid looking stream
+        // for the plaintext "abcd" (the canonical one is a single full last chunk).
+        let header = [7u8; 16];
+        let chunks = [
+            raw_chunk(&header, 4, 0, false, b"abcd"),
+            raw_chunk(&header, 4, 1, true, b""),
+        ];
+        let mut opener = BlobOpener::new(key(), [1; 16], [2; 16], 4, header).unwrap();
+        assert_eq!(
+            opener.open_chunk(&chunks[0]).unwrap(),
+            (b"abcd".to_vec(), false)
+        );
+        assert_eq!(opener.open_chunk(&chunks[1]), Err(BlobError::ChunkLength));
+        assert_eq!(opener.finish(), Err(BlobError::Truncated));
+        assert_eq!(
+            open_blob(&key(), &[1; 16], &[2; 16], 4, header, &chunks),
+            Err(BlobError::ChunkLength)
+        );
+        // The canonical streams of the same sizes open.
+        let one = [raw_chunk(&header, 4, 0, true, b"abcd")];
+        assert_eq!(
+            open_blob(&key(), &[1; 16], &[2; 16], 4, header, &one).unwrap(),
+            b"abcd"
+        );
+        let empty = [raw_chunk(&header, 4, 0, true, b"")];
+        assert_eq!(
+            open_blob(&key(), &[1; 16], &[2; 16], 4, header, &empty).unwrap(),
+            Vec::<u8>::new()
+        );
+        // A blob that is an exact multiple of the chunk size ends with a full chunk.
+        let (header, chunks) =
+            seal_blob(&key(), &[1; 16], &[2; 16], 4, b"abcdefgh", &mut OsRng).unwrap();
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(
+            open_blob(&key(), &[1; 16], &[2; 16], 4, header, &chunks).unwrap(),
+            b"abcdefgh"
+        );
     }
 
     #[test]
