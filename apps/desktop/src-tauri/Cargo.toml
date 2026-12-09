@@ -38,6 +38,9 @@ uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 inventory = "0.3"
 thiserror = "2"
+# End to end encryption primitives (envelope v1, key schedule, wraps). Not called by the app yet:
+# linking it here keeps the two building together until the sync engine uses it.
+nookly-crypto = { path = "../../../crates/nookly-crypto" }
 reqwest = { version = "0.12", default-features = false, features = [
   "rustls-tls",
   "blocking",

@@ -43,8 +43,6 @@ pub mod labels {
     pub const SNAPSHOT: &[u8] = b"nookly/snapshot/v1";
     pub const DEVICE_NAME: &[u8] = b"nookly/device-name/v1";
     pub const PAIRING: &[u8] = b"nookly/pairing/v1";
-    pub const MAILBOX: &[u8] = b"nookly/mailbox/v1";
-    pub const BLOB: &[u8] = b"nookly/blob/v1";
     /// Signature domains (not framed: they come first and have a fixed length).
     pub const SIG_CELL: &[u8] = b"nookly/cell/v1";
     pub const SIG_LOG: &[u8] = b"nookly/log/v1";
