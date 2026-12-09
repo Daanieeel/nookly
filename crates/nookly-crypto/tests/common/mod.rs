@@ -181,6 +181,21 @@ impl Fixture {
         draft
     }
 
+    /// The author's own profile row: class self, scope_id and pk are the account.
+    pub fn self_row(&self) -> CellDraft {
+        let mut draft = self.upsert();
+        draft.scope_id = Some(self.account);
+        draft.class = Class::SelfOwned;
+        draft.base_clock = None;
+        draft.content = CellBody::Row(CellContent {
+            table: "members".into(),
+            pk: vec![nookly_crypto::types::uuid_text(&self.account)],
+            field: Some("name".into()),
+            value: Some(br#""Ada""#.to_vec()),
+        });
+        draft
+    }
+
     pub fn header(&self, draft: &CellDraft) -> CellHeader {
         let index = self.keys.index_key_for(draft.scope_id.as_ref()).unwrap();
         let c = row(draft);
@@ -221,6 +236,7 @@ impl RoleCheck for FixtureRoles {
             ("blocks", Some("content")) => Class::Content,
             ("blocks", None) => Class::Structure,
             ("labels", Some("name")) => Class::Space,
+            ("members", Some("name")) => Class::SelfOwned,
             _ => return Err(RoleViolation::UnknownTable),
         };
         if header.class == expected {

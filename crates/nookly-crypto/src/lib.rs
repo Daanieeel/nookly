@@ -20,19 +20,20 @@ pub mod keyring;
 pub mod keys;
 pub mod log;
 pub mod recovery;
+pub mod sigchain;
 pub mod types;
 pub mod wrap;
 
 pub use envelope::{
-    check_rekey, open_cell, parse_envelope, seal_cell, CellContent, CellDraft, CellHeader,
-    Disposition, NoRoleCheck, OpenContext, OpenError, OpenedCell, ParkReason, QuarantineReason,
-    RoleCheck, RoleViolation,
+    check_rekey, open_cell, parse_envelope, seal_cell, CellBody, CellContent, CellDraft,
+    CellHeader, DatasetKind, Disposition, NoRoleCheck, OpenContext, OpenError, OpenedCell,
+    ParkReason, QuarantineReason, RoleCheck, RoleViolation,
 };
 pub use kdf::SecretKey;
 pub use keyring::{Directory, KeyRing};
 pub use keys::{DeviceSigner, Identity, WrapKeyPair};
 pub use recovery::{RecoveryError, RecoveryKey};
-pub use types::{Class, Clock, Id16, KeyDomain, Op};
+pub use types::{Class, Clock, Id16, KeyDomain, Op, RowFamily};
 
 /// Envelope, log and statement format version.
 pub const VERSION: u64 = 1;
