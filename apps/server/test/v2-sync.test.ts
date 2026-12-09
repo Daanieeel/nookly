@@ -72,7 +72,7 @@ describe("datasets", () => {
     const ada = await v2Account(s, "ada");
     const id = await ada.create("personal");
     const [state] = (await ada.hello()).datasets;
-    expect(state).toMatchObject({ dataset: id, role: "owner", epoch: 0, seq: 0, logSeq: 1 });
+    expect(state).toMatchObject({ dataset: id, role: "owner", epoch: 0, seq: 0, logSeq: 0 });
     await expect(ada.create("personal")).rejects.toThrow("409");
   });
 
@@ -290,7 +290,8 @@ describe("cell bindings", () => {
     const logSeq = await logSeqOf(owner, id);
     const title = editor.cell(id, { class: CLASS.content, logSeq });
     await editor.pushOne(title);
-    // A viewer may write `self`, but not over someone's title.
+    // A viewer may write `self`. Under the same ids it is a row of its own, kept under the
+    // viewer's account: it can't replace someone's title, and receivers set it aside.
     const hostile = viewer.cell(id, {
       rid: title.rid,
       fid: title.fid,
@@ -299,9 +300,27 @@ describe("cell bindings", () => {
       clock: encodeClock(Date.now() + 1000, 0, viewer.deviceId),
       logSeq,
     });
-    expect((await viewer.pushOne(hostile)).reason).toBe("class-mismatch");
+    expect((await viewer.pushOne(hostile)).status).toBe("applied");
     const pulled = await owner.pull({ [id]: 0 });
-    expect(pulled.datasets[0].records.map((r) => r.author)).toEqual([editor.userId]);
+    const kept = pulled.datasets[0].records.find((r) => r.author === editor.userId);
+    expect(Buffer.compare(kept?.envelope ?? new Uint8Array(), encodeCell(title))).toBe(0);
+    // Another class on the title's own row is refused.
+    const again = viewer.cell(id, {
+      rid: title.rid,
+      fid: title.fid,
+      class: CLASS.comment,
+      clock: encodeClock(Date.now() + 2000, 0, viewer.deviceId),
+      logSeq,
+    });
+    expect((await viewer.pushOne(again)).reason).toBe("forbidden");
+    const editorAgain = editor.cell(id, {
+      rid: title.rid,
+      fid: title.fid,
+      class: CLASS.comment,
+      clock: encodeClock(Date.now() + 2000, 0, editor.deviceId),
+      logSeq,
+    });
+    expect((await editor.pushOne(editorAgain)).reason).toBe("class-mismatch");
   });
 
   it("keeps a row in the family it was first written in, on every field", async () => {
@@ -330,11 +349,62 @@ describe("cell bindings", () => {
     expect((await viewer.pushOne(theirs)).reason).toBe("forbidden");
   });
 
+  it("lets nobody pre-empt a profile row by writing its row id first (T1)", async () => {
+    const s = await start();
+    const { id, owner, editor, viewer } = await space(s);
+    const logSeq = await logSeqOf(owner, id);
+    // Members all know the row ids, so the editor can write the viewer's profile row id
+    // first, as itself and in another class.
+    const rid = new Uint8Array(16).fill(77);
+    const fid = new Uint8Array(16).fill(78);
+    const pre = editor.cell(id, {
+      class: CLASS.self,
+      scopeId: uuidBytes(editor.userId),
+      rid,
+      fid,
+      logSeq,
+    });
+    const squat = editor.cell(id, { class: CLASS.content, rid, fid, logSeq });
+    expect((await editor.pushOne(pre)).status).toBe("applied");
+    expect((await editor.pushOne(squat)).status).toBe("applied");
+    // The viewer's own profile row is still theirs to write, and nothing replaced it.
+    const mine = viewer.cell(id, {
+      class: CLASS.self,
+      scopeId: uuidBytes(viewer.userId),
+      rid,
+      fid,
+      logSeq,
+    });
+    expect((await viewer.pushOne(mine)).status).toBe("applied");
+    const again = viewer.cell(id, {
+      class: CLASS.self,
+      scopeId: uuidBytes(viewer.userId),
+      rid,
+      fid,
+      logSeq,
+    });
+    expect((await viewer.pushOne(again)).status).toBe("applied");
+    const [pulled] = (await owner.pull({ [id]: 0 })).datasets;
+    const authors = pulled.records.map((r) => r.author).sort();
+    expect(authors).toEqual([editor.userId, editor.userId, viewer.userId].sort());
+    // The owner's own row of the same id is a third, separate one.
+    const theirs = owner.cell(id, {
+      class: CLASS.self,
+      scopeId: uuidBytes(owner.userId),
+      rid,
+      fid,
+      logSeq,
+    });
+    expect((await owner.pushOne(theirs)).status).toBe("applied");
+  });
+
   it("takes no page updates or snapshots until the page relay exists", async () => {
     const s = await start();
     const ada = await v2Account(s, "ada");
     const id = await ada.create("space");
-    expect((await ada.pushOne(ada.cell(id, { op: OP.yjsUpdate }))).reason).toBe("unsupported");
+    expect(
+      (await ada.pushOne(ada.cell(id, { op: OP.yjsUpdate, fid: new Uint8Array() }))).reason,
+    ).toBe("unsupported");
   });
 
   it("keeps a comment its author's, except for owners", async () => {
@@ -358,15 +428,11 @@ describe("cell bindings", () => {
 
   it("lets an owner release a binding", async () => {
     const s = await start();
-    const { id, owner, viewer } = await space(s);
+    const { id, owner, commenter } = await space(s);
     const logSeq = await logSeqOf(owner, id);
-    // A viewer claimed a row id first, as a profile row.
-    const claimed = viewer.cell(id, {
-      class: CLASS.self,
-      scopeId: uuidBytes(viewer.userId),
-      logSeq,
-    });
-    await viewer.pushOne(claimed);
+    // A commenter claimed a row id first, as a comment.
+    const claimed = commenter.cell(id, { class: CLASS.comment, logSeq });
+    await commenter.pushOne(claimed);
     const real = owner.cell(id, {
       rid: claimed.rid,
       fid: claimed.fid,
@@ -376,7 +442,9 @@ describe("cell bindings", () => {
     });
     expect((await owner.pushOne(real)).reason).toBe("class-mismatch");
     const rid = Buffer.from(claimed.rid).toString("hex");
-    expect((await viewer.request("/v2/datasets/release", { dataset: id, rid })).status).toBe(403);
+    expect((await commenter.request("/v2/datasets/release", { dataset: id, rid })).status).toBe(
+      403,
+    );
     expect((await owner.request("/v2/datasets/release", { dataset: id, rid })).status).toBe(204);
     expect((await owner.pushOne(real)).status).toBe("applied");
   });
@@ -392,7 +460,7 @@ describe("epochs, clocks and the log", () => {
     expect((await wrong.json()).error).toBe("stale-epoch");
     expect((await ada.appendRaw(id, { op: LOG_OP.rotate, epoch: 1 })).status).toBe(200);
     expect((await ada.hello()).datasets[0].epoch).toBe(1);
-    const logSeq = 2;
+    const logSeq = 1;
     expect((await ada.pushOne(ada.cell(id, { epoch: 0, logSeq }))).status).toBe("applied");
     expect((await ada.pushOne(ada.cell(id, { epoch: 2, logSeq }))).reason).toBe("unknown-epoch");
     await s.sql`UPDATE dataset_epochs SET started_at = now() - interval '31 days' WHERE epoch = 1`;
@@ -409,9 +477,9 @@ describe("epochs, clocks and the log", () => {
     await ada.add(shared, bob, "editor");
     const ahead = (id: string, ms: number, logSeq: number) =>
       ada.cell(id, { clock: encodeClock(Date.now() + ms, 0, ada.deviceId), logSeq });
-    expect((await ada.pushOne(ahead(alone, 20 * 60_000, 1))).status).toBe("applied");
-    expect((await ada.pushOne(ahead(alone, 25 * 3_600_000, 1))).reason).toBe("clock-skew");
-    const refused = await ada.push([ahead(shared, 20 * 60_000, 2)]);
+    expect((await ada.pushOne(ahead(alone, 20 * 60_000, 0))).status).toBe("applied");
+    expect((await ada.pushOne(ahead(alone, 25 * 3_600_000, 0))).reason).toBe("clock-skew");
+    const refused = await ada.push([ahead(shared, 20 * 60_000, 1)]);
     expect(refused.results[0].reason).toBe("clock-skew");
     expect(refused.serverTime).toBeGreaterThan(0);
   });
@@ -420,7 +488,7 @@ describe("epochs, clocks and the log", () => {
     const s = await start();
     const ada = await v2Account(s, "ada");
     const id = await ada.create("space");
-    expect((await ada.pushOne(ada.cell(id, { logSeq: 2 }))).reason).toBe("unknown-log");
+    expect((await ada.pushOne(ada.cell(id, { logSeq: 1 }))).reason).toBe("unknown-log");
   });
 
   it("appends log entries only at the head, and only owners change members", async () => {
@@ -433,7 +501,7 @@ describe("epochs, clocks and the log", () => {
     const { logEntry } = await import("./v2-helpers.ts");
     const stale = logEntry({
       dataset: uuidBytes(id),
-      seq: 2,
+      seq: 1,
       prevHash: new Uint8Array(32),
       op: LOG_OP.add,
       subject: uuidBytes(cid.userId),
@@ -452,9 +520,9 @@ describe("epochs, clocks and the log", () => {
     expect(byEditor.status).toBe(403);
     const log = await ada.json<{ entries: { seq: number; entry: string }[] }>(
       "/v2/datasets/log/read",
-      { dataset: id, after: 0 },
+      { dataset: id, from: 0 },
     );
-    expect(log.entries.map((e) => e.seq)).toEqual([1, 2]);
+    expect(log.entries.map((e) => e.seq)).toEqual([0, 1]);
     // The log only grows: even a direct write can't change an entry.
     const rewrite = await Promise.resolve(s.sql`UPDATE membership_log SET op = 9`).then(
       () => null,
@@ -578,7 +646,7 @@ describe("live notices", () => {
         socket.send(JSON.stringify({ type: "hello", token: bob.token })),
       );
     });
-    await ada.pushOne(ada.cell(id, { logSeq: 2 }));
+    await ada.pushOne(ada.cell(id, { logSeq: 1 }));
     const { until } = await import("./helpers.ts");
     await until(() => messages.some((m) => m.includes("dataset-changes")), "a notice");
     expect(JSON.parse(messages.find((m) => m.includes("dataset-changes")) ?? "")).toEqual({

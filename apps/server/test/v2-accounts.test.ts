@@ -83,7 +83,7 @@ describe("deleting an account", () => {
     const bob = await v2Account(s, "bob");
     const id = await ada.create("space");
     await ada.add(id, bob, "owner");
-    await ada.pushOne(ada.cell(id, { logSeq: 2 }));
+    await ada.pushOne(ada.cell(id, { logSeq: 1 }));
     const api = s.client();
     await api.signIn("ada", PASSWORD, { name: "Mac", platform: "macos" });
     await api.deleteAccount(PASSWORD);
@@ -94,9 +94,9 @@ describe("deleting an account", () => {
     // The server wrote no log entry about it: an owner's device signs that.
     const log = await bob.json<{ entries: { seq: number }[] }>("/v2/datasets/log/read", {
       dataset: id,
-      after: 0,
+      from: 0,
     });
-    expect(log.entries.map((e) => e.seq)).toEqual([1, 2]);
+    expect(log.entries.map((e) => e.seq)).toEqual([0, 1]);
     const [{ quota }] = await s.sql<{ quota: string }[]>`
       SELECT quota_account_id AS quota FROM datasets WHERE id = ${id}`;
     expect(quota).toBe(bob.userId);

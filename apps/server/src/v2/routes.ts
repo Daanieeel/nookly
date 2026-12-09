@@ -31,7 +31,7 @@ export const createRequest = z.object({
   entry: base64(4096),
 });
 export const appendRequest = z.object({ dataset: uuid, entry: base64(4096) });
-export const readLogRequest = z.object({ dataset: uuid, after: z.number().int().min(0) });
+export const readLogRequest = z.object({ dataset: uuid, from: z.number().int().min(0) });
 export const releaseRequest = z.object({ dataset: uuid, rid: z.string().regex(/^[0-9a-f]{32}$/i) });
 
 export const accountRequest = z.object({ state: z.literal("on") });

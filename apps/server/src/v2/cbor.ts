@@ -17,8 +17,7 @@ export class CborError extends Error {}
 
 export const isCborNumber = (value: CborValue | undefined): value is number =>
   typeof value === "number";
-export const isCborText = (value: CborValue | undefined): value is string =>
-  typeof value === "string";
+const isCborText = (value: CborValue | undefined): value is string => typeof value === "string";
 
 const MAX_DEPTH = 16;
 

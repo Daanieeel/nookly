@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
 import {
   accountE2eeOn,
@@ -54,16 +54,16 @@ export const LIMITS = {
 } as const;
 const DAY = 24 * 60 * 60 * 1000;
 /// Changes under an older key epoch are taken this long after the next one began.
-export const OLD_EPOCH_MS = 30 * DAY;
+const OLD_EPOCH_MS = 30 * DAY;
 /// How far ahead of the server a change's clock may be: in a dataset with one member as
 /// in v1, in a shared one much less, so a wrong clock can't win against everyone.
-export const SKEW_ALONE_MS = DAY;
-export const SKEW_SHARED_MS = 15 * 60 * 1000;
+const SKEW_ALONE_MS = DAY;
+const SKEW_SHARED_MS = 15 * 60 * 1000;
 
 const ZERO_HASH = new Uint8Array(32);
 const CHAIN_LABEL = new TextEncoder().encode("nookly/chain/v1");
 
-export type V2Reason =
+type V2Reason =
   | "invalid"
   | "not-a-member"
   | "dataset-gone"
@@ -106,7 +106,7 @@ interface Access {
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
-export const uuidOf = (bytes: Uint8Array) => {
+const uuidOf = (bytes: Uint8Array) => {
   const h = hex(bytes);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
@@ -120,7 +120,7 @@ const ROLE_NAME = {
 } as const satisfies Record<RoleCode, MemberRole>;
 
 /// `hash(n) = SHA-256("nookly/chain/v1" | hash(n-1) | rid | len(fid) | fid | clock | H(ct))`.
-export function chainHash(prev: Uint8Array, cell: Cell): Uint8Array {
+function chainHash(prev: Uint8Array, cell: Cell): Uint8Array {
   const parts = [
     CHAIN_LABEL,
     prev,
@@ -137,6 +137,17 @@ export function chainHash(prev: Uint8Array, cell: Cell): Uint8Array {
     at += part.length;
   }
   return sha256(out);
+}
+
+/// Where a cell is kept. A profile row (class `self`) is kept under its author's account as
+/// well, so writing somebody's row id first claims nothing of theirs: members all know the
+/// ids, and "first write wins" would hand the row to whoever came first (FINDINGS T1).
+function storeRid(cell: Cell): Uint8Array {
+  if (cell.class !== CLASS.self) return cell.rid;
+  const out = new Uint8Array(cell.rid.length + cell.scopeId.length);
+  out.set(cell.rid);
+  out.set(cell.scopeId, cell.rid.length);
+  return out;
 }
 
 const badLog = (message: string) => new HttpError(400, "invalid_entry", message);
@@ -285,16 +296,16 @@ export class DatasetService {
   async create(userId: string, id: string, kind: DatasetKind, genesis: Uint8Array) {
     const entry = this.readEntry(genesis);
     if (uuidOf(entry.dataset) !== id) throw badLog("The entry is for another dataset.");
-    if (entry.seq !== 1 || !bytesEqual(entry.prevHash, ZERO_HASH)) {
-      throw badLog("A dataset's log starts at 1.");
+    if (entry.seq !== 0 || !bytesEqual(entry.prevHash, ZERO_HASH)) {
+      throw badLog("A dataset's log starts at 0.");
     }
     if (
-      entry.op !== LOG_OP.add ||
-      entry.role !== ROLE.owner ||
+      entry.op !== LOG_OP.create ||
+      entry.epoch !== 0 ||
       !entry.subject ||
       uuidOf(entry.subject) !== userId
     ) {
-      throw badLog("A dataset's log starts with its creator as owner.");
+      throw badLog("A dataset's log starts with its creator, at epoch 0.");
     }
     await this.db.transaction(async (tx) => {
       // One at a time per account, so the limits below hold.
@@ -322,7 +333,7 @@ export class DatasetService {
         id,
         kind,
         quotaAccountId: userId,
-        logSeq: 1,
+        logSeq: 0,
         logHash: entry.hash,
       });
       await tx.insert(datasetEpochs).values({ datasetId: id, epoch: 0 });
@@ -330,11 +341,11 @@ export class DatasetService {
         datasetId: id,
         accountId: userId,
         role: "owner",
-        sinceLogSeq: 1,
+        sinceLogSeq: 0,
       });
       await tx.insert(membershipLog).values({
         datasetId: id,
-        seq: 1,
+        seq: 0,
         prevHash: entry.prevHash,
         hash: entry.hash,
         op: entry.op,
@@ -342,7 +353,7 @@ export class DatasetService {
         authorAccount: userId,
       });
     });
-    return { dataset: id, logSeq: 1, logHash: hex(entry.hash) };
+    return { dataset: id, logSeq: 0, logHash: hex(entry.hash) };
   }
 
   private readEntry(bytes: Uint8Array): LogEntry {
@@ -506,6 +517,14 @@ export class DatasetService {
         onlyOwner();
         update.deletedAt = null;
         return;
+      case LOG_OP.rules:
+      case LOG_OP.cancel:
+        // The role matrix version and a pending entry's cancellation are for the members'
+        // devices to read; the server only keeps them in order.
+        onlyOwner();
+        return;
+      case LOG_OP.create:
+        throw badLog("A dataset is created once, with its first entry.");
       default:
         // An owner transfer is signed by both owners (P6).
         throw forbidden("Not supported yet.");
@@ -532,14 +551,14 @@ export class DatasetService {
       .where(and(eq(datasetMembers.datasetId, datasetId), eq(datasetMembers.accountId, accountId)));
   }
 
-  /// Log entries after `after`, oldest first.
-  async readLog(userId: string, id: string, after: number) {
+  /// Log entries from `from` on (0 is the first), oldest first.
+  async readLog(userId: string, id: string, from: number) {
     const access = await this.access(userId, [id]);
     if (!access.has(id)) throw forbidden("Not a member of this dataset.");
     const rows = await this.db
       .select()
       .from(membershipLog)
-      .where(and(eq(membershipLog.datasetId, id), gt(membershipLog.seq, after)))
+      .where(and(eq(membershipLog.datasetId, id), gte(membershipLog.seq, from)))
       .orderBy(asc(membershipLog.seq))
       .limit(LIMITS.logPage + 1);
     const kept = rows.slice(0, LIMITS.logPage);
@@ -732,7 +751,9 @@ export class DatasetService {
       }
       const epochs = await tx.select().from(datasetEpochs).where(eq(datasetEpochs.datasetId, id));
       const startOf = new Map(epochs.map((e) => [e.epoch, e.startedAt.getTime()]));
-      const rids = [...new Map(items.map(({ cell }) => [hex(cell.rid), cell.rid])).values()];
+      const rids = [
+        ...new Map(items.map(({ cell }) => [hex(storeRid(cell)), storeRid(cell)])).values(),
+      ];
       const stored = await tx
         .select({
           rid: recordsV2.rid,
@@ -745,7 +766,7 @@ export class DatasetService {
         })
         .from(recordsV2)
         .where(and(eq(recordsV2.datasetId, id), inArray(recordsV2.rid, rids)));
-      const cells = new Map(stored.map((r) => [hex(r.rid) + hex(r.fid), r]));
+      const cells = new Map(stored.map((r) => [`${hex(r.rid)}:${hex(r.fid)}`, r]));
       const ridRows = await tx
         .select()
         .from(ridsV2)
@@ -781,12 +802,13 @@ export class DatasetService {
             continue;
           }
         }
-        if (cell.logSeq < 1 || cell.logSeq > dataset.logSeq) {
+        if (cell.logSeq > dataset.logSeq) {
           reject("unknown-log");
           continue;
         }
-        const ridHex = hex(cell.rid);
-        const key = ridHex + hex(cell.fid);
+        const kept = storeRid(cell);
+        const ridHex = hex(kept);
+        const key = `${ridHex}:${hex(cell.fid)}`;
         const current = cells.get(key);
         // FINDINGS 1 and T1: a row keeps the family it was first written in, a cell the
         // class, and a comment or profile row stays its author's. Owners moderate.
@@ -813,7 +835,7 @@ export class DatasetService {
         if (cell.op === OP.tombstone && !owner) {
           // An editor deletes only relationships and label assignments: rows whose every
           // cell is `structure`.
-          const ofRow = [...cells.entries()].filter(([k]) => k.startsWith(ridHex));
+          const ofRow = [...cells.entries()].filter(([k]) => k.startsWith(`${ridHex}:`));
           const rowCells = ofRow.filter(([, c]) => c.fid.length > 0);
           if (rowCells.length === 0 || rowCells.some(([, c]) => c.boundClass !== CLASS.structure)) {
             reject("forbidden");
@@ -843,7 +865,7 @@ export class DatasetService {
           if (order < 0) {
             await tx.insert(recordsV2History).values({
               datasetId: id,
-              rid: cell.rid,
+              rid: kept,
               fid: cell.fid,
               clock: cell.clock.bytes,
               envelope: cell.bytes,
@@ -861,7 +883,7 @@ export class DatasetService {
               (dataset_id, rid, fid, clock, envelope, author_account, reason)
             SELECT dataset_id, rid, fid, clock, envelope, author_account, ${history}
             FROM ${recordsV2}
-            WHERE dataset_id = ${id} AND rid = ${Buffer.from(cell.rid)} AND fid = ${Buffer.from(cell.fid)}`);
+            WHERE dataset_id = ${id} AND rid = ${Buffer.from(kept)} AND fid = ${Buffer.from(cell.fid)}`);
         }
         seq += 1;
         head = chainHash(head, cell);
@@ -869,7 +891,7 @@ export class DatasetService {
         const boundClass = current && current.boundClass !== 0 ? current.boundClass : cell.class;
         const row = {
           datasetId: id,
-          rid: cell.rid,
+          rid: kept,
           fid: cell.fid,
           scopeId: cell.scopeId,
           boundClass,
@@ -904,7 +926,7 @@ export class DatasetService {
           const authored = family === FAMILY.comment || family === FAMILY.self;
           const ridRow = {
             datasetId: id,
-            rid: cell.rid,
+            rid: kept,
             family,
             authorAccount: authored ? userId : null,
           };
@@ -915,7 +937,7 @@ export class DatasetService {
         spent += cell.bytes.length;
         accepted += 1;
         cells.set(key, {
-          rid: cell.rid,
+          rid: kept,
           fid: cell.fid,
           boundClass,
           clock: cell.clock.bytes,

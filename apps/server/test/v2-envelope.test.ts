@@ -45,14 +45,29 @@ function asFields(value: CborValue): Fields {
 
 /// Rebuilds a valid envelope with one AAD key changed, so each refusal is about that key.
 function withAad(change: (aad: Fields) => void): Uint8Array {
-  const outer = asFields(decodeCbor(encodeCell(base())));
-  const inner = outer.get(1);
-  if (!(inner instanceof Uint8Array)) throw new Error("no aad");
-  const aad = asFields(decodeCbor(inner));
+  const outer = decodeCbor(encodeCell(base()));
+  if (!Array.isArray(outer) || !(outer[0] instanceof Uint8Array)) throw new Error("no aad");
+  const aad = asFields(decodeCbor(outer[0]));
   change(aad);
-  outer.set(1, encodeCbor(aad));
-  return encodeCbor(outer);
+  return encodeCbor([encodeCbor(aad), ...outer.slice(1)]);
 }
+
+/// The header keys of the crate's envelope.
+const K = {
+  v: 1,
+  suite: 2,
+  dataset: 3,
+  scope: 4,
+  class: 5,
+  op: 6,
+  rid: 7,
+  fid: 8,
+  epoch: 9,
+  kd: 10,
+  clock: 11,
+  logHash: 14,
+  device: 15,
+} as const;
 
 describe("cell envelope", () => {
   it("reads every header field the server needs, and never the ciphertext", () => {
@@ -103,34 +118,33 @@ describe("cell envelope", () => {
   });
 
   it("reads a page update (op 4) up to 512 KiB, and a snapshot (op 5) without a field", () => {
-    const update = decodeCell(
-      encodeCell({ ...base(), op: OP.yjsUpdate, ct: bytes(512 * 1024, 1) }),
-    );
+    const page = { ...base(), fid: new Uint8Array() };
+    const update = decodeCell(encodeCell({ ...page, op: OP.yjsUpdate, ct: bytes(512 * 1024, 1) }));
     expect(update.op).toBe(OP.yjsUpdate);
     expect(() =>
-      decodeCell(encodeCell({ ...base(), op: OP.yjsUpdate, ct: bytes(512 * 1024 + 1, 1) })),
+      decodeCell(encodeCell({ ...page, op: OP.yjsUpdate, ct: bytes(512 * 1024 + 1, 1) })),
     ).toThrow(EnvelopeError);
-    const snapshot = decodeCell(encodeCell({ ...base(), op: OP.snapshot, fid: new Uint8Array() }));
+    const snapshot = decodeCell(encodeCell({ ...page, op: OP.snapshot }));
     expect(snapshot.op).toBe(OP.snapshot);
     expect(snapshot.fid.length).toBe(0);
   });
 
   const refused = {
     garbage: () => Uint8Array.of(1, 2, 3),
-    "an unknown version": () => withAad((a) => a.set(0, 2)),
-    "an unknown suite": () => withAad((a) => a.set(1, 9)),
-    "a short dataset id": () => withAad((a) => a.set(2, bytes(15, 1))),
-    "an unknown class": () => withAad((a) => a.set(4, 99)),
-    "an unknown op": () => withAad((a) => a.set(5, 9)),
-    "an 8 byte log hash": () => withAad((a) => a.set(13, bytes(8, 1))),
-    "a 32 byte rid": () => withAad((a) => a.set(6, bytes(32, 1))),
-    "a scope of the wrong size": () => withAad((a) => a.set(3, bytes(8, 1))),
-    "an epoch past u32": () => withAad((a) => a.set(8, 2 ** 32)),
-    "a key domain of 18 bytes": () => withAad((a) => a.set(9, bytes(18, 1))),
-    "a key domain with an unknown tag": () => withAad((a) => a.set(9, Uint8Array.of(7))),
-    "a text clock": () => withAad((a) => a.set(10, "1790000000000-000001-abc")),
-    "a missing device": () => withAad((a) => a.delete(14)),
-    "an unknown header field": () => withAad((a) => a.set(40, 1)),
+    "an unknown version": () => withAad((a) => a.set(K.v, 2)),
+    "an unknown suite": () => withAad((a) => a.set(K.suite, 9)),
+    "a short dataset id": () => withAad((a) => a.set(K.dataset, bytes(15, 1))),
+    "an unknown class": () => withAad((a) => a.set(K.class, 99)),
+    "an unknown op": () => withAad((a) => a.set(K.op, 9)),
+    "an 8 byte log hash": () => withAad((a) => a.set(K.logHash, bytes(8, 1))),
+    "a 32 byte rid": () => withAad((a) => a.set(K.rid, bytes(32, 1))),
+    "a scope of the wrong size": () => withAad((a) => a.set(K.scope, bytes(8, 1))),
+    "an epoch past u32": () => withAad((a) => a.set(K.epoch, 2 ** 32)),
+    "a key domain of 18 bytes": () => withAad((a) => a.set(K.kd, bytes(18, 1))),
+    "a key domain with an unknown tag": () => withAad((a) => a.set(K.kd, Uint8Array.of(7))),
+    "a text clock": () => withAad((a) => a.set(K.clock, "1790000000000-000001-abc")),
+    "a missing device": () => withAad((a) => a.delete(K.device)),
+    "an unknown header field": () => withAad((a) => a.set(99, 1)),
     "an upsert without a field": () => encodeCell({ ...base(), fid: new Uint8Array() }),
     "an upsert without ciphertext": () => encodeCell({ ...base(), ct: new Uint8Array() }),
     "a tombstone with a field": () => encodeCell({ ...base(), op: OP.tombstone }),
@@ -140,6 +154,25 @@ describe("cell envelope", () => {
     "ciphertext over 1 MiB": () => encodeCell({ ...base(), ct: bytes(MAX_CT_BYTES + 1, 1) }),
     "a short nonce": () => encodeCell({ ...base(), nonce: bytes(12, 1) }),
     "a short signature": () => encodeCell({ ...base(), sig: bytes(32, 1) }),
+    "an envelope that is a map": () => encodeCbor(new Map([[1, bytes(3, 1)]])),
+    "an envelope of three parts": () => encodeCbor([bytes(3, 1), bytes(24, 1), bytes(40, 1)]),
+    "a page update with a field": () => encodeCell({ ...base(), op: OP.yjsUpdate }),
+    "a page update without its page": () =>
+      encodeCell({ ...base(), op: OP.yjsUpdate, fid: new Uint8Array(), scopeId: new Uint8Array() }),
+    "a page update that is not content": () =>
+      encodeCell({
+        ...base(),
+        op: OP.snapshot,
+        fid: new Uint8Array(),
+        class: CLASS.structure,
+      }),
+    "a page update with a base clock": () =>
+      encodeCell({
+        ...base(),
+        op: OP.yjsUpdate,
+        fid: new Uint8Array(),
+        baseClock: encodeClock(1, 0, bytes(16, 5)),
+      }),
   } satisfies Record<string, () => Uint8Array>;
   for (const [what, make] of Object.entries(refused)) {
     it(`refuses ${what}`, () => {
@@ -157,23 +190,30 @@ describe("membership log entry", () => {
     subject: bytes(16, 2),
     role: ROLE.owner,
     epoch: 0,
-    signer: bytes(32, 3),
-    sig: bytes(64, 4),
+    signers: [bytes(16, 3)],
+    sigs: [bytes(64, 4)],
   };
 
   it("reads what the server checks and keeps the rest as it came", () => {
-    const raw = encodeLogEntry(entry, new Map([[20, bytes(16, 9)]]));
+    const raw = encodeLogEntry({ ...entry, body: bytes(16, 9) });
     const read = decodeLogEntry(raw);
     expect(read.seq).toBe(1);
     expect(read.prevHash).toEqual(bytes(32, 0));
     expect(read.op).toBe(LOG_OP.add);
     expect(read.subject).toEqual(bytes(16, 2));
     expect(read.role).toBe(ROLE.owner);
-    expect(read.hash).toEqual(new Uint8Array(createHash("sha256").update(raw).digest()));
+    expect(read.epoch).toBe(0);
+    expect(read.signers).toBe(1);
+    // The entry's hash is over its body, under a label of its own.
+    const outer = decodeCbor(raw);
+    if (!Array.isArray(outer) || !(outer[0] instanceof Uint8Array)) throw new Error("no body");
+    const label = new TextEncoder().encode("nookly/log-entry/v1");
+    const expected = createHash("sha256").update(label).update(outer[0]);
+    expect(read.hash).toEqual(new Uint8Array(expected.digest()));
   });
 
   it("refuses an entry over 4 KiB", () => {
-    const raw = encodeLogEntry(entry, new Map([[20, bytes(MAX_LOG_ENTRY_BYTES, 9)]]));
+    const raw = encodeLogEntry({ ...entry, body: bytes(MAX_LOG_ENTRY_BYTES, 9) });
     expect(() => decodeLogEntry(raw)).toThrow(EnvelopeError);
   });
 

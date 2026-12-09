@@ -6,10 +6,12 @@ import { CborError, type CborValue, decodeCbor, encodeCbor, isCborNumber } from 
 /// the server checks comes from the plaintext header (the AAD); the ciphertext is only
 /// measured and hashed, never opened, and the server holds no key that could open it.
 ///
-/// The byte layout here is a draft until `docs/development/envelope-v1.md` freezes it:
-/// integer map keys, 16 byte `rid` and `fid`, a 28 byte binary clock and a binary key
-/// domain (P1 spike 5, FINDINGS 20). Aligning with the spec changes this file and its test
-/// only. The encoders exist for the tests and as the reference for the clients.
+/// The byte layout follows the `nookly-crypto` crate (`docs/development/envelope-v1.md`): a
+/// cell is the CBOR array `[aad, nonce, ct, sig]` with integer header keys, 16 byte `rid`
+/// and `fid`, a 28 byte binary clock and a binary key domain (FINDINGS 20); a log entry is
+/// `[body, sigs]`. `test/fixtures/crypto-vectors.json` holds the crate's own vectors, which
+/// `test/v2-vectors.test.ts` reads with this module. Changing the layout changes this file
+/// and its tests only. The encoders exist for the tests.
 
 export class EnvelopeError extends Error {}
 
@@ -53,19 +55,22 @@ export const LOG_OP = {
   leave: 6,
   delete: 7,
   restore: 8,
+  rules: 9,
+  cancel: 10,
+  create: 11,
 } as const;
-export type LogOp = (typeof LOG_OP)[keyof typeof LOG_OP];
+type LogOp = (typeof LOG_OP)[keyof typeof LOG_OP];
 
-export const ENVELOPE_VERSION = 1;
-export const SUITE = 1;
+const ENVELOPE_VERSION = 1;
+const SUITE = 1;
 export const MAX_CT_BYTES = 1024 * 1024;
-export const MAX_YJS_CT_BYTES = 512 * 1024;
+const MAX_YJS_CT_BYTES = 512 * 1024;
 /// A tombstone carries its row's table and key, encrypted (FINDINGS 1), nothing more.
-export const MAX_TOMBSTONE_CT_BYTES = 4 * 1024;
+const MAX_TOMBSTONE_CT_BYTES = 4 * 1024;
 /// The largest envelope: the ciphertext plus a header that never comes near 2 KiB.
-export const MAX_ENVELOPE_BYTES = MAX_CT_BYTES + 2 * 1024;
+const MAX_ENVELOPE_BYTES = MAX_CT_BYTES + 2 * 1024;
 export const MAX_LOG_ENTRY_BYTES = 4 * 1024;
-export const CLOCK_BYTES = 28;
+const CLOCK_BYTES = 28;
 
 const ID = 16;
 const NONCE = 24;
@@ -76,46 +81,44 @@ const HASH = 32;
 
 /// AAD keys of a cell. Anything else in the AAD is refused: a newer format has a new `v`.
 const A = {
-  v: 0,
-  suite: 1,
-  dataset: 2,
-  scopeId: 3,
-  class: 4,
-  op: 5,
-  rid: 6,
-  fid: 7,
-  epoch: 8,
-  kd: 9,
-  clock: 10,
-  baseClock: 11,
-  logSeq: 12,
-  logHash: 13,
-  deviceId: 14,
-  prevCtHash: 15,
+  v: 1,
+  suite: 2,
+  dataset: 3,
+  scopeId: 4,
+  class: 5,
+  op: 6,
+  rid: 7,
+  fid: 8,
+  epoch: 9,
+  kd: 10,
+  clock: 11,
+  baseClock: 12,
+  logSeq: 13,
+  logHash: 14,
+  deviceId: 15,
+  prevCtHash: 16,
 } as const;
 const AAD_KEYS = new Set<number | string>(Object.values(A));
-/// Keys of the outer envelope.
-const E = { aad: 1, nonce: 2, ct: 3, sig: 4 } as const;
-const ENVELOPE_KEYS = new Set<number | string>(Object.values(E));
 
-/// Keys of a log entry's signed body. Keys from 16 on are the clients' own (key check
-/// values, member lists, grants); the server keeps them as they came.
+/// Keys of a log entry's signed body; the entry is `[body, sigs]`.
 const L = {
-  v: 0,
-  suite: 1,
-  dataset: 2,
-  seq: 3,
-  prevHash: 4,
-  op: 5,
-  subject: 6,
-  role: 7,
+  v: 1,
+  suite: 2,
+  dataset: 3,
+  seq: 4,
+  prevHash: 5,
+  op: 6,
+  subject: 7,
   epoch: 8,
-  signer: 9,
+  role: 9,
+  signers: 10,
+  body: 11,
+  time: 12,
 } as const;
 const LOG_KEYS = new Set<number | string>(Object.values(L));
-const LOG_EXTRA_FROM = 16;
+const LOG_HASH_LABEL = new TextEncoder().encode("nookly/log-entry/v1");
 
-export interface Clock {
+interface Clock {
   millis: number;
   counter: number;
   device: Uint8Array;
@@ -190,6 +193,22 @@ function decode(bytes: Uint8Array, what: string): Map<number | string, CborValue
   }
 }
 
+/// A CBOR array of `count` byte strings.
+function parts(bytes: Uint8Array, count: number, what: string): Uint8Array[] {
+  let value: CborValue;
+  try {
+    value = decodeCbor(bytes);
+  } catch (error) {
+    if (error instanceof CborError) throw new EnvelopeError(`${what}: ${error.message}`);
+    throw error;
+  }
+  if (!Array.isArray(value) || value.length !== count)
+    return fail(`${what} is not a list of ${count}`);
+  return value.map((part) =>
+    part instanceof Uint8Array ? part : fail(`${what} holds a non byte string`),
+  );
+}
+
 function bin(map: Map<number | string, CborValue>, key: number, sizes: number[], what: string) {
   const value = map.get(key);
   if (!(value instanceof Uint8Array)) return fail(`${what} missing`);
@@ -236,16 +255,9 @@ export function encodeClock(millis: number, counter: number, device: Uint8Array)
 /// Reads a cell envelope, refusing anything outside the format or its size limits.
 export function decodeCell(bytes: Uint8Array): Cell {
   if (bytes.length > MAX_ENVELOPE_BYTES) fail("envelope too large");
-  const outer = decode(bytes, "envelope");
-  for (const key of outer.keys()) {
-    if (!ENVELOPE_KEYS.has(key)) fail("unknown envelope field");
-  }
-  const aadBytes = outer.get(E.aad);
-  if (!(aadBytes instanceof Uint8Array)) return fail("aad missing");
-  bin(outer, E.nonce, [NONCE], "nonce");
-  bin(outer, E.sig, [SIG], "signature");
-  const ct = outer.get(E.ct);
-  if (!(ct instanceof Uint8Array)) return fail("ciphertext missing");
+  const [aadBytes, nonce, ct, sig] = parts(bytes, 4, "envelope");
+  if (nonce.length !== NONCE) fail("nonce has the wrong size");
+  if (sig.length !== SIG) fail("signature has the wrong size");
 
   const aad = decode(aadBytes, "aad");
   for (const key of aad.keys()) if (!AAD_KEYS.has(key)) fail("unknown header field");
@@ -261,13 +273,20 @@ export function decodeCell(bytes: Uint8Array): Cell {
   if (aad.has(A.baseClock)) bin(aad, A.baseClock, [CLOCK_BYTES], "base clock");
   bin(aad, A.logHash, [LOG_HASH], "log hash");
 
+  const scopeId = bin(aad, A.scopeId, [0, ID], "scope");
   if (op === OP.tombstone) {
     if (fid.length !== 0) fail("a tombstone has no field");
     if (ct.length === 0 || ct.length > MAX_TOMBSTONE_CT_BYTES) fail("tombstone without its key");
-  } else if (op === OP.yjsUpdate) {
-    if (ct.length === 0 || ct.length > MAX_YJS_CT_BYTES) fail("update missing or too large");
+  } else if (op === OP.yjsUpdate || op === OP.snapshot) {
+    // One document: no field, its entity as scope, plain content (FINDINGS T19).
+    if (fid.length !== 0) fail("a page update has no field");
+    if (scopeId.length === 0) fail("a page update names its page");
+    if (cellClass !== CLASS.content) fail("a page update is content");
+    if (aad.has(A.baseClock)) fail("a page update has no base clock");
+    const most = op === OP.yjsUpdate ? MAX_YJS_CT_BYTES : MAX_CT_BYTES;
+    if (ct.length === 0 || ct.length > most) fail("update missing or too large");
   } else {
-    if (op !== OP.snapshot && fid.length !== ID) fail("field missing");
+    if (op === OP.upsert && fid.length !== ID) fail("field missing");
     if (ct.length === 0 || ct.length > MAX_CT_BYTES) fail("ciphertext missing or too large");
   }
   const prevCtHash = op === OP.rekey ? bin(aad, A.prevCtHash, [HASH], "replaced hash") : null;
@@ -277,7 +296,7 @@ export function decodeCell(bytes: Uint8Array): Cell {
     v,
     suite,
     dataset: bin(aad, A.dataset, [ID], "dataset"),
-    scopeId: bin(aad, A.scopeId, [0, ID], "scope"),
+    scopeId,
     class: cellClass,
     op,
     rid: bin(aad, A.rid, [ID], "rid"),
@@ -313,30 +332,26 @@ export function encodeCell(input: CellInput): Uint8Array {
   ]);
   if (input.baseClock) aad.set(A.baseClock, input.baseClock);
   if (input.prevCtHash) aad.set(A.prevCtHash, input.prevCtHash);
-  return encodeCbor(
-    new Map<number, CborValue>([
-      [E.aad, encodeCbor(aad)],
-      [E.nonce, input.nonce],
-      [E.ct, input.ct],
-      [E.sig, input.sig],
-    ]),
-  );
+  return encodeCbor([encodeCbor(aad), input.nonce, input.ct, input.sig]);
 }
 
-/// What the server reads of a membership log entry. The entry is signed by an owner
-/// device; the server keeps it as it came and checks only its place in the chain and
-/// whether the account that sent it may make that change.
+/// What the server reads of a membership log entry. The entry is signed by owner devices;
+/// the server keeps it as it came and checks only its place in the chain and whether the
+/// account that sent it may make that change. Whether the signatures hold is for every
+/// member's device (the signed log is the version authority, FINDINGS T22).
 export interface LogEntry {
   dataset: Uint8Array;
+  /// The first entry of a dataset is 0.
   seq: number;
   prevHash: Uint8Array;
   op: LogOp;
-  /// The account the entry is about (add, remove, role, transfer).
+  /// The account the entry is about (create, add, remove, role, transfer, leave).
   subject: Uint8Array | null;
   role: RoleCode | null;
-  /// The new epoch of a rotation.
-  epoch: number | null;
-  /// SHA-256 of the whole entry: the next entry's `prevHash`.
+  /// The epoch after this entry.
+  epoch: number;
+  signers: number;
+  /// `SHA-256("nookly/log-entry/v1" | body)`: the next entry's `prevHash`.
   hash: Uint8Array;
   bytes: Uint8Array;
 }
@@ -349,46 +364,65 @@ export interface LogEntryInput {
   subject?: Uint8Array;
   role?: number;
   epoch?: number;
-  signer: Uint8Array;
-  sig: Uint8Array;
+  /// Device ids and their signatures, as many of each.
+  signers?: Uint8Array[];
+  sigs?: Uint8Array[];
+  /// The op's own part of the body (a rotation's keys, a removal's reason).
+  body?: CborValue;
+  time?: number;
 }
 
 export function decodeLogEntry(bytes: Uint8Array): LogEntry {
   if (bytes.length > MAX_LOG_ENTRY_BYTES) fail("log entry too large");
-  const outer = decode(bytes, "log entry");
-  const bodyBytes = outer.get(1);
-  if (!(bodyBytes instanceof Uint8Array)) return fail("log entry body missing");
-  bin(outer, 2, [SIG], "signature");
-  if (outer.size !== 2) fail("unknown log entry field");
-  const body = decode(bodyBytes, "log entry body");
-  for (const key of body.keys()) {
-    if (!LOG_KEYS.has(key) && !(isCborNumber(key) && key >= LOG_EXTRA_FROM)) {
-      fail("unknown log entry field");
-    }
+  let outer: CborValue;
+  try {
+    outer = decodeCbor(bytes);
+  } catch (error) {
+    if (error instanceof CborError) throw new EnvelopeError(`log entry: ${error.message}`);
+    throw error;
   }
+  if (!Array.isArray(outer) || outer.length !== 2) return fail("log entry is not [body, sigs]");
+  const [bodyBytes, sigs] = outer;
+  if (!(bodyBytes instanceof Uint8Array)) return fail("log entry body missing");
+  if (!Array.isArray(sigs) || sigs.length === 0 || sigs.length > 2) {
+    return fail("signatures missing");
+  }
+  for (const sig of sigs)
+    if (!(sig instanceof Uint8Array) || sig.length !== SIG) fail("bad signature");
+  const body = decode(bodyBytes, "log entry body");
+  for (const key of body.keys()) if (!LOG_KEYS.has(key)) fail("unknown log entry field");
   if (uint(body, L.v, 255, "version") !== ENVELOPE_VERSION) fail("unknown version");
   if (uint(body, L.suite, 255, "suite") !== SUITE) fail("unknown suite");
-  const signer = body.get(L.signer);
-  if (!(signer instanceof Uint8Array) || signer.length === 0 || signer.length > 64) {
-    fail("signer missing");
-  }
+  const signers = body.get(L.signers);
+  if (!Array.isArray(signers) || signers.length !== sigs.length) return fail("signers missing");
+  const op = oneOf(uint(body, L.op, 255, "op"), LOG_OP, "log op");
+  // A rotation names no account: its subject is empty.
+  const named = body.has(L.subject) ? bin(body, L.subject, [0, ID], "subject") : null;
+  const subject = named && named.length > 0 ? named : null;
+  const role = body.has(L.role) ? oneOf(uint(body, L.role, 255, "role"), ROLE, "role") : null;
   return {
     dataset: bin(body, L.dataset, [ID], "dataset"),
     seq: uint(body, L.seq, Number.MAX_SAFE_INTEGER, "seq"),
     prevHash: bin(body, L.prevHash, [HASH], "previous hash"),
-    op: oneOf(uint(body, L.op, 255, "op"), LOG_OP, "log op"),
-    subject: body.has(L.subject) ? bin(body, L.subject, [ID], "subject") : null,
-    role: body.has(L.role) ? oneOf(uint(body, L.role, 255, "role"), ROLE, "role") : null,
-    epoch: body.has(L.epoch) ? uint(body, L.epoch, U32, "epoch") : null,
-    hash: sha256(bytes),
+    op,
+    subject,
+    role,
+    epoch: uint(body, L.epoch, U32, "epoch"),
+    signers: signers.length,
+    hash: logEntryHash(bodyBytes),
     bytes,
   };
 }
 
-export function encodeLogEntry(
-  input: LogEntryInput,
-  extra: Map<number, CborValue> = new Map(),
-): Uint8Array {
+function logEntryHash(body: Uint8Array): Uint8Array {
+  const out = new Uint8Array(LOG_HASH_LABEL.length + body.length);
+  out.set(LOG_HASH_LABEL);
+  out.set(body, LOG_HASH_LABEL.length);
+  return sha256(out);
+}
+
+export function encodeLogEntry(input: LogEntryInput): Uint8Array {
+  const signers = input.signers ?? [new Uint8Array(ID).fill(9)];
   const body = new Map<number, CborValue>([
     [L.v, ENVELOPE_VERSION],
     [L.suite, SUITE],
@@ -396,16 +430,13 @@ export function encodeLogEntry(
     [L.seq, input.seq],
     [L.prevHash, input.prevHash],
     [L.op, input.op],
-    [L.signer, input.signer],
-    ...extra,
+    [L.epoch, input.epoch ?? 0],
+    [L.signers, signers],
+    [L.time, input.time ?? 0],
   ]);
   if (input.subject) body.set(L.subject, input.subject);
   if (input.role !== undefined) body.set(L.role, input.role);
-  if (input.epoch !== undefined) body.set(L.epoch, input.epoch);
-  return encodeCbor(
-    new Map<number, CborValue>([
-      [1, encodeCbor(body)],
-      [2, input.sig],
-    ]),
-  );
+  if (input.body !== undefined) body.set(L.body, input.body);
+  const sigs = input.sigs ?? signers.map(() => new Uint8Array(SIG).fill(8));
+  return encodeCbor([encodeCbor(body), sigs]);
 }

@@ -6,7 +6,7 @@ import { CLASS, type CellClass, type CellOp, OP } from "./envelope.ts";
 /// matrix; the cell bindings of FINDINGS 1 are `service.ts`.
 
 export type MemberRole = "owner" | "editor" | "commenter" | "viewer";
-export type GuestRole = "guest-editor" | "guest-commenter";
+type GuestRole = "guest-editor" | "guest-commenter";
 export type DatasetKind = "personal" | "space" | "public";
 
 export type Actor =

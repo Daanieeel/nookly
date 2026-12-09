@@ -86,11 +86,10 @@ export class V2Device {
   async create(kind: "personal" | "space" | "public" = "space", id = crypto.randomUUID()) {
     const entry = logEntry({
       dataset: uuidBytes(id),
-      seq: 1,
+      seq: 0,
       prevHash: new Uint8Array(32),
-      op: LOG_OP.add,
+      op: LOG_OP.create,
       subject: uuidBytes(this.userId),
-      role: ROLE.owner,
     });
     await this.json("/v2/datasets/create", {
       dataset: id,
@@ -141,7 +140,7 @@ export class V2Device {
       epoch: 0,
       kd: Uint8Array.of(0),
       clock: encodeClock(Date.now(), this.counter, this.deviceId),
-      logSeq: 1,
+      logSeq: 0,
       logHash: new Uint8Array(16),
       deviceId: this.deviceId,
       nonce: new Uint8Array(randomBytes(24)),
@@ -223,11 +222,7 @@ export const uuidOf = (bytes: Uint8Array) => {
 export function logEntry(
   input: Partial<LogEntryInput> & Pick<LogEntryInput, "dataset" | "seq" | "prevHash" | "op">,
 ) {
-  return encodeLogEntry({
-    signer: new Uint8Array(32).fill(9),
-    sig: new Uint8Array(64).fill(8),
-    ...input,
-  });
+  return encodeLogEntry(input);
 }
 
 /// An account on the server and a v2 device of it.

@@ -1613,7 +1613,7 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
             requireOn(config.E2EE);
             const claims = await claimsOf(request);
             limit(limits.sync, `v2:${claims.userId}`);
-            return datasets.readLog(claims.userId, body.dataset, body.after);
+            return datasets.readLog(claims.userId, body.dataset, body.from);
           },
           {
             body: readLogRequest,
