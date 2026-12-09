@@ -26,6 +26,8 @@ Five of the six P1 spikes do not need the Apple developer account and run first,
 4. SQLite for app plus CLI on one file: WAL or not, `busy_timeout`, concurrent writes, the backup code with `-wal` and `-shm`.
 5. Per cell overhead of the envelope on real data (cell count from the real account, projected size and sync time).
 
+Spike 7 (optional, after the six): MLS feasibility (OpenMLS or `mls-rs` in the Expo build, 50 leaves, epoch retention, exporter secret as `SRK_e` with our backward chain). V1 stays on the own design, see `FINDINGS.md` 39.
+
 The sixth spike (memory in the 24 MB notification extension) waits for the account, see "OPEN until the Apple developer account is available" at the end. The crypto suite is frozen only after all six are in.
 
 ## Spike reports

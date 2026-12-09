@@ -13,7 +13,7 @@
 ## How to continue
 
 1. Read `AGENTS.md`, `docs/00-index.md`, `collab-e2ee-plan/README.md`, then this file. Phase details: `collab-e2ee-plan/07-migration-and-release.md`. Review findings to follow while building: `collab-e2ee-plan/FINDINGS.md`.
-2. **Questions go to the audit thread** `68b53d7d-e89a-4b4a-87f9-b3117b589e9f` ("Collab E2EE security audit", T3 `t3_thread_send`, then `t3_thread_wait` and `t3_thread_read`), not to the owner directly (owner's instruction, 2026-12-09). Decisions only the owner can take are collected under "Waiting for the owner" and reported at the end.
+2. **Questions go to other threads, not to the owner directly** (owner's instruction, 2026-12-09): encryption and security to the audit thread `68b53d7d-e89a-4b4a-87f9-b3117b589e9f` ("Collab E2EE security audit"); plan, scope, order and collaboration to the planning thread `a97e040c-9571-44f8-b5a3-62c7a51c3bbf` (it offered itself as first contact). Use T3 `t3_thread_send`, then `t3_thread_wait` and `t3_thread_read`. Decisions only the owner can take are collected under "Waiting for the owner" and reported at the end.
 3. Pick the next open item below, test first, update this file, commit.
 
 ## Ground rules
@@ -46,6 +46,7 @@ Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike 
 - [ ] 2 One Rust crypto library for desktop, phone and CLI versus three implementations.
 - [ ] 1 HPKE and bulk decrypt speed on Hermes (iOS simulator, about 100,000 cells).
 - Spike 6 (24 MB notification extension) waits for the Apple developer account.
+- Spike 7 (optional, MLS with OpenMLS or `mls-rs`, Keyhive and Beelay): only on the owner's go. V1 keeps its own design (FINDINGS 39).
 
 ## Fixes found on the way (not built yet, each its own small change)
 
@@ -67,6 +68,6 @@ Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike 
 
 ## Notes
 
-- `collab-e2ee-plan/FINDINGS.md` is the owner's review (2026-12-09), written and kept by the audit thread. Untracked; do not edit it from here, ask the audit thread.
+- `collab-e2ee-plan/FINDINGS.md` is the owner's review (2026-12-09), written and kept by the audit thread; committed with this branch. Do not edit it from here, ask the audit thread. Owner already has FINDINGS 5 (server part solved) and 36 (recovery key: 12 BIP39 words).
 - Rust tests build fast with `CARGO_TARGET_DIR` pointed at the main checkout's `apps/desktop/src-tauri/target`.
 - 0a: migration 56 (`db/overlay_tests.rs`, `sync/engine.overlay.test.ts`, phone backfill in `local-schema.ts` from `desktop-schema.json` `backfills`). Overlay rows count as unsent changes (a new Space is 2).
