@@ -41,6 +41,9 @@ export async function startServer(
     S3_ACCESS_KEY_ID: process.env.TEST_S3_ACCESS_KEY_ID ?? "nookly",
     S3_SECRET_ACCESS_KEY: process.env.TEST_S3_SECRET_ACCESS_KEY ?? "nookly-dev-secret",
     S3_BUCKET: "nookly-test",
+    // `TEST_E2EE=true bun test` runs every v1 suite against a server with the encrypted
+    // sync on: v1 must behave the same.
+    E2EE: process.env.TEST_E2EE ?? "false",
     ...env,
   });
   const lines: string[] = [];

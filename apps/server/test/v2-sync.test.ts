@@ -35,7 +35,7 @@ const logSeqOf = async (d: V2Device, id: string) =>
 
 describe("the e2ee switch", () => {
   it("is off by default: hello says so and the rest of /v2 is not there", async () => {
-    server = await startServer();
+    server = await startServer({ E2EE: "false" });
     const ada = await v2Account(server, "ada");
     const hello = await ada.hello();
     expect(hello.capabilities).toEqual({});
