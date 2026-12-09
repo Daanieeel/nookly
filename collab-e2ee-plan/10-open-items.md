@@ -72,6 +72,39 @@ Data: a copy of the owner's desktop database (counts only): 16,282 records, 136,
 
 Proposal for the frozen format: 16 B `rid` and `fid` (128 bit HMAC, collisions irrelevant within one dataset), binary clock `(u64 millis, u32 counter, 16 B device)` (the device stays inside the clock: the migration keeps clocks of the account's older devices, FINDINGS 21), `base_clock` optional. Phone numbers come from spike 1.
 
+### Spike 3: headless CLI sync without GUI libraries (2026-12-09)
+
+Result: **works.** Recommended: run the existing TypeScript sync engine inside the Rust binary with an embedded JavaScript engine (QuickJS through `rquickjs`). No second engine, no sidecar, no window.
+
+The engine (`packages/shared/src/sync/engine.ts`, `runtime.ts`) has no browser dependency: SQL, network, files and the clock are passed in (the phone already runs it on Hermes). Measured on a copy of the owner's desktop database (16,282 records, upgraded by `ensureSchema` from schema 55 on the way), full round trip: device A turns sync on and pushes everything to an in memory server, an empty device B pulls everything, row counts match per table.
+
+| Option                                                                                   | Round trip | Size added                                                                |
+| ---------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| Bun, `bun:sqlite` driver                                                                 | 1.5 s      | about 65 MB as a compiled sidecar (the app binary is 61.5 MB)             |
+| QuickJS in Rust, `rusqlite` driver through two host functions (`query`, `batch` as JSON) | 3.1 s      | the whole test host is 3.5 MB; the bundled engine is 560 KB of JavaScript |
+| Hidden Tauri window                                                                      | not built  | needs a window server; fails over SSH and on Linux without a display      |
+| A second engine in Rust                                                                  | not built  | two implementations of merge, clocks and conflicts to keep equal          |
+
+- Still to wire for real use: the API client (`fetch`, the live WebSocket) as host functions over `reqwest`, files (`BlobPlatform`) over the existing Rust blob code, the session token from the keychain (Rust already reads it). The CLI waits for no daemon: one run syncs until idle (`sync run`, `08-cli.md`).
+- The batch host function used `BEGIN IMMEDIATE` (see spike 4).
+- Same binary for app and CLI keeps one schema, one migration path and one device key on a machine with the app.
+
+### Spike 2: one Rust crypto library for desktop, phone and CLI (2026-12-09)
+
+Result: **works** (iOS and macOS checked; Android not checked: the app is Apple only today and no Android NDK is installed here).
+
+A throwaway crate with the suite of envelope v1: XChaCha20-Poly1305, Ed25519 (`ed25519-dalek`), HKDF and HMAC SHA-256, HPKE base mode X25519, HKDF-SHA-256, ChaCha20-Poly1305 (`hpke` 0.12); the signed message with length prefix (FINDINGS 34); a C function that opens a batch of cells in one call (`[aad][nonce][ct][sig]` records in, `[ok][len][plaintext]` out). Round trip, tamper and wrap test pass.
+
+| Target                                                                           | Builds | Code added when linked                                                            |
+| -------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
+| `aarch64-apple-ios`, `aarch64-apple-ios-sim` (static library for an Expo module) | yes    | about 330 KB (as a dynamic library; the 20 MB `.a` is the archive before linking) |
+| `aarch64-apple-darwin` (desktop and CLI, linked directly)                        | yes    | about 350 KB                                                                      |
+| `wasm32-unknown-unknown` (if the engine stays in the desktop webview)            | yes    | 484 KB                                                                            |
+
+- Recommended: one Rust crate for all three, called on the phone through an Expo module (Swift, like `modules/nookly-keys`) with batches of a few hundred cells per call, so the bridge is crossed rarely. Test vectors are still written (JSON from this crate), but checked against one implementation instead of three.
+- Speed across the bridge on the phone is measured with spike 1 (it needs the app built in the simulator); the native cost per cell is in spike 5.
+- Release builds of the iOS app need the two Rust targets (`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`) and an XCFramework step in the module's podspec; EAS cloud builds need the Rust toolchain in their image or a prebuilt XCFramework checked in. To decide with P1.
+
 ## OPEN until the Apple developer account is available: P1 spikes
 
 - Status: not started. Everything below is on hold, nothing in P1 is frozen (envelope, suite, log format).
