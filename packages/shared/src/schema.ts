@@ -10,7 +10,10 @@ export type SqlValue = string | number | null;
 export type Row = Record<string, SqlValue>;
 
 const scopeSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("none") }),
+  /// Belongs to a Space as a whole: shared with its members once Spaces are shared.
+  z.object({ kind: z.literal("space") }),
+  /// The person's own (settings, the personal overlay): never shared.
+  z.object({ kind: z.literal("account") }),
   z.object({ kind: z.literal("column"), column: z.string() }),
   z.object({
     kind: z.literal("via"),

@@ -15,7 +15,7 @@ Read `AGENTS.md`, `docs/00-index.md` and `collab-e2ee-plan/README.md` first. Pha
 ## P0 plaintext preparation
 
 - [x] 0a Overlay: `user_entity_state` (pinned, hidden_at), `user_space_state` (position), `user_module_state` (position). Migration 56, synced, backfilled; triggers keep old columns and overlay equal both ways (dual write, old releases see the same pins).
-- [ ] 0b Classification: registry scope kind `space` / `account`, `spaces.local_only` local column, snapshot.
+- [x] 0b Classification: registry scope kind `space` / `account` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares).
 - [ ] 0c Statuses and recipe tags per Space with mapping table, tasks re-pointed in one transaction. Ids are deterministic (FINDINGS 9): `UUIDv5("nookly/space-clone/v1", space_id || old_id)`, mapping rows too; test: two databases migrate apart, sync, counts match.
 - [ ] 0d Mentions store ids, typed keys never rewritten.
 - [ ] 0e Empty tables: `comments`, `inbox`, `members`, local `move_jobs`, `quarantine`, `archive`; CLI snapshots.

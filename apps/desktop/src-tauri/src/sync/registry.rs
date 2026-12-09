@@ -5,12 +5,17 @@ use rusqlite::Connection;
 use serde::Serialize;
 
 /// How a row of a synced table belongs to an entity, which is what sharing hands
-/// out: a shared page carries every row scoped to it.
+/// out: a shared page carries every row scoped to it. A row that belongs to no single
+/// entity says whose it is (encryption plan, phase 0b): the Space's, shared with its
+/// members later, or the person's own, which never is.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Scope {
-    /// Belongs to no single entity (a Space, a label, a task status).
-    None,
+    /// Belongs to a Space as a whole (the Space itself, its modules, labels, task
+    /// statuses and recipe tags).
+    Space,
+    /// The person's own, whatever Space it is about (settings, the personal overlay).
+    Account,
     /// This column holds the id of the entity the row belongs to.
     Column { column: &'static str },
     /// This column points at a row of `table`, whose `scope_column` holds the entity.
@@ -25,7 +30,7 @@ pub enum Scope {
 impl Scope {
     pub fn column(&self) -> Option<&'static str> {
         match self {
-            Scope::None => None,
+            Scope::Space | Scope::Account => None,
             Scope::Column { column } | Scope::Via { column, .. } => Some(column),
         }
     }
@@ -79,11 +84,11 @@ const ENTITY_PK: &[&str] = &["entity_id"];
 /// Every table whose rows sync. Each needs the three `sync_<table>_<op>` triggers,
 /// added by a migration (the tests check both).
 pub const SYNCED_TABLES: &[SyncedTable] = &[
-    table("spaces", ID, Scope::None),
-    table("space_modules", &["space_id", "module_key"], Scope::None),
-    table("labels", ID, Scope::None),
-    table("task_statuses", ID, Scope::None),
-    table("recipe_tags", ID, Scope::None),
+    table("spaces", ID, Scope::Space),
+    table("space_modules", &["space_id", "module_key"], Scope::Space),
+    table("labels", ID, Scope::Space),
+    table("task_statuses", ID, Scope::Space),
+    table("recipe_tags", ID, Scope::Space),
     // When a page was last opened is this device's own business (and opening a shared
     // page must not write to its owner's data).
     SyncedTable {
@@ -186,16 +191,16 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
     ),
     table("views", ENTITY_PK, ENTITY_ID),
     // Settings that follow the person, by setting id (migration 43).
-    table("account_settings", &["key"], Scope::None),
+    table("account_settings", &["key"], Scope::Account),
     // The personal overlay (migration 56): pins, hidden pages and the order of Spaces
     // and modules, each person's own. Kept equal to the old columns until those stop
     // being written (encryption plan, phase 0a).
-    table("user_entity_state", ENTITY_PK, Scope::None),
-    table("user_space_state", &["space_id"], Scope::None),
+    table("user_entity_state", ENTITY_PK, Scope::Account),
+    table("user_space_state", &["space_id"], Scope::Account),
     table(
         "user_module_state",
         &["space_id", "module_key"],
-        Scope::None,
+        Scope::Account,
     ),
 ];
 

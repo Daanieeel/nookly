@@ -1423,7 +1423,7 @@
         "id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "space"
       },
       "sql": "CREATE TABLE spaces (\n            id TEXT PRIMARY KEY,\n            name TEXT NOT NULL,\n            icon TEXT,\n            color TEXT NOT NULL,\n            created_at TEXT NOT NULL,\n            updated_at TEXT NOT NULL\n        , position INTEGER NOT NULL DEFAULT 0)"
     },
@@ -1470,7 +1470,7 @@
         "module_key"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "space"
       },
       "sql": "CREATE TABLE space_modules (\n            space_id TEXT NOT NULL REFERENCES spaces(id),\n            module_key TEXT NOT NULL,\n            added_at TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, hidden_at TEXT,\n            PRIMARY KEY (space_id, module_key)\n        )"
     },
@@ -1516,7 +1516,7 @@
         "id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "space"
       },
       "sql": "CREATE TABLE labels (\n            id TEXT PRIMARY KEY,\n            space_id TEXT NOT NULL REFERENCES spaces(id),\n            name TEXT NOT NULL,\n            color TEXT NOT NULL,\n            created_at TEXT NOT NULL\n        )"
     },
@@ -1562,7 +1562,7 @@
         "id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "space"
       },
       "sql": "CREATE TABLE task_statuses (\n            id TEXT PRIMARY KEY,\n            name TEXT NOT NULL,\n            color TEXT NOT NULL,\n            doneness INTEGER NOT NULL,\n            position INTEGER NOT NULL\n        )"
     },
@@ -1608,7 +1608,7 @@
         "id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "space"
       },
       "sql": "CREATE TABLE recipe_tags (\n            id TEXT PRIMARY KEY,\n            name TEXT NOT NULL,\n            icon TEXT NOT NULL,\n            color TEXT NOT NULL,\n            position INTEGER NOT NULL\n        )"
     },
@@ -3353,7 +3353,7 @@
         "key"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "account"
       },
       "sql": "CREATE TABLE account_settings (\n            key TEXT PRIMARY KEY,\n            value TEXT NOT NULL,\n            updated_at TEXT NOT NULL\n        )"
     },
@@ -3387,7 +3387,7 @@
         "entity_id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "account"
       },
       "sql": "CREATE TABLE user_entity_state (\n            entity_id TEXT PRIMARY KEY,\n            pinned INTEGER NOT NULL DEFAULT 0,\n            hidden_at TEXT\n        )"
     },
@@ -3415,7 +3415,7 @@
         "space_id"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "account"
       },
       "sql": "CREATE TABLE user_space_state (\n            space_id TEXT PRIMARY KEY,\n            position INTEGER NOT NULL DEFAULT 0\n        )"
     },
@@ -3450,7 +3450,7 @@
         "module_key"
       ],
       "scope": {
-        "kind": "none"
+        "kind": "account"
       },
       "sql": "CREATE TABLE user_module_state (\n            space_id TEXT NOT NULL,\n            module_key TEXT NOT NULL,\n            position INTEGER NOT NULL DEFAULT 0,\n            PRIMARY KEY (space_id, module_key)\n        )"
     }

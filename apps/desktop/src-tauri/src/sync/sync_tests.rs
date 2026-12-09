@@ -263,3 +263,38 @@ fn an_edit_is_never_dated_before_the_newest_clock_seen() {
         .unwrap();
     assert_eq!(changed_at, ahead);
 }
+
+#[test]
+fn every_table_without_an_entity_says_whether_it_is_the_spaces_or_the_persons() {
+    // Encryption plan, phase 0b: rows of a Space are shared with its members later,
+    // the person's own rows (settings, the personal overlay) never are.
+    let kind = |name: &str| {
+        let table = SYNCED_TABLES.iter().find(|t| t.name == name).unwrap();
+        serde_json::to_value(table.scope).unwrap()["kind"].clone()
+    };
+    for table in [
+        "spaces",
+        "space_modules",
+        "labels",
+        "task_statuses",
+        "recipe_tags",
+    ] {
+        assert_eq!(kind(table), json!("space"), "{table}");
+    }
+    for table in [
+        "account_settings",
+        "user_entity_state",
+        "user_space_state",
+        "user_module_state",
+    ] {
+        assert_eq!(kind(table), json!("account"), "{table}");
+    }
+    for table in SYNCED_TABLES {
+        assert_ne!(
+            serde_json::to_value(table.scope).unwrap()["kind"],
+            json!("none"),
+            "{} is not classified",
+            table.name
+        );
+    }
+}
