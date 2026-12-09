@@ -217,6 +217,9 @@ describe("push and pull", () => {
     const [state] = (await owner.hello()).datasets;
     const { encodeCell } = await import("../src/v2/envelope.ts");
     expect(state.bytes).toBe(encodeCell(a).length + encodeCell(b).length);
+    // The ciphertext an account carries is the sum over the datasets it pays for.
+    expect((await owner.hello()).usage.bytes).toBe(state.bytes);
+    expect((await editor.hello()).usage.bytes).toBe(0);
     const usage =
       await s.sql`SELECT account_id, changes FROM dataset_author_usage ORDER BY changes`;
     expect(usage.map((u) => u.account_id).sort()).toEqual([owner.userId, editor.userId].sort());

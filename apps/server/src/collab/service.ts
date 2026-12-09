@@ -101,6 +101,10 @@ export class CollabService {
   private readonly log: Logger;
   private readonly clock = new HybridClock("server");
 
+  private async isClosed(ownerId: string) {
+    return (await this.sync.closed?.([ownerId]))?.has(ownerId) ?? false;
+  }
+
   constructor(
     db: Database,
     sync: SyncService,
@@ -121,7 +125,10 @@ export class CollabService {
         if (!target) throw new Error("No such page.");
         const role = await this.roleOf(claims.userId, target.ownerId, target.entityId);
         if (!role) throw new Error("No such page.");
-        if (role === "viewer") connectionConfig.readOnly = true;
+        // An account that turned end to end encryption on takes no plaintext page edits.
+        if (role === "viewer" || (await this.isClosed(target.ownerId))) {
+          connectionConfig.readOnly = true;
+        }
         return { userId: claims.userId, ...target } satisfies Context;
       },
       onLoadDocument: async ({ document, documentName: name }) => {
@@ -131,7 +138,7 @@ export class CollabService {
       },
       onStoreDocument: async ({ document, documentName: name }) => {
         const target = parseName(name);
-        if (!target) return;
+        if (!target || (await this.isClosed(target.ownerId))) return;
         try {
           await this.store(target.ownerId, target.entityId, document);
         } catch (error) {

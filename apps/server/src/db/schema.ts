@@ -650,3 +650,13 @@ export const datasetNotices = pgTable(
     check("dataset_notices_kind", sql`${t.kind} IN ('account-deleted')`),
   ],
 );
+
+/// Accounts whose data is end to end encrypted (FINDINGS T9). A row is there once and never
+/// goes: from then on the server takes no plaintext write for the account, whatever its own
+/// `E2EE` switch says. Kept apart from `users` so dropping v2 leaves v1 untouched.
+export const accountE2eeOn = pgTable("account_e2ee_on", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "restrict" }),
+  turnedOnAt: timestamp("turned_on_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -64,6 +64,8 @@ export class V2Device {
       capabilities: Record<string, number>;
       generation: string;
       serverTime: number;
+      account: { e2ee: "on" | "off" };
+      usage: { bytes: number };
       datasets: {
         dataset: string;
         role: string;

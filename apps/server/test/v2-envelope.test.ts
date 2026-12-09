@@ -102,6 +102,19 @@ describe("cell envelope", () => {
     expect(cell.prevCtHash).toEqual(bytes(32, 1));
   });
 
+  it("reads a page update (op 4) up to 512 KiB, and a snapshot (op 5) without a field", () => {
+    const update = decodeCell(
+      encodeCell({ ...base(), op: OP.yjsUpdate, ct: bytes(512 * 1024, 1) }),
+    );
+    expect(update.op).toBe(OP.yjsUpdate);
+    expect(() =>
+      decodeCell(encodeCell({ ...base(), op: OP.yjsUpdate, ct: bytes(512 * 1024 + 1, 1) })),
+    ).toThrow(EnvelopeError);
+    const snapshot = decodeCell(encodeCell({ ...base(), op: OP.snapshot, fid: new Uint8Array() }));
+    expect(snapshot.op).toBe(OP.snapshot);
+    expect(snapshot.fid.length).toBe(0);
+  });
+
   const refused = {
     garbage: () => Uint8Array.of(1, 2, 3),
     "an unknown version": () => withAad((a) => a.set(0, 2)),

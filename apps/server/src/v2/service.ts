@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "../db/client.ts";
 import {
+  accountE2eeOn,
   chainV2,
   datasetAuthorUsage,
   datasetEpochs,
@@ -218,6 +219,64 @@ export class DatasetService {
       });
     }
     return out;
+  }
+
+  // ---- plaintext closed (FINDINGS T9) ----
+
+  /// Which of these accounts are `on`: no plaintext write is taken for them any more.
+  async closed(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const rows = await this.db
+      .select({ id: accountE2eeOn.accountId })
+      .from(accountE2eeOn)
+      .where(inArray(accountE2eeOn.accountId, ids));
+    return new Set(rows.map((r) => r.id));
+  }
+
+  /// Throws for an account that is `on`; the guard of every route that writes plaintext.
+  async assertOpen(userId: string) {
+    if ((await this.closed([userId])).has(userId)) {
+      throw new HttpError(
+        403,
+        "e2ee_on",
+        "This account uses end to end encryption. Update Nookly to change it.",
+      );
+    }
+  }
+
+  /// Turns an account `on`, once and for good. There is no way back; a device that wants
+  /// to go back to plaintext is a downgrade the server refuses to take part in.
+  async turnOn(userId: string) {
+    const [personal] = await this.db
+      .select({ id: datasets.id })
+      .from(datasetMembers)
+      .innerJoin(datasets, eq(datasets.id, datasetMembers.datasetId))
+      .where(
+        and(
+          eq(datasetMembers.accountId, userId),
+          eq(datasets.kind, "personal"),
+          isNull(datasets.deletedAt),
+        ),
+      );
+    if (!personal) {
+      throw conflict("no_personal_dataset", "Create the account's personal dataset first.");
+    }
+    await this.db.insert(accountE2eeOn).values({ accountId: userId }).onConflictDoNothing();
+    return { e2ee: "on" as const };
+  }
+
+  /// The ciphertext the datasets this account carries hold: counted now, limited from
+  /// release B on (`collab-e2ee-plan/09-ops-pricing-privacy.md`, "Quota").
+  async usage(userId: string) {
+    const [row] = await this.db
+      .select({ bytes: sql<number>`coalesce(sum(${datasets.bytes}), 0)`.mapWith(Number) })
+      .from(datasets)
+      .where(and(eq(datasets.quotaAccountId, userId), isNull(datasets.deletedAt)));
+    return { bytes: row?.bytes ?? 0 };
+  }
+
+  async accountState(userId: string) {
+    return { e2ee: (await this.closed([userId])).has(userId) ? ("on" as const) : ("off" as const) };
   }
 
   // ---- datasets and the membership log ----
@@ -1046,6 +1105,7 @@ export class DatasetService {
         .insert(datasetNotices)
         .values({ datasetId: id, kind: "account-deleted", subjectAccount: userId });
     }
+    await tx.delete(accountE2eeOn).where(eq(accountE2eeOn.accountId, userId));
     const grants = await tx
       .select({ id: datasetGrants.id })
       .from(datasetGrants)

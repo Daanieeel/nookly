@@ -98,6 +98,9 @@ export class SyncService {
   private readonly log: Logger;
   /// Told after a device's push changed page blocks (page documents follow).
   onBlocks?: (ownerId: string, blocks: ChangedBlock[]) => Promise<void>;
+  /// Which of these accounts are end to end encrypted: nothing plaintext is written into
+  /// their data any more, not even by a collaborator (FINDINGS T9).
+  closed?: (accountIds: string[]) => Promise<Set<string>>;
 
   constructor(db: Database, hub: Hub, log: Logger) {
     this.db = db;
@@ -162,8 +165,13 @@ export class SyncService {
       byOwner.set(target.ownerId, list);
     });
 
+    const closed = (await this.closed?.([...byOwner.keys()])) ?? new Set<string>();
     for (const ownerId of [...byOwner.keys()].sort()) {
       const items = byOwner.get(ownerId) ?? [];
+      if (closed.has(ownerId)) {
+        for (const { index, change } of items) reject(index, change, "forbidden");
+        continue;
+      }
       const outcome = await this.commitIsolating(ownerId, items, userId);
       for (const { index, change } of items) {
         const reason = outcome.rejected.get(index);
