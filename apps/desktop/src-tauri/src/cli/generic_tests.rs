@@ -1837,6 +1837,32 @@ fn cli_commands_nest_inside_an_outer_savepoint() {
 }
 
 #[test]
+fn a_cli_write_waits_for_another_connections_write_instead_of_failing() {
+    let (conn, space, other) = crate::db::write_lock_tests::OtherWriter::start();
+    let created = cli(
+        &conn,
+        &["task", "create", "--space", &space, "--title", "Waited"],
+    );
+    let dry_run = cli(
+        &conn,
+        &[
+            "task",
+            "create",
+            "--space",
+            &space,
+            "--title",
+            "Tried",
+            "--dry-run",
+        ],
+    );
+    other.finish();
+    created.unwrap();
+    dry_run.unwrap();
+    assert!(conn.is_autocommit());
+    assert_eq!(scalar(&conn, "SELECT COUNT(*) FROM entities"), 1);
+}
+
+#[test]
 fn view_create_works_through_the_cli_and_with_dry_run() {
     // Intended: `view create` works inside the CLI's own savepoint, and under
     // --dry-run (which wraps it in another one) it writes nothing.

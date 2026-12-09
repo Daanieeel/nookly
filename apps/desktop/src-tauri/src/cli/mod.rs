@@ -47,6 +47,7 @@ use args::*;
 use help::*;
 use warnings::*;
 
+use crate::db::atomically;
 use crate::db::schema::{self, JsonMap};
 use crate::error::{AppError, AppResult};
 use rusqlite::Connection;
@@ -113,9 +114,9 @@ fn dispatch(conn: &Connection, argv: Vec<String>) -> AppResult<Value> {
     if !argv.iter().any(|a| a == "--dry-run") {
         return dispatch_atomic(conn, argv);
     }
-    conn.execute_batch("SAVEPOINT cli_dry_run")?;
+    let scope = crate::db::WriteScope::begin(conn, "cli_dry_run")?;
     let result = dispatch_command(conn, argv);
-    conn.execute_batch("ROLLBACK TO cli_dry_run; RELEASE cli_dry_run")?;
+    scope.rollback()?;
     Ok(json!({
         "dryRun": true,
         "note": "nothing was written; rerun without --dry-run (and with --yes where required) to apply",
@@ -127,17 +128,7 @@ fn dispatch(conn: &Connection, argv: Vec<String>) -> AppResult<Value> {
 /// after the command body (see `run_command`), must leave nothing behind, so a
 /// retry can never create a duplicate.
 fn dispatch_atomic(conn: &Connection, argv: Vec<String>) -> AppResult<Value> {
-    conn.execute_batch("SAVEPOINT cli_command")?;
-    match dispatch_command(conn, argv) {
-        Ok(value) => {
-            conn.execute_batch("RELEASE cli_command")?;
-            Ok(value)
-        }
-        Err(err) => {
-            conn.execute_batch("ROLLBACK TO cli_command; RELEASE cli_command")?;
-            Err(err)
-        }
-    }
+    atomically(conn, || dispatch_command(conn, argv))
 }
 
 /// Runs a command, then writes every mention in its output with the readable key of what it
@@ -1348,21 +1339,6 @@ fn enrich(conn: &Connection, entity_type: &str, id: &str, data: Value) -> AppRes
         "labels": labels,
         "mentionedIn": mentioned_in,
     }))
-}
-
-/// Runs `f` all or nothing: on any error every write it made is rolled back.
-fn atomically<T>(conn: &Connection, f: impl FnOnce() -> AppResult<T>) -> AppResult<T> {
-    conn.execute_batch("SAVEPOINT cli_batch")?;
-    match f() {
-        Ok(value) => {
-            conn.execute_batch("RELEASE cli_batch")?;
-            Ok(value)
-        }
-        Err(e) => {
-            conn.execute_batch("ROLLBACK TO cli_batch; RELEASE cli_batch")?;
-            Err(e)
-        }
-    }
 }
 
 /// `relate <from> <type> <to> [<to> ...]`: one call, many targets, all or nothing.

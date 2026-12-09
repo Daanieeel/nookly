@@ -136,6 +136,29 @@ fn a_batch_runs_in_one_transaction() {
 }
 
 #[test]
+fn a_batch_waits_for_another_connections_write_instead_of_failing() {
+    let (mut app, _, other) = crate::db::write_lock_tests::OtherWriter::start();
+    let outcome = run_batch(
+        &mut app,
+        &[
+            // A guard reads first, the write comes after it.
+            Statement::guard(
+                "SELECT value FROM sync_meta WHERE key = 'w'",
+                vec![],
+                Value::Null,
+            ),
+            Statement::run(
+                "INSERT INTO sync_meta (key, value) VALUES ('w', '1')",
+                vec![],
+            ),
+        ],
+    );
+    other.finish();
+    assert_eq!(outcome.unwrap(), BatchOutcome::Done);
+    assert!(app.is_autocommit());
+}
+
+#[test]
 fn a_guard_that_no_longer_holds_rolls_the_batch_back() {
     let mut conn = test_conn();
     conn.execute_batch("INSERT INTO sync_meta (key, value) VALUES ('v', '2')")

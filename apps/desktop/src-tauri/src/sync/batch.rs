@@ -117,7 +117,7 @@ fn first_value(conn: &Connection, statement: &Statement) -> AppResult<Value> {
 
 /// Runs `statements` in one transaction. An error or a stale guard rolls all of it back.
 pub fn run_batch(conn: &mut Connection, statements: &[Statement]) -> AppResult<BatchOutcome> {
-    let tx = conn.transaction()?;
+    let tx = crate::db::write_transaction(conn)?;
     for (index, statement) in statements.iter().enumerate() {
         match &statement.expect {
             Some(expected) => {
