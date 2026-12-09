@@ -105,6 +105,24 @@ A throwaway crate with the suite of envelope v1: XChaCha20-Poly1305, Ed25519 (`e
 - Speed across the bridge on the phone is measured with spike 1 (it needs the app built in the simulator); the native cost per cell is in spike 5.
 - Release builds of the iOS app need the two Rust targets (`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`) and an XCFramework step in the module's podspec; EAS cloud builds need the Rust toolchain in their image or a prebuilt XCFramework checked in. To decide with P1.
 
+### Spike 1: HPKE and bulk decrypt speed on Hermes (2026-12-09, first half)
+
+Result so far: **pure JavaScript does not work, native crypto is required** (as `04` expected). The speed of the native Rust crate across the Expo bridge is still to measure in the simulator (second half).
+
+Measured with `@noble/ciphers`, `@noble/curves`, `@noble/hashes` 2.0, the cell format of spike 2 (200 B AAD, 96 B plaintext), on an Apple M5 (the simulator runs on the Mac CPU, a phone is slower). Hermes is a CLI build 0.14.1 (from another project's pods, older than the Hermes of Nookly's React Native 0.88), code transpiled like Metro does.
+
+| Per cell                                       | Hermes 0.14      | Node (V8 JIT) | Rust native (spike 5) |
+| ---------------------------------------------- | ---------------- | ------------- | --------------------- |
+| XChaCha20-Poly1305 open                        | 0.10 ms          | 0.009 ms      |                       |
+| SHA-256 of the ciphertext                      | 0.05 ms          | 0.003 ms      |                       |
+| Ed25519 verify                                 | 14.2 ms          | 0.79 ms       |                       |
+| Ed25519 sign                                   | 3.2 ms           | 0.18 ms       |                       |
+| Verify and open, whole account (136,812 cells) | **about 33 min** | 110 s         | 9.8 s (one core)      |
+| HPKE open (one wrap)                           | 8.3 ms           | 0.5 ms        |                       |
+
+- Ed25519 verification is the cost; HPKE wraps are few (per Space and epoch) and fine even in JavaScript.
+- Second half (open): build the app in the simulator with the spike 2 crate as an Expo module and time a batch of 500 cells per call, plus the first full pull of the real account.
+
 ## OPEN until the Apple developer account is available: P1 spikes
 
 - Status: not started. Everything below is on hold, nothing in P1 is frozen (envelope, suite, log format).

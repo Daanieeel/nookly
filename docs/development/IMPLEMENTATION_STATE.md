@@ -6,7 +6,8 @@
 
 - Last updated: 2026-12-09.
 - Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 2, 3, 4 and 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports").
-- Next: P1 spike 1 (HPKE and bulk decrypt on Hermes, iOS simulator; also the bridge speed of the Rust crate from spike 2).
+- Next: second half of P1 spike 1: build the iOS app in the simulator with the spike 2 crate as a throwaway Expo module (on a `spike/*` branch or worktree, never on this branch) and time batches of 500 cells per call. Then: P1 report and the format freeze questions to the audit thread, plan hygiene once the owner confirmed FINDINGS, then P2.
+- Paused 2026-12-09 at the owner's request (stop at 10:15, continue later).
 - Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`; then the plan hygiene.
 - Not pushed, no PR yet.
 
@@ -44,7 +45,7 @@ Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike 
 - [x] 5 Per cell overhead: 136,812 cells on the owner's desktop, about 466 B per cell (64 MB against 14.7 MB today); with 16 B `rid`/`fid`, binary clocks and optional `base_clock` about 350 B (48 MB). Native verify and decrypt of all cells 9.8 s on one M5 core.
 - [x] 3 Headless CLI sync: works. Run the existing TypeScript engine inside the Rust binary with QuickJS (`rquickjs`): full push and pull of the real account 3.1 s, test host 3.5 MB. A Bun sidecar is faster (1.5 s) but adds 65 MB. Throwaway code in the scratchpad (`spike3`), not kept.
 - [x] 2 One Rust crypto library: works for iOS device and simulator, macOS and wasm (about 330 KB linked, wasm 484 KB), with a batch C call for the Expo module. Android not checked (app is Apple only, no NDK here). The `aarch64-apple-ios` and `-sim` Rust targets are now installed on this Mac.
-- [ ] 1 HPKE and bulk decrypt speed on Hermes (iOS simulator, about 100,000 cells).
+- [~] 1 Hermes speed, first half done: pure JavaScript is out (Ed25519 verify 14.2 ms per cell on Hermes 0.14, about 33 min for the account; Rust native 72 µs). Still open: the native crate across the Expo bridge in the simulator. Scratchpad `spike1` (bench, Babel step for the old Hermes CLI).
 - Spike 6 (24 MB notification extension) waits for the Apple developer account.
 - Spike 7 (optional, MLS with OpenMLS or `mls-rs`, Keyhive and Beelay): only on the owner's go. V1 keeps its own design (FINDINGS 39).
 
