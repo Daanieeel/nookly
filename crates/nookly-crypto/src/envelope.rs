@@ -429,11 +429,12 @@ impl CellBody {
     }
 
     fn fits(&self, op: Op) -> bool {
-        match (self, op) {
-            (CellBody::Row(_), Op::Upsert | Op::Tombstone | Op::Rekey) => true,
-            (CellBody::Yjs(_), Op::YjsUpdate) | (CellBody::Snapshot(_), Op::Snapshot) => true,
-            _ => false,
-        }
+        matches!(
+            (self, op),
+            (CellBody::Row(_), Op::Upsert | Op::Tombstone | Op::Rekey)
+                | (CellBody::Yjs(_), Op::YjsUpdate)
+                | (CellBody::Snapshot(_), Op::Snapshot)
+        )
     }
 
     fn valid(&self) -> bool {

@@ -311,34 +311,26 @@ impl WrapStatement {
     }
 }
 
-/// Wraps a secret to a device and signs the statement for it. Returns `(wrap, statement)`.
+/// Wraps a secret to a device and signs the statement for it. `ctx` names the purpose, the
+/// account or dataset (`scope`), the generation (`epoch`) and the receiving device
+/// (`recipient`); it has no `kd`. Returns `(wrap, statement)`.
 pub fn seal_authenticated_wrap(
-    purpose: WrapPurpose,
-    scope: &Id16,
-    generation: u32,
-    recipient: &Id16,
+    ctx: &WrapContext,
     recipient_public: &[u8; 32],
     secret: &SecretKey,
     signer_id: &Id16,
     signer: &DeviceSigner,
     rng: &mut impl CryptoRngCore,
 ) -> Result<(Vec<u8>, Vec<u8>), WrapError> {
-    let ctx = WrapContext {
-        purpose,
-        scope: *scope,
-        epoch: generation,
-        kd: None,
-        recipient: *recipient,
-    };
-    let wrap = wrap_secret(recipient_public, &ctx, secret, rng)?;
+    let wrap = wrap_secret(recipient_public, ctx, secret, rng)?;
     let statement = WrapStatement {
-        purpose,
-        scope: *scope,
-        generation,
-        recipient: *recipient,
+        purpose: ctx.purpose,
+        scope: ctx.scope,
+        generation: ctx.epoch,
+        recipient: ctx.recipient,
         recipient_public: *recipient_public,
         wrap_hash: Sha256::digest(&wrap).into(),
-        kcv: kcv_wrapped(purpose, secret, scope, generation),
+        kcv: kcv_wrapped(ctx.purpose, secret, &ctx.scope, ctx.epoch),
         signer: *signer_id,
     };
     Ok((wrap, statement.sign(signer)))
@@ -450,10 +442,13 @@ mod tests {
         let ark = SecretKey::generate(&mut OsRng);
         let (account, device_id, manage_id) = ([1; 16], [2; 16], [3; 16]);
         let (wrap, statement) = seal_authenticated_wrap(
-            WrapPurpose::Ark,
-            &account,
-            1,
-            &device_id,
+            &WrapContext {
+                purpose: WrapPurpose::Ark,
+                scope: account,
+                epoch: 1,
+                kd: None,
+                recipient: device_id,
+            },
             &device.public(),
             &ark,
             &manage_id,

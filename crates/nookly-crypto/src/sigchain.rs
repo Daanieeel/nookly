@@ -278,6 +278,9 @@ pub struct SigchainEntry {
     pub signers: Vec<ChainSigner>,
 }
 
+/// An entry, its signed body bytes and its signatures.
+type Decoded = (SigchainEntry, Vec<u8>, Vec<[u8; 64]>);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum ChainError {
     #[error("entry over the size limit")]
@@ -434,7 +437,7 @@ impl SigchainEntry {
         Ok(entry)
     }
 
-    fn decode(signed: &[u8]) -> Result<(SigchainEntry, Vec<u8>, Vec<[u8; 64]>), ChainError> {
+    fn decode(signed: &[u8]) -> Result<Decoded, ChainError> {
         if signed.len() > MAX_ENTRY_LEN {
             return Err(ChainError::TooLarge);
         }
@@ -450,7 +453,6 @@ impl SigchainEntry {
 #[derive(Debug, Clone)]
 struct DeviceInfo {
     cert: Option<DeviceCert>,
-    added_by: ChainSigner,
     revoked_from: Option<Clock>,
 }
 
@@ -646,12 +648,10 @@ impl ChainState {
                 if self.devices.contains_key(&cert.device) {
                     return Err(ChainError::State);
                 }
-                let added_by = entry.signers[0];
                 self.devices.insert(
                     cert.device,
                     DeviceInfo {
                         cert: Some(cert.clone()),
-                        added_by,
                         revoked_from: None,
                     },
                 );
@@ -664,7 +664,6 @@ impl ChainState {
                     *device,
                     DeviceInfo {
                         cert: None,
-                        added_by: entry.signers[0],
                         revoked_from: None,
                     },
                 );
