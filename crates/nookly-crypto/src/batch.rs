@@ -16,7 +16,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::cbor::{self, Value};
-use crate::envelope::{open_cell, CellBody, OpenContext, OpenError, OpenedCell};
+use crate::envelope::{open_cell, CellBody, OpenContext, OpenError, OpenedCell, SnapshotState};
 use crate::fields;
 
 pub const MAX_BATCH_CELLS: usize = 500;
@@ -106,7 +106,8 @@ impl OpenedCell {
     /// 12 signer_account, 13 ct_hash, 14 log_hash`. Ids and clocks are byte strings, class and
     /// op numbers. A row adds `15 table, 16 pk, 17 field and 18 value` (absent for a
     /// tombstone), a Yjs update `19 update_id, 20 update`, a snapshot `21 snapshot_id,
-    /// 22 state_vector, 23 content_hash, 24 state`.
+    /// 22 state_vector, 23 content_hash` and either `24 state` (inline) or `25 blob_id,
+    /// 26 blob_key, 27 blob_size` (E6).
     pub fn to_cbor(&self) -> Vec<u8> {
         let h = &self.header;
         let empty: &[u8] = &[];
@@ -148,7 +149,14 @@ impl OpenedCell {
                 pairs.push(fields::bytes(21, &s.snapshot_id));
                 pairs.push(fields::bytes(22, &s.state_vector));
                 pairs.push(fields::bytes(23, &s.content_hash));
-                pairs.push(fields::bytes(24, &s.state));
+                match &s.state {
+                    SnapshotState::Inline(state) => pairs.push(fields::bytes(24, state)),
+                    SnapshotState::Blob(p) => {
+                        pairs.push(fields::bytes(25, &p.blob_id));
+                        pairs.push(fields::bytes(26, p.blob_key.as_bytes()));
+                        pairs.push(fields::uint(27, p.size));
+                    }
+                }
             }
         }
         cbor::encode(&Value::Map(pairs))

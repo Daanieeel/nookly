@@ -12,7 +12,7 @@ use common::{bytes32, id16, rng, row_mut, CellCase, Fixture, Receiver};
 use nookly_crypto::batch::{frame_envelopes, open_cells_framed};
 use nookly_crypto::cbor::{self, Value};
 use nookly_crypto::envelope::{
-    aad_key, pad_len, parse_envelope, seal_parts, DatasetKind, SnapshotBody, YjsBody,
+    aad_key, pad_len, parse_envelope, seal_parts, DatasetKind, SnapshotBody, SnapshotState, YjsBody,
 };
 use nookly_crypto::formats::*;
 use nookly_crypto::kdf::{self, SecretKey};
@@ -505,7 +505,7 @@ fn cells(fx: &Fixture) -> Json {
         snapshot_id: id16("snapshot"),
         state_vector: vec![9; 12],
         content_hash: bytes32("materialized rows"),
-        state: vec![7; 100],
+        state: SnapshotState::Inline(vec![7; 100]),
     });
     cases.push(make(
         "yjs-update",

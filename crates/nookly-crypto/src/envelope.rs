@@ -34,6 +34,9 @@ pub const MAX_PK_PART_LEN: usize = 512;
 pub const MAX_PK_PARTS: usize = 4;
 /// Largest Yjs update inside a cell (FINDINGS limits: 512 KiB).
 pub const MAX_YJS_UPDATE_LEN: usize = 512 * 1024;
+/// Largest state a snapshot holds inline (E6). A bigger state is a blob stream the snapshot
+/// points to.
+pub const MAX_SNAPSHOT_INLINE_LEN: usize = 512 * 1024;
 /// A cell whose clock is further ahead of the receiver's time than this is held, shared dataset.
 pub const MAX_CLOCK_AHEAD_SHARED_MS: u64 = 60 * 60 * 1000;
 /// The same for a personal dataset (FINDINGS T2).
@@ -402,8 +405,69 @@ pub struct SnapshotBody {
     pub state_vector: Vec<u8>,
     /// SHA-256 over the materialized rows of the document.
     pub content_hash: [u8; 32],
-    /// The Yjs state the snapshot stands for.
-    pub state: Vec<u8>,
+    /// The Yjs state the snapshot stands for: inline or a blob stream (E6).
+    pub state: SnapshotState,
+}
+
+/// Where the state of a snapshot is. Key 4 of the plaintext holds exactly one of the two.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SnapshotState {
+    /// The state itself, at most [`MAX_SNAPSHOT_INLINE_LEN`] bytes: a byte string.
+    Inline(Vec<u8>),
+    /// A bigger state, stored as a chunked, resumable blob stream (see [`crate::formats`]): a
+    /// map `{5 blob_id, 6 blob_key, 7 size}`.
+    Blob(BlobPointer),
+}
+
+/// Points to the blob stream that holds a snapshot's state. The key is secret and random per
+/// blob: a re-upload of the state takes a new blob and a new key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlobPointer {
+    pub blob_id: Id16,
+    pub blob_key: crate::kdf::SecretKey,
+    /// Plaintext size of the blob in bytes.
+    pub size: u64,
+}
+
+impl SnapshotState {
+    fn to_value(&self) -> Value {
+        match self {
+            SnapshotState::Inline(state) => Value::Bytes(state.clone()),
+            SnapshotState::Blob(p) => Value::Map(vec![
+                fields::bytes(5, &p.blob_id),
+                fields::bytes(6, p.blob_key.as_bytes()),
+                fields::uint(7, p.size),
+            ]),
+        }
+    }
+
+    fn from_value(value: Value) -> Result<SnapshotState, OpenError> {
+        match value {
+            Value::Bytes(state) if state.len() > MAX_SNAPSHOT_INLINE_LEN => {
+                Err(OpenError::TooLarge)
+            }
+            Value::Bytes(state) => Ok(SnapshotState::Inline(state)),
+            map @ Value::Map(_) => {
+                let bad = || OpenError::BadPlaintext;
+                let mut f = Fields::from_value(map).ok_or_else(bad)?;
+                let pointer = BlobPointer {
+                    blob_id: f.fixed(5).ok_or_else(bad)?,
+                    blob_key: crate::kdf::SecretKey::from_bytes(f.fixed(6).ok_or_else(bad)?),
+                    size: f.uint(7).ok_or_else(bad)?,
+                };
+                f.finish().ok_or_else(bad)?;
+                Ok(SnapshotState::Blob(pointer))
+            }
+            _ => Err(OpenError::BadPlaintext),
+        }
+    }
+
+    fn valid(&self) -> bool {
+        match self {
+            SnapshotState::Inline(state) => state.len() <= MAX_SNAPSHOT_INLINE_LEN,
+            SnapshotState::Blob(_) => true,
+        }
+    }
 }
 
 /// What a cell carries, by op: rows for ops 1 to 3, a document update or snapshot for 4 and 5.
@@ -441,7 +505,7 @@ impl CellBody {
         match self {
             CellBody::Row(c) => c.valid(),
             CellBody::Yjs(y) => y.update.len() <= MAX_YJS_UPDATE_LEN,
-            CellBody::Snapshot(_) => true,
+            CellBody::Snapshot(s) => s.state.valid(),
         }
     }
 
@@ -457,7 +521,7 @@ impl CellBody {
                 fields::bytes(1, &s.snapshot_id),
                 fields::bytes(2, &s.state_vector),
                 fields::bytes(3, &s.content_hash),
-                fields::bytes(4, &s.state),
+                (Value::Uint(4), s.state.to_value()),
             ]),
         }
     }
@@ -486,7 +550,7 @@ impl CellBody {
                     snapshot_id: f.fixed(1).ok_or(bad.clone())?,
                     state_vector: f.bytes(2).ok_or(bad.clone())?,
                     content_hash: f.fixed(3).ok_or(bad.clone())?,
-                    state: f.bytes(4).ok_or(bad)?,
+                    state: SnapshotState::from_value(f.take(4).ok_or(bad)?)?,
                 };
                 check_pad(&mut f, pt.len())?;
                 Ok(CellBody::Snapshot(body))

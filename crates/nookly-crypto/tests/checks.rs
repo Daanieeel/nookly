@@ -6,11 +6,13 @@ mod common;
 use common::Fixture;
 use nookly_crypto::cbor::Value;
 use nookly_crypto::envelope::{
-    aad_key, parse_envelope, seal_parts, DatasetKind, SnapshotBody, YjsBody,
+    aad_key, parse_envelope, seal_parts, BlobPointer, DatasetKind, SnapshotBody, SnapshotState,
+    YjsBody, MAX_SNAPSHOT_INLINE_LEN,
 };
 use nookly_crypto::log::{
     EpochLimits, LogEntry, LogOp, LogState, RemoveReason, Role, Rotation, GENESIS_PREV_HASH,
 };
+use nookly_crypto::SecretKey;
 use nookly_crypto::{open_cell, seal_cell, CellBody, Class, Clock, Op, OpenContext, OpenError};
 
 fn open_at(
@@ -310,7 +312,7 @@ fn yjs_updates_and_snapshots_are_cells_with_their_own_signature_domain() {
         snapshot_id: common::id16("snapshot"),
         state_vector: vec![9; 12],
         content_hash: common::bytes32("rows"),
-        state: vec![7; 300],
+        state: SnapshotState::Inline(vec![7; 300]),
     });
     let opened = open_cell(&fx.seal(&snap, "snapshot"), &fx.context(&fx.keys)).unwrap();
     assert_eq!(opened.content, snap.content);
@@ -350,4 +352,159 @@ fn yjs_updates_and_snapshots_are_cells_with_their_own_signature_domain() {
         update: vec![0; 512 * 1024 + 1],
     });
     assert!(seal_cell(&fx.keys, &big, &fx.signer, &mut common::rng("x")).is_err());
+}
+
+fn snapshot_draft(fx: &Fixture, state: SnapshotState) -> nookly_crypto::CellDraft {
+    let mut draft = fx.upsert();
+    draft.op = Op::Snapshot;
+    draft.base_clock = None;
+    draft.content = CellBody::Snapshot(SnapshotBody {
+        snapshot_id: common::id16("snapshot"),
+        state_vector: vec![9; 12],
+        content_hash: common::bytes32("rows"),
+        state,
+    });
+    draft
+}
+
+/// A validly signed snapshot cell with a hand made plaintext, as a hostile member sends it.
+fn forged_snapshot(fx: &Fixture, key4: Option<Value>, label: &str) -> Vec<u8> {
+    let draft = snapshot_draft(fx, SnapshotState::Inline(vec![]));
+    let aad = parse_envelope(&fx.seal(&draft, "header")).unwrap().aad;
+    let key = fx
+        .keys
+        .cell_key(draft.epoch, &draft.kd, draft.scope_id.as_ref())
+        .unwrap();
+    let mut pairs = vec![
+        (
+            Value::Uint(1),
+            Value::Bytes(common::id16("snapshot").to_vec()),
+        ),
+        (Value::Uint(2), Value::Bytes(vec![9; 12])),
+        (
+            Value::Uint(3),
+            Value::Bytes(common::bytes32("rows").to_vec()),
+        ),
+    ];
+    if let Some(value) = key4 {
+        pairs.push((Value::Uint(4), value));
+    }
+    // The pad a receiver recomputes, so only key 4 is wrong in the bad cases.
+    let probe = [pairs.clone(), vec![(Value::Uint(5), Value::Bytes(vec![]))]].concat();
+    let pad =
+        nookly_crypto::envelope::pad_len(nookly_crypto::cbor::encode(&Value::Map(probe)).len());
+    pairs.push((Value::Uint(5), Value::Bytes(vec![0; pad])));
+    let nonce: [u8; 24] = common::bytes32(label)[..24].try_into().unwrap();
+    seal_parts(
+        &aad,
+        &key,
+        &nookly_crypto::cbor::encode(&Value::Map(pairs)),
+        nonce,
+        &fx.signer,
+    )
+}
+
+fn pointer_value(id: Vec<u8>, key: Vec<u8>, size: Value, extra: bool) -> Value {
+    let mut pairs = vec![
+        (Value::Uint(5), Value::Bytes(id)),
+        (Value::Uint(6), Value::Bytes(key)),
+        (Value::Uint(7), size),
+    ];
+    if extra {
+        pairs.push((Value::Uint(8), Value::Uint(1)));
+    }
+    Value::Map(pairs)
+}
+
+#[test]
+fn a_snapshot_holds_its_state_inline_or_as_a_blob_pointer() {
+    // E6: key 4 of the plaintext is exactly one of inline `state` (at most 512 KiB) or a pointer
+    // `{5 blob_id, 6 blob_key, 7 size}` to a blob stream.
+    let fx = Fixture::new();
+    let ctx = fx.context(&fx.keys);
+    let pointer = BlobPointer {
+        blob_id: common::id16("state blob"),
+        blob_key: SecretKey::from_bytes(common::bytes32("state blob key")),
+        size: 9 * 1024 * 1024,
+    };
+    for (name, state) in [
+        ("empty", SnapshotState::Inline(vec![])),
+        ("inline", SnapshotState::Inline(vec![7; 1000])),
+        (
+            "largest inline",
+            SnapshotState::Inline(vec![1; MAX_SNAPSHOT_INLINE_LEN]),
+        ),
+        ("pointer", SnapshotState::Blob(pointer.clone())),
+    ] {
+        let draft = snapshot_draft(&fx, state.clone());
+        let opened = open_cell(&fx.seal(&draft, name), &ctx).expect(name);
+        assert_eq!(opened.content, draft.content, "{name}");
+    }
+    assert_eq!(MAX_SNAPSHOT_INLINE_LEN, 512 * 1024);
+
+    // One byte over the inline limit is refused when sealing and when opening: it must be a blob.
+    let big = snapshot_draft(
+        &fx,
+        SnapshotState::Inline(vec![1; MAX_SNAPSHOT_INLINE_LEN + 1]),
+    );
+    assert!(seal_cell(&fx.keys, &big, &fx.signer, &mut common::rng("big")).is_err());
+    let big_env = forged_snapshot(
+        &fx,
+        Some(Value::Bytes(vec![1; MAX_SNAPSHOT_INLINE_LEN + 1])),
+        "big inline",
+    );
+    assert_eq!(open_cell(&big_env, &ctx).unwrap_err(), OpenError::TooLarge);
+
+    // The pointer is a map of exactly three keys with the right lengths.
+    let good = pointer_value(vec![3; 16], vec![4; 32], Value::Uint(10), false);
+    assert!(open_cell(&forged_snapshot(&fx, Some(good), "good"), &ctx).is_ok());
+    for (name, key4) in [
+        ("neither", None),
+        ("array", Some(Value::Array(vec![]))),
+        ("text", Some(Value::Text("state".into()))),
+        ("uint", Some(Value::Uint(1))),
+        ("empty map", Some(Value::Map(vec![]))),
+        (
+            "short blob id",
+            Some(pointer_value(
+                vec![3; 15],
+                vec![4; 32],
+                Value::Uint(10),
+                false,
+            )),
+        ),
+        (
+            "short blob key",
+            Some(pointer_value(
+                vec![3; 16],
+                vec![4; 31],
+                Value::Uint(10),
+                false,
+            )),
+        ),
+        (
+            "size as bytes",
+            Some(pointer_value(
+                vec![3; 16],
+                vec![4; 32],
+                Value::Bytes(vec![1]),
+                false,
+            )),
+        ),
+        (
+            "extra key",
+            Some(pointer_value(
+                vec![3; 16],
+                vec![4; 32],
+                Value::Uint(10),
+                true,
+            )),
+        ),
+    ] {
+        assert_eq!(
+            open_cell(&forged_snapshot(&fx, key4, name), &ctx).unwrap_err(),
+            OpenError::BadPlaintext,
+            "{name}"
+        );
+    }
 }
