@@ -122,6 +122,52 @@ impl WrapContext {
     }
 }
 
+/// HPKE base mode seal of any plaintext: `enc (32) || ciphertext`.
+pub(crate) fn hpke_seal(
+    recipient_public: &[u8; 32],
+    info: &[u8],
+    aad: &[u8],
+    pt: &[u8],
+    rng: &mut impl CryptoRngCore,
+) -> Result<Vec<u8>, WrapError> {
+    let pk =
+        <Kem as hpke::Kem>::PublicKey::from_bytes(recipient_public).map_err(|_| WrapError::Open)?;
+    let (enc, ct) = hpke::single_shot_seal::<ChaCha20Poly1305, HkdfSha256, Kem, _>(
+        &OpModeS::Base,
+        &pk,
+        info,
+        pt,
+        aad,
+        rng,
+    )
+    .map_err(|_| WrapError::Open)?;
+    let mut out = enc.to_bytes().to_vec();
+    out.extend(ct);
+    Ok(out)
+}
+
+/// Opens an [`hpke_seal`]. Never panics on short or garbage input.
+pub(crate) fn hpke_open(
+    recipient: &WrapKeyPair,
+    info: &[u8],
+    aad: &[u8],
+    sealed: &[u8],
+) -> Result<Vec<u8>, WrapError> {
+    let (enc, ct) = sealed.split_at_checked(32).ok_or(WrapError::Length)?;
+    let enc = <Kem as hpke::Kem>::EncappedKey::from_bytes(enc).map_err(|_| WrapError::Open)?;
+    let sk = <Kem as hpke::Kem>::PrivateKey::from_bytes(recipient.secret().as_bytes())
+        .map_err(|_| WrapError::Open)?;
+    hpke::single_shot_open::<ChaCha20Poly1305, HkdfSha256, Kem>(
+        &OpModeR::Base,
+        &sk,
+        &enc,
+        info,
+        ct,
+        aad,
+    )
+    .map_err(|_| WrapError::Open)
+}
+
 /// Wraps `secret` to `recipient_public`: `enc (32) || ciphertext (48)`.
 pub fn wrap_secret(
     recipient_public: &[u8; 32],
@@ -130,20 +176,13 @@ pub fn wrap_secret(
     rng: &mut impl CryptoRngCore,
 ) -> Result<Vec<u8>, WrapError> {
     ctx.check()?;
-    let pk =
-        <Kem as hpke::Kem>::PublicKey::from_bytes(recipient_public).map_err(|_| WrapError::Open)?;
-    let (enc, ct) = hpke::single_shot_seal::<ChaCha20Poly1305, HkdfSha256, Kem, _>(
-        &OpModeS::Base,
-        &pk,
+    hpke_seal(
+        recipient_public,
         &ctx.info(),
-        secret.as_bytes(),
         &ctx.aad(recipient_public),
+        secret.as_bytes(),
         rng,
     )
-    .map_err(|_| WrapError::Open)?;
-    let mut out = enc.to_bytes().to_vec();
-    out.extend(ct);
-    Ok(out)
 }
 
 /// Opens a [`wrap_secret`] with the recipient's key pair.
@@ -156,19 +195,7 @@ pub fn unwrap_secret(
     if wrap.len() != WRAP_LEN {
         return Err(WrapError::Length);
     }
-    let (enc, ct) = wrap.split_at(32);
-    let enc = <Kem as hpke::Kem>::EncappedKey::from_bytes(enc).map_err(|_| WrapError::Open)?;
-    let sk = <Kem as hpke::Kem>::PrivateKey::from_bytes(recipient.secret().as_bytes())
-        .map_err(|_| WrapError::Open)?;
-    let pt = hpke::single_shot_open::<ChaCha20Poly1305, HkdfSha256, Kem>(
-        &OpModeR::Base,
-        &sk,
-        &enc,
-        &ctx.info(),
-        ct,
-        &ctx.aad(&recipient.public()),
-    )
-    .map_err(|_| WrapError::Open)?;
+    let pt = hpke_open(recipient, &ctx.info(), &ctx.aad(&recipient.public()), wrap)?;
     let bytes: [u8; 32] = pt.as_slice().try_into().map_err(|_| WrapError::Open)?;
     Ok(SecretKey::from_bytes(bytes))
 }
