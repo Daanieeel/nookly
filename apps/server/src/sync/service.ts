@@ -84,7 +84,7 @@ function sameState(a: RecordState, b: RecordState): boolean {
 /// the server already knows, else what the device said.
 function scopeOf(change: Change, stored: StoredRow | undefined): string | null {
   const table = syncedTable(change.table);
-  if (!table || table.scope.kind === "space" || table.scope.kind === "account") return null;
+  if (!table || (table.scope.kind !== "column" && table.scope.kind !== "via")) return null;
   if (table.scope.kind === "column") {
     const value = change.fields[table.scope.column];
     if (value !== undefined && value !== null) return String(value);

@@ -272,14 +272,12 @@ fn every_table_without_an_entity_says_whether_it_is_the_spaces_or_the_persons() 
         let table = SYNCED_TABLES.iter().find(|t| t.name == name).unwrap();
         serde_json::to_value(table.scope).unwrap()["kind"].clone()
     };
-    for table in [
-        "spaces",
-        "space_modules",
-        "labels",
-        "task_statuses",
-        "recipe_tags",
-    ] {
+    for table in ["spaces", "space_modules", "labels"] {
         assert_eq!(kind(table), json!("space"), "{table}");
+    }
+    // Fixed lists every device seeds alike, nobody's content.
+    for table in ["task_statuses", "recipe_tags"] {
+        assert_eq!(kind(table), json!("catalog"), "{table}");
     }
     for table in [
         "account_settings",

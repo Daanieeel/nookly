@@ -15,20 +15,24 @@ Read `AGENTS.md`, `docs/00-index.md` and `collab-e2ee-plan/README.md` first. Pha
 ## P0 plaintext preparation
 
 - [x] 0a Overlay: `user_entity_state` (pinned, hidden_at), `user_space_state` (position), `user_module_state` (position). Migration 56, synced, backfilled; triggers keep old columns and overlay equal both ways (dual write, old releases see the same pins).
-- [x] 0b Classification: registry scope kind `space` / `account` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares).
-- [ ] 0c Statuses and recipe tags per Space with mapping table, tasks re-pointed in one transaction. Ids are deterministic (FINDINGS 9): `UUIDv5("nookly/space-clone/v1", space_id || old_id)`, mapping rows too; test: two databases migrate apart, sync, counts match.
-- [ ] 0d Mentions store ids, typed keys never rewritten.
+- [x] 0b Classification: registry scope kind `space` / `account` / `catalog` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares).
+- [~] 0c Dropped (audit thread answer 2026-12-09, owner still to confirm): task statuses and recipe tags are fixed seeded lists nobody can edit, ids wired into the code. They stay one catalog with the same ids everywhere, scope kind `catalog`. Own statuses per Space later as a new feature, born in the Space with a `category`, no migration.
+- [x] 0d Already true: mentions are stored as `mention:<id>` on desktop (`db/mention_keys.rs`, keys turned into ids on save) and phone (`editor/commands.ts`); no migration rewrites old text.
 - [ ] 0e Empty tables: `comments`, `inbox`, `members`, local `move_jobs`, `quarantine`, `archive`; CLI snapshots.
-- [ ] Server fix (FINDINGS 5): sessions revoked by a password reset answer 403 `forbidden` (device keeps everything), not 401; table of revoked session ids with reason, 30 days.
+- [x] FINDINGS 5 already fixed on the server: every ended session is remembered (`drizzle/0008`, trigger) and answered 403 `forbidden` unless signed out from the devices list; test `test/signed-out.test.ts` "keeps its data after a password reset".
 - [ ] Plan hygiene (include the contradictions of FINDINGS 29): fold the plan into `sync-protocol.md`, `server.md`, `06-decisions-log.md`, `07-deferred-scope.md`.
 - [ ] Checks: lint, format, typecheck, test, `cargo test`, duplication.
 
 ## Decisions taken while building (tell the owner)
 
+- 0c dropped and `catalog` added, see above. Contradicts `01-decisions.md` (statuses and recipe tags belong to the Space): the owner confirms, then the audit thread updates `01`, `07` 0c and FINDINGS 9.
+
 - 0a: `last_opened_at` stays a device local column of `entities` for now (it already never leaves the device, so it is already per person). Moving it to the synced overlay would sync recents across devices, a visible change; left for when shared Spaces need it.
 - 0a: reads stay on the old columns. Triggers keep old columns and overlay identical in both directions, so reading either gives the same answer; switching reads to the overlay belongs to P5, when the old columns stop being shared.
 
 ## Carried into later phases
+
+- Catalog growth: tasks join `task_statuses` with inner joins (`db/tasks.rs`) and `tasks.status_id` references it, so a status a newer release adds would hide or block tasks on an older one. Before the catalog ever grows: fall back to an open status for unknown ids.
 
 - P5 (FINDINGS 10): the 2.0.0 migration drops the `overlay_*` triggers (columns stay). Adding a second member to a dataset needs a client without them (schema version check), so a shared Space never meets the dual write.
 - P1: `collab-e2ee-plan/FINDINGS.md` items 1, 4, 11, 20, 21, 34 and 36 change the envelope, `kd`, `scope_id`, tombstones, ARK wraps and the recovery key (12 BIP39 words) before the format is frozen.

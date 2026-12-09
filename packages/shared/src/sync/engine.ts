@@ -643,7 +643,7 @@ export class SyncEngine {
     base: Base | null,
   ): Promise<string | null> {
     const scope = table.scope;
-    if (scope.kind === "space" || scope.kind === "account") return null;
+    if (scope.kind !== "column" && scope.kind !== "via") return null;
     if (!row) return base?.scope ?? null;
     const value = row[scope.column];
     if (value === null || value === undefined) return null;

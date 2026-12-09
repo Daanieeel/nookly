@@ -1562,7 +1562,7 @@
         "id"
       ],
       "scope": {
-        "kind": "space"
+        "kind": "catalog"
       },
       "sql": "CREATE TABLE task_statuses (\n            id TEXT PRIMARY KEY,\n            name TEXT NOT NULL,\n            color TEXT NOT NULL,\n            doneness INTEGER NOT NULL,\n            position INTEGER NOT NULL\n        )"
     },
@@ -1608,7 +1608,7 @@
         "id"
       ],
       "scope": {
-        "kind": "space"
+        "kind": "catalog"
       },
       "sql": "CREATE TABLE recipe_tags (\n            id TEXT PRIMARY KEY,\n            name TEXT NOT NULL,\n            icon TEXT NOT NULL,\n            color TEXT NOT NULL,\n            position INTEGER NOT NULL\n        )"
     },

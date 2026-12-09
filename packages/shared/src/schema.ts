@@ -14,6 +14,8 @@ const scopeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("space") }),
   /// The person's own (settings, the personal overlay): never shared.
   z.object({ kind: z.literal("account") }),
+  /// A fixed list every device seeds alike (task statuses, recipe tags): nobody's content.
+  z.object({ kind: z.literal("catalog") }),
   z.object({ kind: z.literal("column"), column: z.string() }),
   z.object({
     kind: z.literal("via"),
