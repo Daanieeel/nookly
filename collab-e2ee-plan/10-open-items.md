@@ -16,7 +16,7 @@ What is not decided, on hold or waiting for the owner. Check here before startin
 
 ## P1 spikes without the Apple account (approved 2026-12-08)
 
-Status: approved, not started. They start only on the owner's explicit go.
+Status: started 2026-12-09 on the owner's go (order: P0, then these spikes). Reports below, under "Spike reports".
 
 Five of the six P1 spikes do not need the Apple developer account and run first, on throwaway branches (no production code, nothing lands in the app). Each ends in a short report in this file: "works", "works with effort" or "does not work, plan B".
 
@@ -27,6 +27,48 @@ Five of the six P1 spikes do not need the Apple developer account and run first,
 5. Per cell overhead of the envelope on real data (cell count from the real account, projected size and sync time).
 
 The sixth spike (memory in the 24 MB notification extension) waits for the account, see "OPEN until the Apple developer account is available" at the end. The crypto suite is frozen only after all six are in.
+
+## Spike reports
+
+### Spike 4: SQLite for app plus CLI on one file (2026-12-09)
+
+Result: **works with effort.** Use WAL, but only after two fixes.
+
+Measured with a throwaway program (two connections, 300 transactions each that read and then write, as sync apply does) and the existing `perf_wal_contention` benchmark:
+
+| Journal        | Transaction      | `busy_timeout`         | Failed (of 600)     |
+| -------------- | ---------------- | ---------------------- | ------------------- |
+| DELETE (today) | deferred (today) | 5 s (rusqlite default) | 19                  |
+| DELETE         | immediate        | 5 s                    | 0                   |
+| WAL            | deferred         | 5 s                    | 225                 |
+| WAL            | immediate        | 5 s                    | 0, worst wait 23 ms |
+
+- A deferred transaction that reads first and then writes gets `SQLITE_BUSY` at once when the other connection writes; the busy timeout does not help (lock upgrade). Every write transaction in the desktop is deferred today (`sync/batch.rs` `run_batch`, five more), so the CLI writing while the app syncs already fails batches now, rarely. Fix: `BEGIN IMMEDIATE` for every write transaction, independent of WAL.
+- WAL writes were about 5 times faster (500 task creations: 4.6 s against 23.9 s, debug build) and readers are never blocked.
+- WAL makes a plain file copy lose data: with 500 rows still in `-wal`, `fs::copy` of `nookly.db` held 2,000 of 2,500 rows. `db::upgrade` (`upgrade_copy`) and `backup_before_migration` copy with `fs::copy`, so switching to WAL without changing them loses data on the next upgrade. `VACUUM INTO` (`backup::write_backup`) and a copy after `PRAGMA wal_checkpoint(TRUNCATE)` were complete. Fix before WAL: checkpoint with `TRUNCATE` while holding the only connection, or copy with `VACUUM INTO` / the backup API; restore must move `-wal` and `-shm` together with the file (a stale `-wal` from another file was ignored by SQLite in the test, salt mismatch, but do not rely on it).
+- The phone already runs WAL (`apps/mobile/src/data/database.ts`).
+- `journal_mode=WAL` is stored in the file, so older releases open it in WAL too (fine since SQLite 3.7).
+
+Order: `BEGIN IMMEDIATE` first (a fix on its own), then WAL with the copy fixes and a test that upgrades a WAL database with unwritten `-wal` content.
+
+### Spike 5: per cell overhead on real data (2026-12-09)
+
+Result: **works with effort.** The format as written costs about 4 times today's sync size; three cheap changes bring it near 3.3 times.
+
+Data: a copy of the owner's desktop database (counts only): 16,282 records, 136,812 cells (8.4 fields per record), values 3.8 MB (median 24 B, p99 267 B). Blocks are 66 percent of the cells, entities 12, relationships 8. Clocks are 53 characters.
+
+|                                                                                                         | Size                              |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Today, v1 records (fields and clocks as JSON)                                                           | 14.7 MB                           |
+| Envelope v1 as written (with FINDINGS 11, 20, 34), about 466 B per cell, 331 B fixed                    | 63.8 MB                           |
+| With 16 B `rid` and `fid`, clocks as 28 B binary (time, counter, device), no `base_clock` unless needed | about 48 MB, about 350 B per cell |
+
+- The fixed part is the cost: signature 64 B, `rid` plus `fid` 64 B, two clocks 106 B as text, nonce 24 B, dataset, scope and device 48 B. Values are small.
+- Time on one core of an Apple M5 (Rust, `ed25519-dalek`, `chacha20poly1305`): verify and decrypt all 136,812 cells 9.8 s, encrypt and sign 4.3 s. Spread over cores, and Ed25519 batch verification, about 2 to 3 s. The migration (P5) signs every cell once: about 5 s of crypto plus the upload of 48 to 64 MB.
+- Download of a full account at 50 Mbit/s: 7 to 10 s against 2.4 s today.
+- A bigger lever, for the owner to weigh: one envelope per record instead of per cell would divide the fixed part by 8.4 (about 10 MB), but the server could no longer keep the newest value per field, so two devices editing different fields of one row at the same time would need the client to merge before every push. Not proposed for V1.
+
+Proposal for the frozen format: 16 B `rid` and `fid` (128 bit HMAC, collisions irrelevant within one dataset), binary clock `(u64 millis, u32 counter, 16 B device)` (the device stays inside the clock: the migration keeps clocks of the account's older devices, FINDINGS 21), `base_clock` optional. Phone numbers come from spike 1.
 
 ## OPEN until the Apple developer account is available: P1 spikes
 

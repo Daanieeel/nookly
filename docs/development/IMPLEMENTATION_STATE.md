@@ -1,54 +1,72 @@
-# Implementation state: encryption rebuild (release A), P0 first
+# Implementation state: encryption rebuild (release A)
 
-> Tick items and update notes after every meaningful step. `NOTES.md` is the user's own file: never edit, format, checkout or restore it. The previous handover (sync sign out, auth strategy) is in git history.
+> **Keep this file up to date.** It is the handover between agents: whoever works on this branch updates it after every meaningful step (a step done, a decision, a finding, a question asked) and commits it together with that step. Another agent must be able to continue from this file alone. `NOTES.md` is the user's own file: never edit, format, checkout or restore it. The previous handover (sync sign out, auth strategy) is in git history.
 
-Read `AGENTS.md`, `docs/00-index.md` and `collab-e2ee-plan/README.md` first. Phase details: `collab-e2ee-plan/07-migration-and-release.md`.
+## Where we are now
+
+- Last updated: 2026-12-09.
+- Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 4 and 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports").
+- Next: P1 spike 3 (headless CLI sync), then 2 (one Rust crypto library), then 1 (Hermes speed, iOS simulator).
+- Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`; then the plan hygiene.
+- Not pushed, no PR yet.
+
+## How to continue
+
+1. Read `AGENTS.md`, `docs/00-index.md`, `collab-e2ee-plan/README.md`, then this file. Phase details: `collab-e2ee-plan/07-migration-and-release.md`. Review findings to follow while building: `collab-e2ee-plan/FINDINGS.md`.
+2. **Questions go to the audit thread** `68b53d7d-e89a-4b4a-87f9-b3117b589e9f` ("Collab E2EE security audit", T3 `t3_thread_send`, then `t3_thread_wait` and `t3_thread_read`), not to the owner directly (owner's instruction, 2026-12-09). Decisions only the owner can take are collected under "Waiting for the owner" and reported at the end.
+3. Pick the next open item below, test first, update this file, commit.
 
 ## Ground rules
 
 - Branch `t3/e2ee-implementation`. Commit regularly. Open a PR, **do not merge, do not tag, do not deploy**.
 - Order asked by the owner (2026-12-09): P0 first, then the P1 spikes, then the rest of release A (P2 to P5).
 - P0 to P4 ship as minors of 1.x. Release A (P5, migration) is 2.0.0: report and wait, never bump a major.
-- Versions on this branch: desktop 1.9.0, mobile 1.6.0, server 1.8.0 (one bump for the whole branch). P0 is invisible: CHANGELOG section, no `whats-new.json` entry.
+- Versions on this branch: desktop 1.9.0, mobile 1.6.0, server 1.8.0 (one bump for the whole branch, already done; fold later work into the 1.9.0 CHANGELOG section). P0 is invisible: CHANGELOG section, no `whats-new.json` entry.
 - Server first: a new synced table is refused by an older server (`unknown table`), the device keeps it dirty and retries. Deploy order is server, then clients.
+- Spikes are throwaway: code in the scratchpad or `spike/*` branches, never in the app; only their reports land.
 
 ## P0 plaintext preparation (done but for the plan hygiene)
 
-- [x] 0a Overlay: `user_entity_state` (pinned, hidden_at), `user_space_state` (position), `user_module_state` (position). Migration 56, synced, backfilled; triggers keep old columns and overlay equal both ways (dual write, old releases see the same pins).
-- [x] 0b Classification: registry scope kind `space` / `account` / `catalog` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares).
-- [~] 0c Dropped (audit thread answer 2026-12-09, owner still to confirm): task statuses and recipe tags are fixed seeded lists nobody can edit, ids wired into the code. They stay one catalog with the same ids everywhere, scope kind `catalog`. Own statuses per Space later as a new feature, born in the Space with a `category`, no migration.
+- [x] 0a Overlay: `user_entity_state` (pinned, hidden_at), `user_space_state` (position), `user_module_state` (position). Migration 56, synced, backfilled; triggers keep old columns and overlay equal both ways (dual write, old releases see the same pins). Commit `49701b27`.
+- [x] 0b Classification: registry scope kind `space` / `account` / `catalog` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares). Commits `a65feb51`, `1cb81cfc`.
+- [~] 0c Dropped (audit thread 2026-12-09, owner still to confirm): task statuses and recipe tags are fixed seeded lists nobody can edit, ids wired into the code. They stay one catalog with the same ids everywhere, scope kind `catalog`. Own statuses per Space later as a new feature, born in the Space with a `category`, no migration.
 - [x] 0d Already true: mentions are stored as `mention:<id>` on desktop (`db/mention_keys.rs`, keys turned into ids on save) and phone (`editor/commands.ts`); no migration rewrites old text.
 - [~] 0e Dropped (audit thread 2026-12-09): no column design exists yet, a guessed schema binds append-only migrations, and a synced table created now could push plaintext before P5. Each table is created by the phase that first writes it (`members` P6, `comments` and `inbox` P8 and P9, `quarantine` and `move_jobs` P4 to P6, `archive` P6).
-- [x] FINDINGS 5 already fixed on the server: every ended session is remembered (`drizzle/0008`, trigger) and answered 403 `forbidden` unless signed out from the devices list; test `test/signed-out.test.ts` "keeps its data after a password reset".
-- [ ] Plan hygiene: after the owner confirms FINDINGS (otherwise the folded text changes again). Include FINDINGS 29 and drop 0c and 0e from `07`.
-- [ ] Checks: lint, format, typecheck, test, `cargo test`, duplication.
+- [x] FINDINGS 5 already fixed on the server: every ended session is remembered (`drizzle/0008`, trigger) and answered 403 `forbidden` unless signed out from the devices list; test `test/signed-out.test.ts` "keeps its data after a password reset". The audit thread corrected FINDINGS 5.
+- [ ] Plan hygiene: after the owner confirms FINDINGS (otherwise the folded text changes again). Fold the plan into `docs/development/sync-protocol.md`, `server.md`, `06-decisions-log.md`, `07-deferred-scope.md`; include FINDINGS 29; drop 0c and 0e from `07`.
+- [x] Checks 2026-12-09 after P0: lint, format, typecheck, duplication pass; shared 650 tests pass; `cargo test` for `db::`, `sync::`, `backup::` pass. Under full load `bun run test` failed two slow tests (`apps/mobile/src/shell/tab-cost.test.tsx`, `packages/frontend/src/components/sidebar.test.tsx`) that pass alone; `search_stays_within_its_budget_on_20000_entities` likewise (known).
 
 ## P1 spikes (owner's go: 2026-12-09)
 
-Throwaway code only (scratchpad or `spike/*` branches), nothing lands in the app, nothing is frozen. Each ends in a short report in `collab-e2ee-plan/10-open-items.md`. Measure the format as FINDINGS changes it: `scope_id` as HMAC (11), binary `kd` of 17 B (20), signature with length prefix (34).
+Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike reports". Measure the format as FINDINGS changes it: `scope_id` as HMAC (11), binary `kd` of 17 B (20), signature with length prefix (34). Nothing is frozen until all six spikes and the owner's FINDINGS decision are in.
 
-- [ ] 4 SQLite for app plus CLI on one file (WAL, `busy_timeout`, concurrent writes, backup with `-wal`/`-shm`).
-- [ ] 5 Per cell overhead of the envelope on real data.
-- [ ] 3 Headless CLI sync without GUI libraries.
+- [x] 4 SQLite for app plus CLI on one file: works with effort. Every write transaction is deferred today and fails at once under a concurrent writer; `BEGIN IMMEDIATE` fixes it. WAL is 5 times faster but `fs::copy` in `db::upgrade` and `backup_before_migration` would lose `-wal` content. Program in the scratchpad (`spike4`), not kept.
+- [x] 5 Per cell overhead: 136,812 cells on the owner's desktop, about 466 B per cell (64 MB against 14.7 MB today); with 16 B `rid`/`fid`, binary clocks and optional `base_clock` about 350 B (48 MB). Native verify and decrypt of all cells 9.8 s on one M5 core.
+- [ ] 3 Headless CLI sync without GUI libraries. Note: the sync engine is TypeScript (`packages/shared/src/sync/engine.ts`) running in the webview; the CLI is the same Rust binary.
 - [ ] 2 One Rust crypto library for desktop, phone and CLI versus three implementations.
 - [ ] 1 HPKE and bulk decrypt speed on Hermes (iOS simulator, about 100,000 cells).
+- Spike 6 (24 MB notification extension) waits for the Apple developer account.
+
+## Fixes found on the way (not built yet, each its own small change)
+
+- `BEGIN IMMEDIATE` for every write transaction in the desktop (`sync/batch.rs` `run_batch` and five more `transaction()` calls), so the CLI writing while the app syncs no longer fails a batch. Independent of WAL (spike 4).
 
 ## Decisions taken while building (tell the owner)
 
 - 0c dropped and `catalog` added, see above. Contradicts `01-decisions.md` (statuses and recipe tags belong to the Space): the owner confirms, then the audit thread updates `01`, `07` 0c and FINDINGS 9.
-
+- 0e dropped, see above.
 - 0a: `last_opened_at` stays a device local column of `entities` for now (it already never leaves the device, so it is already per person). Moving it to the synced overlay would sync recents across devices, a visible change; left for when shared Spaces need it.
 - 0a: reads stay on the old columns. Triggers keep old columns and overlay identical in both directions, so reading either gives the same answer; switching reads to the overlay belongs to P5, when the old columns stop being shared.
 
 ## Carried into later phases
 
-- Catalog growth: tasks join `task_statuses` with inner joins (`db/tasks.rs`) and `tasks.status_id` references it, so a status a newer release adds would hide or block tasks on an older one. Before the catalog ever grows: fall back to an open status for unknown ids.
-
 - P5 (FINDINGS 10): the 2.0.0 migration drops the `overlay_*` triggers (columns stay). Adding a second member to a dataset needs a client without them (schema version check), so a shared Space never meets the dual write.
-- P1: `collab-e2ee-plan/FINDINGS.md` items 1, 4, 11, 20, 21, 34 and 36 change the envelope, `kd`, `scope_id`, tombstones, ARK wraps and the recovery key (12 BIP39 words) before the format is frozen.
+- P1 freeze: FINDINGS 1, 4, 11, 20, 21, 34 and 36 change the envelope, `kd`, `scope_id`, tombstones, ARK wraps and the recovery key (12 BIP39 words). Spike 5 proposes 16 B `rid`/`fid`, binary clocks with the device inside, optional `base_clock`.
+- WAL (spike 4): before switching, copy with `VACUUM INTO` or after `wal_checkpoint(TRUNCATE)` in `db::upgrade` and `backup_before_migration`, move `-wal`/`-shm` with the file on restore, and test an upgrade of a WAL database with unwritten `-wal` content.
+- Catalog growth: tasks join `task_statuses` with inner joins (`db/tasks.rs`) and `tasks.status_id` references it, so a status a newer release adds would hide or block tasks on an older one. Before the catalog ever grows: fall back to an open status for unknown ids.
 
 ## Notes
 
-- `collab-e2ee-plan/FINDINGS.md` is the owner's review (2026-12-09), to be followed while building. Left untracked and unedited.
+- `collab-e2ee-plan/FINDINGS.md` is the owner's review (2026-12-09), written and kept by the audit thread. Untracked; do not edit it from here, ask the audit thread.
 - Rust tests build fast with `CARGO_TARGET_DIR` pointed at the main checkout's `apps/desktop/src-tauri/target`.
 - 0a: migration 56 (`db/overlay_tests.rs`, `sync/engine.overlay.test.ts`, phone backfill in `local-schema.ts` from `desktop-schema.json` `backfills`). Overlay rows count as unsent changes (a new Space is 2).
