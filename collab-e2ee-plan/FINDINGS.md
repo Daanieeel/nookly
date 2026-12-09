@@ -291,3 +291,129 @@ Fix: the tax advisor confirms, `09` gets the numbers; above 10,000 EUR of EU sal
 Problem: selling storage inside the iOS app falls under App Store rule 3.1.1 (in app purchase). The plan names only Stripe.
 
 Fix: StoreKit subscriptions in the iOS app, Stripe on desktop and web, the server merges both into one account entitlement. Decide before the billing work starts.
+
+## Answers to the threat model gaps (2026-12-09)
+
+Answers to the 22 gaps in `docs/development/e2ee-threat-model.md`, numbered T1 to T22 like the implementation thread's list. Items marked "Owner decides" carry a recommendation and a safe interim.
+
+### T1. Binding griefing
+
+Decision: yes to both questions.
+
+- Row families per `rid` on the server: `content`, `structure`, `space` and `admin` may mix; `comment`, `self` and `overlay` each only with themselves. A `rid` bound to one family refuses writes of another family on any `fid`.
+- `comment` and `self` bind the `rid` to the author on first write. Comment ids are random v4, so nobody can pre-empt one. `self` rows are not first write wins: the cell carries the author's account id as plaintext `scope_id`, the server requires `scope_id == author_account`, receivers require the decrypted `pk == signer`. That ends pre-empting someone's profile row.
+- For the editor family the first write binds `(rid, fid) → class`. An editor writing a wrong class into a field nobody wrote yet stays inside editor rights (an editor can also blank the field). Receivers quarantine it (`role`), the server keeps the previous ciphertext 28 days, an owner releases the binding (`admin`), the undo tool restores. Accepted residual.
+
+### T2. Clock bombs
+
+Decision: yes. Receivers hold a cell whose clock is more than 1 hour (shared) or 1 day (personal) ahead of their own time under a new quarantine reason `clock`. It is retried as time passes and never merged into the local hybrid clock (otherwise one cell drags every honest clock into the future). More than 24 hours ahead it stays `clock` until an owner adopts it (re-signs the same value with the current clock, same path as `role`). The server keeps its 15 minute limit; receivers are looser so honest skew does not hold cells.
+
+### T3. Omission and rollback
+
+Owner decides. Recommendation: accept omission of single cells in V1 (a malicious server can deny service, not forge), and add rollback and split view detection with signed checkpoints, no envelope change. Each device writes at most hourly a class `self` cell `{seq, h_seq, log_head}`, `rid = HMAC(K_index, "checkpoint" | device_id)`. Clients keep their own `h_n` chain and compare it with every member's checkpoint at the same `seq`; a mismatch is a fork alarm (T4). A new device takes its starting chain value from the newest checkpoint of an owner device (the server compacts, so the chain cannot be rebuilt from scratch) and verifies forward. Interim: do not build it, nothing in the formats blocks it.
+
+### T4. Fork handling
+
+Decision: new quarantine reason `fork`. On an unknown `log_hash` or a second entry at a pinned `seq`:
+
+- keep the last verified head, ignore the other branch;
+- freeze membership operations (invite, approve, wrap, rotate, role change);
+- show a persistent banner "The server shows different histories, compare the head code with the other members";
+- cell sync and local writes continue (nothing is lost, writes queue);
+- keep both conflicting signed entries as evidence (self verifying), send them to the other members' mailbox and show them to owners;
+- the user cannot discard a `fork` marker until an owner resolves it.
+  Members shows a head code (16 hex digits in groups of four) for comparing in person.
+
+### T5. Unsigned server time
+
+Decision: no security decision uses `received_at`.
+
+- The 24 hour owner removal and demotion window counts on each owner device from the time it first saw the pending entry (local monotonic clock). A server can delay it, never shorten it. The entry also carries the signer's signed time for display, checked within 1 hour of first seen.
+- The 30 day old epoch window is a server write policy for honest operation. Receivers decide by signature, membership at the cell's `log_seq` and T6.
+- "Stricter of arrival time and `log_seq`" in `04` becomes `log_seq` plus T6. Quarantine timers use the local clock.
+- `received_at` stays for retention, quota and display.
+
+### T6. Backdating with a colluding server
+
+Decision: the receiver processes the membership log before the cells of the same pull. Cells of a removed signer that sit after the `remove` in server order, or that arrive after the receiver already saw the `remove`, are quarantined `role` ("late change from a removed member"), an owner can adopt them. Cells before it apply under the normal `log_seq` rule. Residual (the owner should acknowledge it in the threat model): a device that reads the removal and the cells in one pull trusts server order. Needs a malicious server plus a removed member, and is bounded by one field level overwrite and the undo tool.
+
+### T7. Fake `account_deleted`
+
+Decision: account deletion and "start over" first write a sigchain entry `account_closed` signed by a device of the account or the recovery root. Owner devices remove and rotate automatically only after verifying that signature. A server only notice (deletion by operator or support) becomes an owner confirmation in the inbox, never automatic.
+
+### T8. Pairing substitution
+
+Decision: the new device's key must be authenticated by one of two ways: (a) a QR scan or a long code (128 bits) carrying `H(device_pubkey)`; (b) a typed short code through a PAKE (CPace) with the code as password, 5 wrong tries kill the request. A relayed key plus a typed number is not allowed (a 6 digit hash can be ground offline in under a second). The approving device also shows name, platform and the security number and needs an explicit tap. `pair approve` in the CLI uses the same PAKE. ARK wraps go only to a key authenticated this way (finding 6: `data` devices never get the ARK).
+
+### T9. Plaintext downgrade
+
+Decision: confirmed. State `on` is monotonic: stored locally, in the signed sigchain (`e2ee_on` entry) and on the server. A client in `on` never pushes plaintext, whatever `capabilities` says. A missing capability while the sigchain says `on` means refuse to sync and show "server downgrade". `REQUIRE_E2EE` off only lets accounts that never migrated stay plaintext. 2.x clients drop the plaintext writer once the gate is passed. Residual: a brand new device against a lying server that hides the sigchain; migrated accounts always ask for approval or the recovery key at sign in, so a missing prompt is the signal (the app says so).
+
+### T10. Device against device
+
+Owner decides. Recommendation:
+
+- Signing with a `manage` device key needs OS user presence (biometric or device passcode: Keychain `userPresence`, Windows Hello, Secret Service unlock for the CLI) for every destructive operation.
+- Revoking a manage device stays immediate (a stolen laptop must be revocable at once).
+- The recovery root with `trusted_until` (F15, T11) undoes what a thief did with an unlocked device.
+- Every revoke and scope change notifies all devices (mailbox event) and the account's mail address.
+  No third device and no delay: both would either block a legitimate revoke or be cancellable by the thief's own device.
+
+### T11. `trusted_until` for cells
+
+Decision: `revoke(D, trusted_until_clock)` is signed by the recovery root and the cut is a clock value in the cell clock format. Receivers void cells of `D` with a clock at or above it; older cells stay. Void cells go to quarantine `revoked` (not discarded): the user can adopt them with a trusted device, which re-signs the same value with a new clock (same path as `role`). Devices that `D` added after the cut are revoked with it. A thief can backdate below the cut; the effect is a field value that loses against any later honest write. Accepted, the undo tool covers the rest.
+
+### T12. `K_index` never rotates
+
+Decision: accept in V1. Content stays unreadable; the leak is linking ids across cells and tables for a removed member who also gets server access. Rotating it re-ids every cell (`rid` is the primary identity), so it is the same machinery as strict removal, V2 only. The threat model says so.
+
+### T13. `log_hash` length
+
+Decision: 16 bytes. The birthday bound moves from 2^32 to 2^64. Cost is 8 bytes per cell (about 3 percent of the 250 byte overhead). Freeze it in P1.
+
+### T14. Plaintext in device backups
+
+Owner decides. Interim (safe for data): do not exclude anything, state in the privacy text and the threat model that device cloud backups are outside E2EE ("as private as your backup provider"; Apple Advanced Data Protection makes them end to end). Recommendation:
+
+- iPhone and Android: exclude `nookly.db` (it is a replica, the server holds the copy, the recovery key restores it; only unsent edits would be lost);
+- encrypt the locked archive under `HKDF(ARK, "archive")` first (it is the sole copy), then let it be backed up;
+- desktop: no exclusion (Time Machine is the user's own safety net).
+  Do not ship the exclusion before the archive encryption exists. `04`'s reliance on an iCloud restore changes accordingly.
+
+### T15. Device certificate fields
+
+Decision: plaintext (server and members need them): device id, public keys, platform as a coarse class (ios, android, mac, windows, linux, cli), scope, `not_after`, created. Sealed under `HKDF(ARK, "device-name")`: the name (manage devices read it, a `data` device only its own). The default name is neutral (model, never the person's name) with a hint in the rename field. The `device_name` the server stores for sessions today stays plaintext until P3 replaces the device list; use the same neutral default now.
+
+### T16. Notification authenticity
+
+Decision: pin. After every sync the app writes `(account, device public keys, scope)` of all members into the shared keychain access group. The extension verifies the sender's signature inside the sealed entry (Ed25519, cheap in 24 MB) and the binding to `(recipient key, dataset, entry id)`. Unknown sender or failed check renders only "New activity in Nookly", no content. Replays are deduped by entry id.
+
+### T17. Replacing a leaked recovery key
+
+Decision: "Replace recovery key" is new words W' plus a stage 2 re-key (ARK' wrapped under W' only) plus `root_rotate(R → R')`. The rotation needs both signatures, the old root and a current `manage` device, so a leaker with only the words cannot rotate and cannot race. Two rotations at the same sigchain seq are a fork (T4). The old recovery wrap is deleted. Until the user rotates, a leaker with only the words can still revoke devices or "start over": recovery root actions are announced by push and mail to all devices and carry the 28 day `reclaim`. The app offers "replace your recovery key" in Settings and after every use of it.
+
+### T18. Suite per epoch
+
+Decision: recorded in the signed membership log. `create` and `rotate` entries carry `suite`. A cell's `suite` must equal the suite of its `epoch` from the log, otherwise `scope`. Suite ids never decrease (the log state machine rejects a rotate to a lower id: downgrade protection). Sigchain entries carry their own `suite` the same way.
+
+### T19. Formats outside the cell
+
+Decision: freeze in P1, each with its own signature domain string and `v`, `suite`, `dataset` in AAD or header.
+
+- Blob chunks: libsodium `crypto_secretstream_xchacha20poly1305` (ordering and truncation are covered by the stream and its FINAL tag), header data `dataset | blob_id | chunk_size`, 1 MiB chunks. The encrypted referencing row holds blob key, total size and SHA-256 of the plaintext, checked after download.
+- Yjs updates: the cell envelope with `op = 4 (yjs_update)`, `scope_id` = document, `rid = HMAC(K_idx_item, "yjs" | update_id)`. Merges are idempotent, no order needed.
+- Snapshots: envelope `op = 5`, signed, plaintext `{state_vector, content_hash}`. It counts only after a second device applied it, compared its own merged `content_hash` (hash over the materialized rows of that document) and wrote a signed `snapshot-ack {snapshot_id, content_hash}`. A mismatch leaves the snapshot unused, keeps the updates and hints the owner.
+- Awareness: AEAD under `HKDF(item_key, "awareness", epoch)`, AAD `dataset | scope | device_id | counter`, signed, `counter` monotonic per connection, 2 KiB.
+- Mailbox entries: HPKE sealed to the recipient's notification key; the plaintext carries the sender device's signature over `(recipient_pubkey, dataset, entry_id, type, payload hash)` (the T16 check).
+
+### T20. Passkey
+
+Decision: login only in release A (WebAuthn sign in and second factor). PRF wrapping of the ARK is V1.x: opt in, labeled as trusting the passkey provider, an extra wrap beside the recovery key, never a replacement. Removing it means deleting the wrap and a stage 2 re-key. W3 does not apply in A.
+
+### T21. Public links
+
+Decision: `05` wins. The published copy is encrypted under a random link key that sits only in the fragment; the server holds ciphertext. `09`'s "plaintext on purpose" is wrong and gets reworded to "anyone with the link can read it, the server cannot". Abuse reports carry the link key (the reporter hands it over).
+
+### T22. `unknown` against `scope`
+
+Decision: the signed membership log is the version authority, never the sync server. `create` and `rotate` entries carry the highest `v`, suite and `rules_version` allowed in the dataset (owner signed). A cell above that is hostile (`scope`). A cell within it that this client cannot read (newer table, class or `v`) is `unknown`: parked, never discardable by the user, retried after updates. Remove "hostile if the client is current". A hostile member flooding `unknown` cells is limited by the per author byte budget and marker compaction.
