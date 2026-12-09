@@ -77,6 +77,19 @@ const envSchema = z.object({
   COLLAB_MAX_DEBOUNCE_MS: z.coerce.number().int().min(0).default(10000),
   /// How often a device in use is noted as such for "last active" (at most once this long).
   SESSION_TOUCH_SECONDS: z.coerce.number().int().min(0).default(60),
+  /// End to end encrypted sync (`/v2`, server capability `e2ee`). Off by default: v1 works
+  /// the same either way, and devices move their data only to a server that has it on.
+  E2EE: z.stringbool().default(false),
+  /// Changed by hand whenever the database is restored from a backup, so devices can tell
+  /// the server lost what they saw (kept outside the database on purpose).
+  SERVER_GENERATION: z.string().trim().min(1).max(64).default("1"),
+  /// What one account may write into one dataset: changes a minute and bytes an hour.
+  V2_AUTHOR_CHANGES_PER_MINUTE: z.coerce.number().int().min(1).default(20_000),
+  V2_AUTHOR_BYTES_PER_HOUR: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .default(512 * 1024 * 1024),
   /// Multiplies every rate limit; tests raise it.
   RATE_LIMIT_SCALE: z.coerce.number().positive().default(1),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),

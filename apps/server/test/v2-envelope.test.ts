@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import { decodeCbor, encodeCbor } from "../src/v2/cbor.ts";
+import { type CborValue, decodeCbor, encodeCbor } from "../src/v2/cbor.ts";
 import {
   CLASS,
   type CellInput,
@@ -30,20 +30,28 @@ const base = (): CellInput => ({
   kd: Uint8Array.of(0),
   clock: encodeClock(1_790_000_000_000, 7, bytes(16, 5)),
   logSeq: 1,
-  logHash: bytes(8, 6),
+  logHash: bytes(16, 6),
   deviceId: bytes(16, 5),
   nonce: bytes(24, 8),
   ct: bytes(40, 9),
   sig: bytes(64, 10),
 });
 
+type Fields = Map<number | string, CborValue>;
+function asFields(value: CborValue): Fields {
+  if (!(value instanceof Map)) throw new Error("not a map");
+  return value;
+}
+
 /// Rebuilds a valid envelope with one AAD key changed, so each refusal is about that key.
-function withAad(change: (aad: Map<number | string, unknown>) => void): Uint8Array {
-  const outer = decodeCbor(encodeCell(base())) as Map<number, unknown>;
-  const aad = decodeCbor(outer.get(1) as Uint8Array) as Map<number | string, unknown>;
+function withAad(change: (aad: Fields) => void): Uint8Array {
+  const outer = asFields(decodeCbor(encodeCell(base())));
+  const inner = outer.get(1);
+  if (!(inner instanceof Uint8Array)) throw new Error("no aad");
+  const aad = asFields(decodeCbor(inner));
   change(aad);
-  outer.set(1, encodeCbor(aad as never));
-  return encodeCbor(outer as never);
+  outer.set(1, encodeCbor(aad));
+  return encodeCbor(outer);
 }
 
 describe("cell envelope", () => {
@@ -94,13 +102,14 @@ describe("cell envelope", () => {
     expect(cell.prevCtHash).toEqual(bytes(32, 1));
   });
 
-  const refused: Record<string, () => Uint8Array> = {
+  const refused = {
     garbage: () => Uint8Array.of(1, 2, 3),
     "an unknown version": () => withAad((a) => a.set(0, 2)),
     "an unknown suite": () => withAad((a) => a.set(1, 9)),
     "a short dataset id": () => withAad((a) => a.set(2, bytes(15, 1))),
     "an unknown class": () => withAad((a) => a.set(4, 99)),
     "an unknown op": () => withAad((a) => a.set(5, 9)),
+    "an 8 byte log hash": () => withAad((a) => a.set(13, bytes(8, 1))),
     "a 32 byte rid": () => withAad((a) => a.set(6, bytes(32, 1))),
     "a scope of the wrong size": () => withAad((a) => a.set(3, bytes(8, 1))),
     "an epoch past u32": () => withAad((a) => a.set(8, 2 ** 32)),
@@ -118,7 +127,7 @@ describe("cell envelope", () => {
     "ciphertext over 1 MiB": () => encodeCell({ ...base(), ct: bytes(MAX_CT_BYTES + 1, 1) }),
     "a short nonce": () => encodeCell({ ...base(), nonce: bytes(12, 1) }),
     "a short signature": () => encodeCell({ ...base(), sig: bytes(32, 1) }),
-  };
+  } satisfies Record<string, () => Uint8Array>;
   for (const [what, make] of Object.entries(refused)) {
     it(`refuses ${what}`, () => {
       expect(() => decodeCell(make())).toThrow(EnvelopeError);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { CborError, decodeCbor, encodeCbor } from "../src/v2/cbor.ts";
+import { CborError, type CborValue, decodeCbor, encodeCbor } from "../src/v2/cbor.ts";
 
 const hex = (s: string) => Uint8Array.from(Buffer.from(s.replace(/\s/g, ""), "hex"));
 const toHex = (b: Uint8Array) => Buffer.from(b).toString("hex");
@@ -32,7 +32,7 @@ describe("deterministic CBOR", () => {
   });
 
   it("round trips", () => {
-    const value = new Map<number | string, unknown>([
+    const value = new Map<number | string, CborValue>([
       [0, 1],
       [1, new Uint8Array(16).fill(7)],
       [2, [1, 2, new Map([["x", "y"]])]],

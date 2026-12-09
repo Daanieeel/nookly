@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   customType,
   index,
   integer,
@@ -369,5 +370,283 @@ export const shares = pgTable(
     uniqueIndex("shares_open_once")
       .on(t.ownerId, t.entityId, t.recipientEmail)
       .where(sql`status IN ('pending', 'accepted')`),
+  ],
+);
+
+/// End to end encrypted sync (v2, `src/v2`), next to v1 and independent of it: dropping
+/// these tables leaves v1 as it was (`scripts/rollback-v2.sql`). The server stores
+/// envelopes it cannot read. Nothing here cascades from an account: what an account wrote
+/// into a Space stays when the account goes, and every reference to `users` restricts, so
+/// only the account deletion routine (`DatasetService.releaseAccount`) can untie them.
+
+/// A unit of sync, keys, membership and quota: a Space, the account's personal data, or a
+/// public copy. Its id is chosen by the device that creates it.
+export const datasets = pgTable(
+  "datasets",
+  {
+    id: uuid("id").primaryKey(),
+    kind: text("kind", { enum: ["personal", "space", "public"] }).notNull(),
+    /// The account whose storage the dataset counts against.
+    quotaAccountId: uuid("quota_account_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    /// The last sequence number given to one of its cells, bumped under a row lock.
+    syncSeq: bigint("sync_seq", { mode: "number" }).notNull().default(0),
+    /// The key epoch: changes under an older one are taken for a while, then `stale-epoch`.
+    epoch: integer("epoch").notNull().default(0),
+    /// Raised when the dataset's history on the server was replaced (a restore).
+    generation: integer("generation").notNull().default(1),
+    /// The head of its membership log.
+    logSeq: bigint("log_seq", { mode: "number" }).notNull().default(0),
+    logHash: bytea("log_hash").notNull(),
+    /// Ciphertext bytes held (cells now, files later). Counted, not yet enforced.
+    bytes: bigint("bytes", { mode: "number" }).notNull().default(0),
+    createdAt: created(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("datasets_quota_account").on(t.quotaAccountId),
+    check("datasets_kind", sql`${t.kind} IN ('personal', 'space', 'public')`),
+  ],
+);
+
+/// When each key epoch of a dataset began, for the window older epochs stay accepted.
+export const datasetEpochs = pgTable(
+  "dataset_epochs",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    epoch: integer("epoch").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.epoch] })],
+);
+
+export const datasetMembers = pgTable(
+  "dataset_members",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    role: text("role", { enum: ["owner", "editor", "commenter", "viewer"] }).notNull(),
+    /// The log entry that gave the account its current role.
+    sinceLogSeq: bigint("since_log_seq", { mode: "number" }).notNull(),
+    createdAt: created(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.datasetId, t.accountId] }),
+    index("dataset_members_account").on(t.accountId),
+    check("dataset_members_role", sql`${t.role} IN ('owner', 'editor', 'commenter', 'viewer')`),
+  ],
+);
+
+/// A guest's access to some items of a Space, by their `scope_id`s, with its wrapped key
+/// domain. `legacy_share_id` names the v1 share it came from, if any.
+export const datasetGrants = pgTable(
+  "dataset_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    role: text("role", { enum: ["guest-editor", "guest-commenter"] }).notNull(),
+    kd: bytea("kd").notNull(),
+    state: text("state", { enum: ["awaiting-key", "active", "revoked"] }).notNull(),
+    legacyShareId: uuid("legacy_share_id"),
+    createdAt: created(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("dataset_grants_dataset").on(t.datasetId),
+    index("dataset_grants_account").on(t.accountId),
+    check("dataset_grants_role", sql`${t.role} IN ('guest-editor', 'guest-commenter')`),
+    check("dataset_grants_state", sql`${t.state} IN ('awaiting-key', 'active', 'revoked')`),
+  ],
+);
+
+export const datasetGrantScopes = pgTable(
+  "dataset_grant_scopes",
+  {
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => datasetGrants.id, { onDelete: "restrict" }),
+    scopeId: bytea("scope_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.grantId, t.scopeId] })],
+);
+
+/// The signed membership log, append only (a trigger refuses updates). The server checks
+/// each entry's place in the chain and keeps it as it came.
+export const membershipLog = pgTable(
+  "membership_log",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    prevHash: bytea("prev_hash").notNull(),
+    hash: bytea("hash").notNull(),
+    op: integer("op").notNull(),
+    entry: bytea("entry").notNull(),
+    /// The account that sent it, as the server saw it.
+    authorAccount: uuid("author_account").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.seq] })],
+);
+
+/// The newest cell per `(rid, fid)` of a dataset, as an envelope. `fid` is empty for a
+/// tombstone. `bound_class` is the class of the first accepted write, which later writes
+/// must keep (FINDINGS 1).
+export const recordsV2 = pgTable(
+  "records_v2",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    rid: bytea("rid").notNull(),
+    fid: bytea("fid").notNull(),
+    scopeId: bytea("scope_id").notNull(),
+    boundClass: integer("bound_class").notNull(),
+    op: integer("op").notNull(),
+    epoch: integer("epoch").notNull(),
+    clock: bytea("clock").notNull(),
+    ctHash: bytea("ct_hash").notNull(),
+    envelope: bytea("envelope").notNull(),
+    /// Server stamp: who sent it, its place in the dataset, when it arrived.
+    authorAccount: uuid("author_account").notNull(),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.datasetId, t.rid, t.fid] }),
+    index("records_v2_dataset_seq").on(t.datasetId, t.seq),
+  ],
+);
+
+/// Cells that were replaced, or lost to a newer one, kept for 28 days so a bad or hostile
+/// write can be undone (`overwritten_at` + 28 days). Nothing removes them yet.
+export const recordsV2History = pgTable(
+  "records_v2_history",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    rid: bytea("rid").notNull(),
+    fid: bytea("fid").notNull(),
+    clock: bytea("clock").notNull(),
+    envelope: bytea("envelope").notNull(),
+    authorAccount: uuid("author_account").notNull(),
+    /// `replaced` by a newer cell, `older` than the one held when it arrived, `rekeyed`.
+    reason: text("reason", { enum: ["replaced", "older", "rekeyed"] }).notNull(),
+    overwrittenAt: timestamp("overwritten_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("records_v2_history_cell").on(t.datasetId, t.rid, t.fid),
+    check("records_v2_history_reason", sql`${t.reason} IN ('replaced', 'older', 'rekeyed')`),
+  ],
+);
+
+/// The family each row (`rid`) was first written in (FINDINGS 1, T1): `1` items
+/// (`content`, `structure`, `space`, `admin` may mix), `2` comments, `3` profile rows
+/// (`self`), `4` overlay. A row never takes another family's writes. Comments and profile
+/// rows also stay their first author's (`author_account`).
+export const ridsV2 = pgTable(
+  "rids_v2",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    rid: bytea("rid").notNull(),
+    family: integer("family").notNull(),
+    authorAccount: uuid("author_account"),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.rid] })],
+);
+
+/// The hash chain over every accepted cell of a dataset, so a device can tell when the
+/// server lost or changed what it had: `hash(n) = H(hash(n-1), rid, fid, clock, H(ct))`.
+export const chainV2 = pgTable(
+  "chain_v2",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    hash: bytea("hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.seq] })],
+);
+
+/// Encrypted file contents of a dataset, by a random id. Not served yet.
+export const blobsV2 = pgTable(
+  "blobs_v2",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    blobId: uuid("blob_id").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    authorAccount: uuid("author_account").notNull(),
+    createdAt: created(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.blobId] })],
+);
+
+/// Encrypted live page updates (Yjs) relayed between members. Not served yet.
+export const docUpdates = pgTable(
+  "doc_updates",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    docId: bytea("doc_id").notNull(),
+    envelope: bytea("envelope").notNull(),
+    authorAccount: uuid("author_account").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("doc_updates_doc").on(t.datasetId, t.docId, t.id)],
+);
+
+/// Bytes and changes each account wrote into a dataset, so owners can see who fills it.
+export const datasetAuthorUsage = pgTable(
+  "dataset_author_usage",
+  {
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    accountId: uuid("account_id").notNull(),
+    bytes: bigint("bytes", { mode: "number" }).notNull().default(0),
+    changes: bigint("changes", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.datasetId, t.accountId] })],
+);
+
+/// Things the server tells a dataset's owners that it cannot sign itself, such as an
+/// account that was deleted (FINDINGS 24): the next owner device removes it and rotates.
+export const datasetNotices = pgTable(
+  "dataset_notices",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    datasetId: uuid("dataset_id")
+      .notNull()
+      .references(() => datasets.id, { onDelete: "restrict" }),
+    kind: text("kind", { enum: ["account-deleted"] }).notNull(),
+    subjectAccount: uuid("subject_account").notNull(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("dataset_notices_dataset").on(t.datasetId, t.id),
+    check("dataset_notices_kind", sql`${t.kind} IN ('account-deleted')`),
   ],
 );

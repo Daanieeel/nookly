@@ -13,16 +13,17 @@ export type Actor =
   | { kind: "member"; role: MemberRole }
   | { kind: "guest"; role: GuestRole; scopes: string[] };
 
-const MEMBER_UPSERT: Record<MemberRole, readonly CellClass[]> = {
+const MEMBER_UPSERT = {
   owner: [CLASS.content, CLASS.structure, CLASS.comment, CLASS.space, CLASS.admin, CLASS.self],
   editor: [CLASS.content, CLASS.structure, CLASS.comment, CLASS.space, CLASS.self],
   commenter: [CLASS.comment, CLASS.self],
   viewer: [CLASS.self],
-};
-const GUEST_UPSERT: Record<GuestRole, readonly CellClass[]> = {
+} as const satisfies Record<MemberRole, readonly CellClass[]>;
+const GUEST_UPSERT = {
   "guest-editor": [CLASS.content, CLASS.comment],
   "guest-commenter": [CLASS.comment],
-};
+} as const satisfies Record<GuestRole, readonly CellClass[]>;
+const allows = (classes: readonly CellClass[], cls: CellClass) => classes.includes(cls);
 
 /// Why `actor` may not write a change of this class and op, or null when it may. `scope`
 /// is the change's `scope_id` (hex, empty for rows of the Space itself).
@@ -40,12 +41,12 @@ export function refusal(
   if (actor.kind === "guest") {
     if (change.op !== OP.upsert || change.scope === "") return no;
     if (!actor.scopes.includes(change.scope)) return no;
-    return GUEST_UPSERT[actor.role].includes(change.class) ? null : no;
+    return allows(GUEST_UPSERT[actor.role], change.class) ? null : no;
   }
   if (owner) return null;
   if (change.op === OP.rekey) return no;
   if (change.op === OP.tombstone) {
     return actor.role === "editor" && change.class === CLASS.structure ? null : no;
   }
-  return MEMBER_UPSERT[actor.role].includes(change.class) ? null : no;
+  return allows(MEMBER_UPSERT[actor.role], change.class) ? null : no;
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { CborError, type CborValue, decodeCbor, encodeCbor } from "./cbor.ts";
+import { CborError, type CborValue, decodeCbor, encodeCbor, isCborNumber } from "./cbor.ts";
 
 /// The one place the server reads the encrypted sync formats: the cell envelope (v1, see
 /// `collab-e2ee-plan/02-crypto-keys-envelope.md`) and the membership log entry. Everything
@@ -25,8 +25,21 @@ export const CLASS = {
 } as const;
 export type CellClass = (typeof CLASS)[keyof typeof CLASS];
 
-export const OP = { upsert: 1, tombstone: 2, rekey: 3 } as const;
+/// Yjs updates (4) and snapshots (5) share the envelope (FINDINGS T19); the server reads
+/// them but takes them only once the page relay exists (P4).
+export const OP = { upsert: 1, tombstone: 2, rekey: 3, yjsUpdate: 4, snapshot: 5 } as const;
 export type CellOp = (typeof OP)[keyof typeof OP];
+
+/// Row families (FINDINGS T1): a row (`rid`) holds cells of one family only.
+export const FAMILY = { item: 1, comment: 2, self: 3, overlay: 4 } as const;
+export const familyOf = (cls: CellClass): number =>
+  cls === CLASS.comment
+    ? FAMILY.comment
+    : cls === CLASS.self
+      ? FAMILY.self
+      : cls === CLASS.overlay
+        ? FAMILY.overlay
+        : FAMILY.item;
 
 export const ROLE = { owner: 1, editor: 2, commenter: 3, viewer: 4 } as const;
 export type RoleCode = (typeof ROLE)[keyof typeof ROLE];
@@ -46,6 +59,7 @@ export type LogOp = (typeof LOG_OP)[keyof typeof LOG_OP];
 export const ENVELOPE_VERSION = 1;
 export const SUITE = 1;
 export const MAX_CT_BYTES = 1024 * 1024;
+export const MAX_YJS_CT_BYTES = 512 * 1024;
 /// A tombstone carries its row's table and key, encrypted (FINDINGS 1), nothing more.
 export const MAX_TOMBSTONE_CT_BYTES = 4 * 1024;
 /// The largest envelope: the ciphertext plus a header that never comes near 2 KiB.
@@ -56,7 +70,8 @@ export const CLOCK_BYTES = 28;
 const ID = 16;
 const NONCE = 24;
 const SIG = 64;
-const LOG_HASH = 8;
+/// FINDINGS T13: 16 bytes, so the birthday bound is 2^64.
+const LOG_HASH = 16;
 const HASH = 32;
 
 /// AAD keys of a cell. Anything else in the AAD is refused: a newer format has a new `v`.
@@ -81,6 +96,7 @@ const A = {
 const AAD_KEYS = new Set<number | string>(Object.values(A));
 /// Keys of the outer envelope.
 const E = { aad: 1, nonce: 2, ct: 3, sig: 4 } as const;
+const ENVELOPE_KEYS = new Set<number | string>(Object.values(E));
 
 /// Keys of a log entry's signed body. Keys from 16 on are the clients' own (key check
 /// values, member lists, grants); the server keeps them as they came.
@@ -183,14 +199,16 @@ function bin(map: Map<number | string, CborValue>, key: number, sizes: number[],
 
 function uint(map: Map<number | string, CborValue>, key: number, max: number, what: string) {
   const value = map.get(key);
-  if (typeof value !== "number") return fail(`${what} missing`);
+  if (!isCborNumber(value)) return fail(`${what} missing`);
   if (value > max) return fail(`${what} too large`);
   return value;
 }
 
 const U32 = 0xffffffff;
-const oneOf = <T extends number>(value: number, codes: Record<string, T>, what: string): T =>
-  (Object.values(codes) as number[]).includes(value) ? (value as T) : fail(`unknown ${what}`);
+const oneOf = <T extends number>(value: number, codes: Record<string, T>, what: string): T => {
+  const known = Object.values(codes).find((code) => code === value);
+  return known === undefined ? fail(`unknown ${what}`) : known;
+};
 
 function readClock(bytes: Uint8Array): Clock {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
@@ -220,7 +238,7 @@ export function decodeCell(bytes: Uint8Array): Cell {
   if (bytes.length > MAX_ENVELOPE_BYTES) fail("envelope too large");
   const outer = decode(bytes, "envelope");
   for (const key of outer.keys()) {
-    if (!(Object.values(E) as (number | string)[]).includes(key)) fail("unknown envelope field");
+    if (!ENVELOPE_KEYS.has(key)) fail("unknown envelope field");
   }
   const aadBytes = outer.get(E.aad);
   if (!(aadBytes instanceof Uint8Array)) return fail("aad missing");
@@ -246,8 +264,10 @@ export function decodeCell(bytes: Uint8Array): Cell {
   if (op === OP.tombstone) {
     if (fid.length !== 0) fail("a tombstone has no field");
     if (ct.length === 0 || ct.length > MAX_TOMBSTONE_CT_BYTES) fail("tombstone without its key");
+  } else if (op === OP.yjsUpdate) {
+    if (ct.length === 0 || ct.length > MAX_YJS_CT_BYTES) fail("update missing or too large");
   } else {
-    if (fid.length !== ID) fail("field missing");
+    if (op !== OP.snapshot && fid.length !== ID) fail("field missing");
     if (ct.length === 0 || ct.length > MAX_CT_BYTES) fail("ciphertext missing or too large");
   }
   const prevCtHash = op === OP.rekey ? bin(aad, A.prevCtHash, [HASH], "replaced hash") : null;
@@ -342,7 +362,7 @@ export function decodeLogEntry(bytes: Uint8Array): LogEntry {
   if (outer.size !== 2) fail("unknown log entry field");
   const body = decode(bodyBytes, "log entry body");
   for (const key of body.keys()) {
-    if (!LOG_KEYS.has(key) && !(typeof key === "number" && key >= LOG_EXTRA_FROM)) {
+    if (!LOG_KEYS.has(key) && !(isCborNumber(key) && key >= LOG_EXTRA_FROM)) {
       fail("unknown log entry field");
     }
   }

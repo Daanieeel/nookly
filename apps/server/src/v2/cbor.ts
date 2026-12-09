@@ -15,6 +15,11 @@ export type CborValue =
 
 export class CborError extends Error {}
 
+export const isCborNumber = (value: CborValue | undefined): value is number =>
+  typeof value === "number";
+export const isCborText = (value: CborValue | undefined): value is string =>
+  typeof value === "string";
+
 const MAX_DEPTH = 16;
 
 function head(major: number, value: number): Uint8Array {
@@ -51,9 +56,9 @@ function concat(parts: Uint8Array[]): Uint8Array {
 }
 
 function encodeInto(value: CborValue, parts: Uint8Array[]) {
-  if (typeof value === "number") parts.push(head(0, value));
+  if (isCborNumber(value)) parts.push(head(0, value));
   else if (value instanceof Uint8Array) parts.push(head(2, value.length), value);
-  else if (typeof value === "string") {
+  else if (isCborText(value)) {
     const bytes = new TextEncoder().encode(value);
     parts.push(head(3, bytes.length), bytes);
   } else if (Array.isArray(value)) {
@@ -145,7 +150,7 @@ class Reader {
         for (let i = 0; i < arg; i++) {
           const start = this.at;
           const key = this.item(depth + 1);
-          if (typeof key !== "number" && typeof key !== "string") {
+          if (!isCborNumber(key) && !isCborText(key)) {
             throw new CborError("map key is not a number or text");
           }
           const raw = this.bytes.subarray(start, this.at);

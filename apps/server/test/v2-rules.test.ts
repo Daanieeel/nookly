@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { CLASS, OP } from "../src/v2/envelope.ts";
-import { type Actor, refusal } from "../src/v2/rules.ts";
+import { CLASS, type CellClass, type CellOp, OP } from "../src/v2/envelope.ts";
+import { type Actor, type DatasetKind, refusal } from "../src/v2/rules.ts";
 
 const C = CLASS;
 const member = (role: "owner" | "editor" | "commenter" | "viewer"): Actor => ({
@@ -12,12 +12,12 @@ const guest = (role: "guest-editor" | "guest-commenter"): Actor => ({
   role,
   scopes: ["s1"],
 });
-const may = (actor: Actor, cls: number, op: number, scope = "", kind = "space" as const) =>
-  refusal(actor, kind, { class: cls as never, op: op as never, scope }) === null;
+const may = (actor: Actor, cls: CellClass, op: CellOp, scope = "", kind: DatasetKind = "space") =>
+  refusal(actor, kind, { class: cls, op, scope }) === null;
 
 // The role table of `collab-e2ee-plan/03-server-datasets-rights.md`, "Classes and operations".
 describe("which role may write which class", () => {
-  const upserts: [Actor, number[]][] = [
+  const upserts: [Actor, CellClass[]][] = [
     [member("owner"), [C.content, C.structure, C.comment, C.space, C.admin, C.self]],
     [member("editor"), [C.content, C.structure, C.comment, C.space, C.self]],
     [member("commenter"), [C.comment, C.self]],
@@ -47,12 +47,12 @@ describe("which role may write which class", () => {
 
   it("takes overlay only in a personal dataset", () => {
     expect(may(member("owner"), C.overlay, OP.upsert)).toBe(false);
-    expect(may(member("owner"), C.overlay, OP.upsert, "", "personal" as never)).toBe(true);
+    expect(may(member("owner"), C.overlay, OP.upsert, "", "personal")).toBe(true);
   });
 
   it("lets nobody but the owner write a public copy", () => {
-    expect(may(member("owner"), C.content, OP.upsert, "", "public" as never)).toBe(true);
-    expect(may(member("editor"), C.content, OP.upsert, "", "public" as never)).toBe(false);
+    expect(may(member("owner"), C.content, OP.upsert, "", "public")).toBe(true);
+    expect(may(member("editor"), C.content, OP.upsert, "", "public")).toBe(false);
   });
 
   it("keeps guests to their granted scopes, never Space or admin rows", () => {

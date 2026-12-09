@@ -22,6 +22,16 @@ export class RateLimiter {
     return entry.count > this.limit ? this.waitFor(entry) : null;
   }
 
+  /// Counts `amount` (bytes, say) against `key`'s allowance. Null when allowed, else the
+  /// seconds to wait. A refused amount is not counted.
+  spend(key: string, amount: number): number | null {
+    const entry = this.count(key);
+    entry.count += amount - 1;
+    if (entry.count <= this.limit) return null;
+    entry.count -= amount;
+    return this.waitFor(entry);
+  }
+
   /// For what is only limited once it goes wrong (a wrong password): `blocked` asks, and
   /// `record` counts a failure. The seconds to wait once the failures have used up the
   /// allowance, else null.
