@@ -5,6 +5,9 @@
 
 use tauri::Manager;
 
+// Linked early, not called yet: the sync engine uses it from the next step on.
+use nookly_crypto as _;
+
 mod automation;
 mod backup;
 mod cli;
