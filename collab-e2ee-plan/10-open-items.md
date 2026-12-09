@@ -105,9 +105,9 @@ A throwaway crate with the suite of envelope v1: XChaCha20-Poly1305, Ed25519 (`e
 - Speed across the bridge on the phone is measured with spike 1 (it needs the app built in the simulator); the native cost per cell is in spike 5.
 - Release builds of the iOS app need the two Rust targets (`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`) and an XCFramework step in the module's podspec; EAS cloud builds need the Rust toolchain in their image or a prebuilt XCFramework checked in. To decide with P1.
 
-### Spike 1: HPKE and bulk decrypt speed on Hermes (2026-12-09, first half)
+### Spike 1: HPKE and bulk decrypt speed on Hermes (2026-12-09)
 
-Result so far: **pure JavaScript does not work, native crypto is required** (as `04` expected). The speed of the native Rust crate across the Expo bridge is still to measure in the simulator (second half).
+Result: **pure JavaScript does not work, native crypto across the Expo bridge does: the whole account opens in 2.6 s in batches of 500** (simulator on an M5; a phone is slower, estimate 2 to 4 times).
 
 Measured with `@noble/ciphers`, `@noble/curves`, `@noble/hashes` 2.0, the cell format of spike 2 (200 B AAD, 96 B plaintext), on an Apple M5 (the simulator runs on the Mac CPU, a phone is slower). Hermes is a CLI build 0.14.1 (from another project's pods, older than the Hermes of Nookly's React Native 0.88), code transpiled like Metro does.
 
@@ -121,7 +121,22 @@ Measured with `@noble/ciphers`, `@noble/curves`, `@noble/hashes` 2.0, the cell f
 | HPKE open (one wrap)                           | 8.3 ms           | 0.5 ms        |                       |
 
 - Ed25519 verification is the cost; HPKE wraps are few (per Space and epoch) and fine even in JavaScript.
-- Second half (open): build the app in the simulator with the spike 2 crate as an Expo module and time a batch of 500 cells per call, plus the first full pull of the real account.
+
+Second half: the app itself (Release build, Static Hermes `260318099.0.5`, bytecode, no JIT) on the iPhone 17 simulator, with the spike 2 crate (opt-level 3) as a throwaway Expo module: one synchronous JSI function `openCells(key, vk, cells, out)` taking `Uint8Array`s without copying (`rawPointer`), the plaintexts written into a buffer JavaScript passes in. 136,812 cells with 120 B AAD and 80 B plaintext (42.4 MB), sealed natively in 1.3 s; JavaScript walks the batch layout and reads every plaintext back.
+
+| Cells per call | Calls   | Whole account | Per call | Per cell |
+| -------------- | ------- | ------------- | -------- | -------- |
+| 1              | 136,812 | 5.6 s         | 0.041 ms | 40.7 µs  |
+| 50             | 2,737   | 4.1 s         | 1.5 ms   | 29.8 µs  |
+| **500**        | 274     | **2.6 s**     | 9.5 ms   | 19.1 µs  |
+| 5,000          | 28      | 5.5 s         | 198 ms   | 40.6 µs  |
+
+- 500 is the sweet spot: one crossing costs about 20 µs, and 5,000 per call is slower again (cache size of input and output). A call of 500 blocks the JS thread for about 10 ms, short enough to sync in the foreground with UI in between.
+- A tampered cell (one AAD byte) fails alone: 499 of 500 opened.
+- Pure JavaScript on the app's own Hermes is worse than on the old CLI: Ed25519 verify 29.8 ms, decrypt 0.18 ms per cell, **about 68 min for the account** (native is about 1,500 times faster).
+- Lesson for the real binding: a batch whose last cell was cut off made the Rust code read past the end and abort the app (panic across FFI). The batch function must check every length and report a broken cell or batch as an error, never panic; the C entry point catches panics as a second line.
+- Build notes: a static library in the module needs the simulator slices for arm64 and x86_64 (Release builds both), `vendored_libraries` worked where the XCFramework did not link; Metro's cache in the shared temp folder broke a build from a second checkout (set `TMPDIR`).
+- Throwaway: branch `spike/hermes-native-crypto` and its worktree removed, app `app.nookly.mobile.spike1` deleted from the simulator.
 
 ## OPEN until the Apple developer account is available: P1 spikes
 

@@ -5,14 +5,13 @@
 ## Where we are now
 
 - Last updated: 2026-12-09.
-- Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 2, 3, 4 and 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports").
-- Next: second half of P1 spike 1: build the iOS app in the simulator with the spike 2 crate as a throwaway Expo module (on a `spike/*` branch or worktree, never on this branch) and time batches of 500 cells per call. Then: P1 report and the format freeze questions to the audit thread, plan hygiene once the owner confirmed FINDINGS, then P2.
+- Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 1 to 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports"). P1 threat model. `BEGIN IMMEDIATE` fix.
+- Next: resume the three paused developers below (after 23:20, when the usage limit resets), fold their branches in, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
 - Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
 - Running in parallel (each on its own branch and worktree off this branch; the lead folds them in here, then deletes branch and worktree):
-  - Spike 1 second half (lead): throwaway app on `spike/hermes-native-crypto`, worktree in the scratchpad, bundle id `app.nookly.mobile.spike1`.
-  - P1 Rust crypto crate, envelope v1 with FINDINGS changes, test vectors, spec `docs/development/envelope-v1.md` (delegated, worktree).
-  - P2 server dual mode: v2 tables, `hello`, push and pull v2 behind env `e2ee` (off), FINDINGS 1 (delegated, worktree).
-  - Role matrix: class per synced table and field in the registry, `rules.json`, TS validator, Rust write guard (delegated, worktree).
+  - PAUSED (usage limit, 2026-12-09 ~19:30; owner had switched them to Sonnet 5.5, effort high): P1 Rust crypto crate, envelope v1 with FINDINGS and T answers, vectors, spec `docs/development/envelope-v1.md`. Worktree `/Users/daniel/.t3/worktrees/nookly/t3-41da49ca-d22967a686e3198b`, branch `t3/41da49ca`, work so far untracked in `crates/`. Batch open must bounds check, never panic across FFI (spike 1).
+  - PAUSED: P2 server dual mode (v2 tables, `hello`, push and pull v2 behind env `e2ee`, FINDINGS 1, T1, T5, T7, T9, T13, T19, T22). Worktree `/Users/daniel/.t3/worktrees/nookly/t3-7e50f89e-4eedba8f6f1df384`, branch `t3/server-e2ee-v2-sync`: commit `d599d45a` plus uncommitted migration `0009_e2ee_v2.sql`, `src/v2/routes.ts`, `service.ts` and edits.
+  - PAUSED: role matrix (class per synced table and field, `rules.json`, TS validator with T1 row families, Rust write guard). Worktree `/Users/daniel/.t3/worktrees/nookly/t3-43e450c7-629e3e9bb4221f2b`, branch `t3/43e450c7`: commit `1fc414ec` plus uncommitted `packages/shared/src/sync/rules.ts`, `rules.test.ts`.
   - [x] P1 threat model `docs/development/e2ee-threat-model.md` (commit `2cb032a2`). Its 22 open questions were answered by the audit thread: FINDINGS "Answers to the threat model gaps" T1 to T22 (commit `9f1e1920`). Buildable now: T1, T2, T4 to T9, T11, T13, T15 to T22 (passed to the crypto and server developers). Waiting for the owner: T3 (signed checkpoints against omission), T10 (user presence for destructive `manage` signatures), T14 (exclude `nookly.db` from device backups).
   - Working assumption for all of them: FINDINGS are applied as written (owner: "beachte diese während deiner umsetzung"); the freeze still waits for the owner and the audit thread.
 - Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`, decide T3, T10, T14 (FINDINGS answers); then the plan hygiene.
@@ -52,7 +51,7 @@ Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike 
 - [x] 5 Per cell overhead: 136,812 cells on the owner's desktop, about 466 B per cell (64 MB against 14.7 MB today); with 16 B `rid`/`fid`, binary clocks and optional `base_clock` about 350 B (48 MB). Native verify and decrypt of all cells 9.8 s on one M5 core.
 - [x] 3 Headless CLI sync: works. Run the existing TypeScript engine inside the Rust binary with QuickJS (`rquickjs`): full push and pull of the real account 3.1 s, test host 3.5 MB. A Bun sidecar is faster (1.5 s) but adds 65 MB. Throwaway code in the scratchpad (`spike3`), not kept.
 - [x] 2 One Rust crypto library: works for iOS device and simulator, macOS and wasm (about 330 KB linked, wasm 484 KB), with a batch C call for the Expo module. Android not checked (app is Apple only, no NDK here). The `aarch64-apple-ios` and `-sim` Rust targets are now installed on this Mac.
-- [~] 1 Hermes speed, first half done: pure JavaScript is out (Ed25519 verify 14.2 ms per cell on Hermes 0.14, about 33 min for the account; Rust native 72 µs). Still open: the native crate across the Expo bridge in the simulator. Scratchpad `spike1` (bench, Babel step for the old Hermes CLI).
+- [x] 1 Hermes speed: native across the Expo bridge works, the whole account opens in 2.6 s in batches of 500 (19 µs per cell, simulator on M5); 500 per call is the sweet spot. Pure JavaScript on the app's own Hermes: about 68 min. Lesson: batch FFI must bounds check, never panic. Throwaway branch, worktree and simulator app removed.
 - Spike 6 (24 MB notification extension) waits for the Apple developer account.
 - Spike 7 (optional, MLS with OpenMLS or `mls-rs`, Keyhive and Beelay): only on the owner's go. V1 keeps its own design (FINDINGS 39).
 
