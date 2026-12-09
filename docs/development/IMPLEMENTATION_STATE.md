@@ -10,7 +10,6 @@
 - Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
 - Running in parallel (each on its own branch and worktree off this branch; the lead folds them in here, then deletes branch and worktree):
   - Spike 1 second half (lead): throwaway app on `spike/hermes-native-crypto`, worktree in the scratchpad, bundle id `app.nookly.mobile.spike1`.
-  - `BEGIN IMMEDIATE` fix (subagent, in this checkout, commits only its files).
   - P1 Rust crypto crate, envelope v1 with FINDINGS changes, test vectors, spec `docs/development/envelope-v1.md` (delegated, worktree).
   - P2 server dual mode: v2 tables, `hello`, push and pull v2 behind env `e2ee` (off), FINDINGS 1 (delegated, worktree).
   - Role matrix: class per synced table and field in the registry, `rules.json`, TS validator, Rust write guard (delegated, worktree).
@@ -59,7 +58,7 @@ Each ends in a short report in `collab-e2ee-plan/10-open-items.md` under "Spike 
 
 ## Fixes found on the way (not built yet, each its own small change)
 
-- `BEGIN IMMEDIATE` for every write transaction in the desktop (`sync/batch.rs` `run_batch` and five more `transaction()` calls), so the CLI writing while the app syncs no longer fails a batch. Independent of WAL (spike 4).
+- [x] `BEGIN IMMEDIATE` (commit `77596641`): `db::write_transaction` and `WriteScope` (savepoint inside an open transaction, immediate transaction otherwise); `atomically` (37 callers), `run_batch`, `premerge` rewind and restore, the CLI (`dispatch_atomic` uses the shared `atomically`, own copy deleted) and `remove_space_module` use them. Busy timeout is rusqlite's default 5 s. Note: every CLI command, reads included, now runs in one locked write, so a CLI read waits up to 5 s while the app saves. CHANGELOG 1.9.0 `### Fixed` line added.
 
 ## Decisions taken while building (tell the owner)
 
