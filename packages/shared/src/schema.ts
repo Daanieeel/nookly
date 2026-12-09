@@ -81,6 +81,9 @@ const desktopSchema = z.object({
   syncTriggers: z.array(z.string()),
   /// Tables each device keeps for itself that the phone needs too (reading Files).
   deviceTables: z.array(z.string()),
+  /// Statements that fill new tables from rows already there (the personal overlay),
+  /// run after the schema is built. Each leaves rows already there alone.
+  backfills: z.array(z.string()),
   /// Rows the desktop's migrations seed, like the default task statuses.
   seeds: z.array(z.object({ table: z.string(), rows: z.array(z.record(z.string(), sqlValue)) })),
   entityTypes: z.array(entityTypeSchema),

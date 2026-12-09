@@ -1,4 +1,7 @@
 {
+  "backfills": [
+    "INSERT INTO user_entity_state (entity_id, pinned, hidden_at)\n            SELECT id, pinned, hidden_at FROM entities WHERE pinned <> 0 OR hidden_at IS NOT NULL\n            ON CONFLICT (entity_id) DO NOTHING;\n        INSERT INTO user_space_state (space_id, position)\n            SELECT id, position FROM spaces WHERE true\n            ON CONFLICT (space_id) DO NOTHING;\n        INSERT INTO user_module_state (space_id, module_key, position)\n            SELECT space_id, module_key, position FROM space_modules WHERE true\n            ON CONFLICT (space_id, module_key) DO NOTHING;"
+  ],
   "deviceTables": [
     "CREATE TABLE file_reads (\n            entity_id TEXT PRIMARY KEY,\n            path TEXT NOT NULL,\n            source_blob TEXT,\n            state TEXT NOT NULL,\n            reason TEXT,\n            attempts INTEGER NOT NULL DEFAULT 0,\n            engine_version INTEGER NOT NULL DEFAULT 0,\n            forced INTEGER NOT NULL DEFAULT 0,\n            updated_at TEXT NOT NULL\n        )",
     "CREATE TABLE file_search (\n            entity_id TEXT PRIMARY KEY,\n            source TEXT NOT NULL,\n            content TEXT NOT NULL\n        )"
@@ -1083,7 +1086,7 @@
       "toType": null
     }
   ],
-  "schemaVersion": 55,
+  "schemaVersion": 56,
   "seeds": [
     {
       "rows": [
@@ -1241,6 +1244,18 @@
     "CREATE TABLE sync_rows (\n            tbl TEXT NOT NULL,\n            pk TEXT NOT NULL,\n            dataset TEXT NOT NULL,\n            scope TEXT,\n            fields TEXT NOT NULL,\n            clocks TEXT NOT NULL,\n            deleted_clock TEXT,\n            PRIMARY KEY (tbl, pk)\n        )"
   ],
   "syncTriggers": [
+    "CREATE TRIGGER overlay_entities_insert AFTER INSERT ON entities\n        WHEN NEW.pinned <> 0 OR NEW.hidden_at IS NOT NULL\n            OR EXISTS (SELECT 1 FROM user_entity_state WHERE entity_id = NEW.id) BEGIN\n            INSERT INTO user_entity_state (entity_id, pinned, hidden_at) VALUES (NEW.id, NEW.pinned, NEW.hidden_at)\n                ON CONFLICT (entity_id) DO UPDATE SET pinned = excluded.pinned, hidden_at = excluded.hidden_at\n                WHERE pinned IS NOT excluded.pinned OR hidden_at IS NOT excluded.hidden_at;\n        END",
+    "CREATE TRIGGER overlay_entities_update AFTER UPDATE OF pinned, hidden_at ON entities\n        WHEN NEW.pinned IS NOT OLD.pinned OR NEW.hidden_at IS NOT OLD.hidden_at BEGIN\n            INSERT INTO user_entity_state (entity_id, pinned, hidden_at) VALUES (NEW.id, NEW.pinned, NEW.hidden_at)\n                ON CONFLICT (entity_id) DO UPDATE SET pinned = excluded.pinned, hidden_at = excluded.hidden_at\n                WHERE pinned IS NOT excluded.pinned OR hidden_at IS NOT excluded.hidden_at;\n        END",
+    "CREATE TRIGGER overlay_space_modules_insert AFTER INSERT ON space_modules BEGIN\n            INSERT INTO user_module_state (space_id, module_key, position) VALUES (NEW.space_id, NEW.module_key, NEW.position)\n                ON CONFLICT (space_id, module_key) DO UPDATE SET position = excluded.position\n                WHERE position IS NOT excluded.position;\n        END",
+    "CREATE TRIGGER overlay_space_modules_update AFTER UPDATE OF position ON space_modules\n        WHEN NEW.position IS NOT OLD.position BEGIN\n            INSERT INTO user_module_state (space_id, module_key, position) VALUES (NEW.space_id, NEW.module_key, NEW.position)\n                ON CONFLICT (space_id, module_key) DO UPDATE SET position = excluded.position\n                WHERE position IS NOT excluded.position;\n        END",
+    "CREATE TRIGGER overlay_spaces_insert AFTER INSERT ON spaces BEGIN\n            INSERT INTO user_space_state (space_id, position) VALUES (NEW.id, NEW.position)\n                ON CONFLICT (space_id) DO UPDATE SET position = excluded.position\n                WHERE position IS NOT excluded.position;\n        END",
+    "CREATE TRIGGER overlay_spaces_update AFTER UPDATE OF position ON spaces\n        WHEN NEW.position IS NOT OLD.position BEGIN\n            INSERT INTO user_space_state (space_id, position) VALUES (NEW.id, NEW.position)\n                ON CONFLICT (space_id) DO UPDATE SET position = excluded.position\n                WHERE position IS NOT excluded.position;\n        END",
+    "CREATE TRIGGER overlay_user_entity_state_insert AFTER INSERT ON user_entity_state BEGIN\n            UPDATE entities SET pinned = NEW.pinned, hidden_at = NEW.hidden_at\n                WHERE id = NEW.entity_id AND (pinned IS NOT NEW.pinned OR hidden_at IS NOT NEW.hidden_at);\n        END",
+    "CREATE TRIGGER overlay_user_entity_state_update AFTER UPDATE ON user_entity_state BEGIN\n            UPDATE entities SET pinned = NEW.pinned, hidden_at = NEW.hidden_at\n                WHERE id = NEW.entity_id AND (pinned IS NOT NEW.pinned OR hidden_at IS NOT NEW.hidden_at);\n        END",
+    "CREATE TRIGGER overlay_user_module_state_insert AFTER INSERT ON user_module_state BEGIN\n            UPDATE space_modules SET position = NEW.position\n                WHERE space_id = NEW.space_id AND module_key = NEW.module_key AND position IS NOT NEW.position;\n        END",
+    "CREATE TRIGGER overlay_user_module_state_update AFTER UPDATE ON user_module_state BEGIN\n            UPDATE space_modules SET position = NEW.position\n                WHERE space_id = NEW.space_id AND module_key = NEW.module_key AND position IS NOT NEW.position;\n        END",
+    "CREATE TRIGGER overlay_user_space_state_insert AFTER INSERT ON user_space_state BEGIN\n            UPDATE spaces SET position = NEW.position WHERE id = NEW.space_id AND position IS NOT NEW.position;\n        END",
+    "CREATE TRIGGER overlay_user_space_state_update AFTER UPDATE ON user_space_state BEGIN\n            UPDATE spaces SET position = NEW.position WHERE id = NEW.space_id AND position IS NOT NEW.position;\n        END",
     "CREATE TRIGGER sync_account_settings_delete AFTER DELETE ON account_settings\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('account_settings', OLD.key, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_account_settings_insert AFTER INSERT ON account_settings\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('account_settings', NEW.key, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_account_settings_update AFTER UPDATE ON account_settings\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('account_settings', NEW.key, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'account_settings', OLD.key, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.key IS NOT NEW.key\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
@@ -1340,6 +1355,15 @@
     "CREATE TRIGGER sync_tasks_delete AFTER DELETE ON tasks\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('tasks', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_tasks_insert AFTER INSERT ON tasks\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('tasks', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_tasks_update AFTER UPDATE ON tasks\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('tasks', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'tasks', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_entity_state_delete AFTER DELETE ON user_entity_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_entity_state_insert AFTER INSERT ON user_entity_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_entity_state_update AFTER UPDATE ON user_entity_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'user_entity_state', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_module_state_delete AFTER DELETE ON user_module_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(OLD.space_id, OLD.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_module_state_insert AFTER INSERT ON user_module_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(NEW.space_id, NEW.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_module_state_update AFTER UPDATE ON user_module_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(NEW.space_id, NEW.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'user_module_state', json_array(OLD.space_id, OLD.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE json_array(OLD.space_id, OLD.module_key) IS NOT json_array(NEW.space_id, NEW.module_key)\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_space_state_delete AFTER DELETE ON user_space_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', OLD.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_space_state_insert AFTER INSERT ON user_space_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', NEW.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
+    "CREATE TRIGGER sync_user_space_state_update AFTER UPDATE ON user_space_state\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', NEW.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'user_space_state', OLD.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.space_id IS NOT NEW.space_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_views_delete AFTER DELETE ON views\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('views', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_views_insert AFTER INSERT ON views\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('views', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END",
     "CREATE TRIGGER sync_views_update AFTER UPDATE ON views\n        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN\n            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('views', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n            INSERT INTO sync_dirty (tbl, pk, changed_at)\n                SELECT 'views', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id\n                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;\n        END"
@@ -3332,6 +3356,103 @@
         "kind": "none"
       },
       "sql": "CREATE TABLE account_settings (\n            key TEXT PRIMARY KEY,\n            value TEXT NOT NULL,\n            updated_at TEXT NOT NULL\n        )"
+    },
+    {
+      "columns": [
+        {
+          "default": null,
+          "name": "entity_id",
+          "notNull": false,
+          "type": "TEXT"
+        },
+        {
+          "default": "0",
+          "name": "pinned",
+          "notNull": true,
+          "type": "INTEGER"
+        },
+        {
+          "default": null,
+          "name": "hidden_at",
+          "notNull": false,
+          "type": "TEXT"
+        }
+      ],
+      "derived": [],
+      "indexes": [],
+      "localColumns": [],
+      "merge": "field",
+      "name": "user_entity_state",
+      "pk": [
+        "entity_id"
+      ],
+      "scope": {
+        "kind": "none"
+      },
+      "sql": "CREATE TABLE user_entity_state (\n            entity_id TEXT PRIMARY KEY,\n            pinned INTEGER NOT NULL DEFAULT 0,\n            hidden_at TEXT\n        )"
+    },
+    {
+      "columns": [
+        {
+          "default": null,
+          "name": "space_id",
+          "notNull": false,
+          "type": "TEXT"
+        },
+        {
+          "default": "0",
+          "name": "position",
+          "notNull": true,
+          "type": "INTEGER"
+        }
+      ],
+      "derived": [],
+      "indexes": [],
+      "localColumns": [],
+      "merge": "field",
+      "name": "user_space_state",
+      "pk": [
+        "space_id"
+      ],
+      "scope": {
+        "kind": "none"
+      },
+      "sql": "CREATE TABLE user_space_state (\n            space_id TEXT PRIMARY KEY,\n            position INTEGER NOT NULL DEFAULT 0\n        )"
+    },
+    {
+      "columns": [
+        {
+          "default": null,
+          "name": "space_id",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": null,
+          "name": "module_key",
+          "notNull": true,
+          "type": "TEXT"
+        },
+        {
+          "default": "0",
+          "name": "position",
+          "notNull": true,
+          "type": "INTEGER"
+        }
+      ],
+      "derived": [],
+      "indexes": [],
+      "localColumns": [],
+      "merge": "field",
+      "name": "user_module_state",
+      "pk": [
+        "space_id",
+        "module_key"
+      ],
+      "scope": {
+        "kind": "none"
+      },
+      "sql": "CREATE TABLE user_module_state (\n            space_id TEXT NOT NULL,\n            module_key TEXT NOT NULL,\n            position INTEGER NOT NULL DEFAULT 0,\n            PRIMARY KEY (space_id, module_key)\n        )"
     }
   ]
 }

@@ -42,8 +42,12 @@ pub mod mention_keys;
 #[cfg(test)]
 pub(crate) mod migration_upgrade_tests;
 mod migrations;
+#[cfg(test)]
+pub(crate) use migrations::OVERLAY_BACKFILL;
 pub mod mindmap_layout;
 pub mod notes;
+#[cfg(test)]
+mod overlay_tests;
 pub mod page_json;
 #[cfg(test)]
 mod perf_baseline;

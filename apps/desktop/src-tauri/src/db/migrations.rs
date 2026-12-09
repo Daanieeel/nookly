@@ -1,6 +1,30 @@
 use rusqlite_migration::{Migrations, M};
 use std::sync::LazyLock;
 
+/// Copies pins, hidden pages and the order of Spaces and modules into the personal
+/// overlay, leaving rows already there alone. The last step of migration 56, and run
+/// again by the phone whenever its schema changes (`desktop-schema.json`, `backfills`).
+/// Part of a migration: never edit it, add a new one.
+macro_rules! overlay_backfill {
+    () => {
+        "
+        INSERT INTO user_entity_state (entity_id, pinned, hidden_at)
+            SELECT id, pinned, hidden_at FROM entities WHERE pinned <> 0 OR hidden_at IS NOT NULL
+            ON CONFLICT (entity_id) DO NOTHING;
+        INSERT INTO user_space_state (space_id, position)
+            SELECT id, position FROM spaces WHERE true
+            ON CONFLICT (space_id) DO NOTHING;
+        INSERT INTO user_module_state (space_id, module_key, position)
+            SELECT space_id, module_key, position FROM space_modules WHERE true
+            ON CONFLICT (space_id, module_key) DO NOTHING;
+        "
+    };
+}
+
+/// The statements of `overlay_backfill!`, exported for the phone (`sync::export_tests`).
+#[cfg(test)]
+pub(crate) const OVERLAY_BACKFILL: &str = overlay_backfill!();
+
 fn all() -> Vec<M<'static>> {
     vec![M::up(
         "
@@ -1616,8 +1640,147 @@ fn all() -> Vec<M<'static>> {
             INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('file_texts', OLD.id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
                 ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
         END;
+        "
+    ), M::up(concat!(
+        "
+        -- The personal overlay (encryption plan, phase 0a): what each person keeps for
+        -- themselves about shared things (pins, hidden pages, the order of Spaces and
+        -- modules), so a Space can later be shared without sharing it. Nothing existing
+        -- changes. The old columns stay and are written in parallel: the triggers below
+        -- keep both sides equal in both directions, so a device on an older release still
+        -- sees the same pins and order. A page's own row wins when it is written (it is
+        -- the newer word whenever a device on an older release changed it); a change to
+        -- the overlay, as sync writes it, reaches the old columns. Overlay rows are never
+        -- removed with the row they point at.
+        CREATE TABLE IF NOT EXISTS user_entity_state (
+            entity_id TEXT PRIMARY KEY,
+            pinned INTEGER NOT NULL DEFAULT 0,
+            hidden_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS user_space_state (
+            space_id TEXT PRIMARY KEY,
+            position INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS user_module_state (
+            space_id TEXT NOT NULL,
+            module_key TEXT NOT NULL,
+            position INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (space_id, module_key)
+        );
+        CREATE TRIGGER IF NOT EXISTS overlay_entities_insert AFTER INSERT ON entities
+        WHEN NEW.pinned <> 0 OR NEW.hidden_at IS NOT NULL
+            OR EXISTS (SELECT 1 FROM user_entity_state WHERE entity_id = NEW.id) BEGIN
+            INSERT INTO user_entity_state (entity_id, pinned, hidden_at) VALUES (NEW.id, NEW.pinned, NEW.hidden_at)
+                ON CONFLICT (entity_id) DO UPDATE SET pinned = excluded.pinned, hidden_at = excluded.hidden_at
+                WHERE pinned IS NOT excluded.pinned OR hidden_at IS NOT excluded.hidden_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_entities_update AFTER UPDATE OF pinned, hidden_at ON entities
+        WHEN NEW.pinned IS NOT OLD.pinned OR NEW.hidden_at IS NOT OLD.hidden_at BEGIN
+            INSERT INTO user_entity_state (entity_id, pinned, hidden_at) VALUES (NEW.id, NEW.pinned, NEW.hidden_at)
+                ON CONFLICT (entity_id) DO UPDATE SET pinned = excluded.pinned, hidden_at = excluded.hidden_at
+                WHERE pinned IS NOT excluded.pinned OR hidden_at IS NOT excluded.hidden_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_entity_state_insert AFTER INSERT ON user_entity_state BEGIN
+            UPDATE entities SET pinned = NEW.pinned, hidden_at = NEW.hidden_at
+                WHERE id = NEW.entity_id AND (pinned IS NOT NEW.pinned OR hidden_at IS NOT NEW.hidden_at);
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_entity_state_update AFTER UPDATE ON user_entity_state BEGIN
+            UPDATE entities SET pinned = NEW.pinned, hidden_at = NEW.hidden_at
+                WHERE id = NEW.entity_id AND (pinned IS NOT NEW.pinned OR hidden_at IS NOT NEW.hidden_at);
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_spaces_insert AFTER INSERT ON spaces BEGIN
+            INSERT INTO user_space_state (space_id, position) VALUES (NEW.id, NEW.position)
+                ON CONFLICT (space_id) DO UPDATE SET position = excluded.position
+                WHERE position IS NOT excluded.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_spaces_update AFTER UPDATE OF position ON spaces
+        WHEN NEW.position IS NOT OLD.position BEGIN
+            INSERT INTO user_space_state (space_id, position) VALUES (NEW.id, NEW.position)
+                ON CONFLICT (space_id) DO UPDATE SET position = excluded.position
+                WHERE position IS NOT excluded.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_space_state_insert AFTER INSERT ON user_space_state BEGIN
+            UPDATE spaces SET position = NEW.position WHERE id = NEW.space_id AND position IS NOT NEW.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_space_state_update AFTER UPDATE ON user_space_state BEGIN
+            UPDATE spaces SET position = NEW.position WHERE id = NEW.space_id AND position IS NOT NEW.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_space_modules_insert AFTER INSERT ON space_modules BEGIN
+            INSERT INTO user_module_state (space_id, module_key, position) VALUES (NEW.space_id, NEW.module_key, NEW.position)
+                ON CONFLICT (space_id, module_key) DO UPDATE SET position = excluded.position
+                WHERE position IS NOT excluded.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_space_modules_update AFTER UPDATE OF position ON space_modules
+        WHEN NEW.position IS NOT OLD.position BEGIN
+            INSERT INTO user_module_state (space_id, module_key, position) VALUES (NEW.space_id, NEW.module_key, NEW.position)
+                ON CONFLICT (space_id, module_key) DO UPDATE SET position = excluded.position
+                WHERE position IS NOT excluded.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_module_state_insert AFTER INSERT ON user_module_state BEGIN
+            UPDATE space_modules SET position = NEW.position
+                WHERE space_id = NEW.space_id AND module_key = NEW.module_key AND position IS NOT NEW.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS overlay_user_module_state_update AFTER UPDATE ON user_module_state BEGIN
+            UPDATE space_modules SET position = NEW.position
+                WHERE space_id = NEW.space_id AND module_key = NEW.module_key AND position IS NOT NEW.position;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_entity_state_insert AFTER INSERT ON user_entity_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_entity_state_update AFTER UPDATE ON user_entity_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', NEW.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+            INSERT INTO sync_dirty (tbl, pk, changed_at)
+                SELECT 'user_entity_state', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.entity_id IS NOT NEW.entity_id
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_entity_state_delete AFTER DELETE ON user_entity_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_entity_state', OLD.entity_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_space_state_insert AFTER INSERT ON user_space_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', NEW.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_space_state_update AFTER UPDATE ON user_space_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', NEW.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+            INSERT INTO sync_dirty (tbl, pk, changed_at)
+                SELECT 'user_space_state', OLD.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE OLD.space_id IS NOT NEW.space_id
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_space_state_delete AFTER DELETE ON user_space_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_space_state', OLD.space_id, MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_module_state_insert AFTER INSERT ON user_module_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(NEW.space_id, NEW.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_module_state_update AFTER UPDATE ON user_module_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(NEW.space_id, NEW.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+            INSERT INTO sync_dirty (tbl, pk, changed_at)
+                SELECT 'user_module_state', json_array(OLD.space_id, OLD.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)) WHERE json_array(OLD.space_id, OLD.module_key) IS NOT json_array(NEW.space_id, NEW.module_key)
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
+        CREATE TRIGGER IF NOT EXISTS sync_user_module_state_delete AFTER DELETE ON user_module_state
+        WHEN EXISTS (SELECT 1 FROM sync_meta WHERE key = 'enabled') BEGIN
+            INSERT INTO sync_dirty (tbl, pk, changed_at) VALUES ('user_module_state', json_array(OLD.space_id, OLD.module_key), MAX(CAST((julianday('now') - 2440587.5) * 86400000.0 AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM sync_meta WHERE key = 'clock_floor'), 0)))
+                ON CONFLICT (tbl, pk) DO UPDATE SET version = version + 1, changed_at = excluded.changed_at;
+        END;
         ",
-    )]
+        overlay_backfill!(),
+    ))]
 }
 
 pub static MIGRATIONS: LazyLock<Migrations<'static>> = LazyLock::new(|| Migrations::new(all()));
@@ -2617,6 +2780,7 @@ mod history {
         0xe6a185c1d012efec,
         0x52798df1c43203ad,
         0xb9bc6194a3de8d28,
+        0xbb4e224ea6efa4ee,
     ];
 
     fn fingerprint(m: &super::M) -> u64 {

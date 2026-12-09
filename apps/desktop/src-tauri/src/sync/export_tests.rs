@@ -101,7 +101,10 @@ fn export(conn: &Connection) -> Value {
         "tables": tables,
         "syncTables": sql_of(conn, "table", sync_tables),
         "syncIndexes": sql_of(conn, "index", "tbl_name LIKE 'sync_%'"),
-        "syncTriggers": sql_of(conn, "trigger", "name LIKE 'sync_%'"),
+        "syncTriggers": sql_of(conn, "trigger", "name LIKE 'sync_%' OR name LIKE 'overlay_%'"),
+        // Statements that fill new tables from existing rows, run by the phone after it
+        // built its schema. Each leaves rows already there alone.
+        "backfills": [crate::db::OVERLAY_BACKFILL.trim()],
         "deviceTables": sql_of(conn, "table", "name IN ('file_reads', 'file_search')"),
         "seeds": seeds,
         "entityTypes": entity_types,

@@ -187,6 +187,16 @@ pub const SYNCED_TABLES: &[SyncedTable] = &[
     table("views", ENTITY_PK, ENTITY_ID),
     // Settings that follow the person, by setting id (migration 43).
     table("account_settings", &["key"], Scope::None),
+    // The personal overlay (migration 56): pins, hidden pages and the order of Spaces
+    // and modules, each person's own. Kept equal to the old columns until those stop
+    // being written (encryption plan, phase 0a).
+    table("user_entity_state", ENTITY_PK, Scope::None),
+    table("user_space_state", &["space_id"], Scope::None),
+    table(
+        "user_module_state",
+        &["space_id", "module_key"],
+        Scope::None,
+    ),
 ];
 
 /// Tables that never sync, and why. A name also covers the tables SQLite makes for

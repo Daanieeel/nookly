@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.9.0 (2026-12-09)
+
+### Changed
+
+- Groundwork for encrypted sync and shared Spaces: your pins and the order of your Spaces and modules are now kept as your own, so they can stay yours once a Space is shared.
+
 ## 1.8.1 (2026-12-08)
 
 ### Fixed

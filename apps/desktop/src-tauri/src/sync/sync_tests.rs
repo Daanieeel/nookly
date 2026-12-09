@@ -110,6 +110,9 @@ fn changes_are_marked_once_sync_is_on() {
             ("space_modules".into(), r#"["s","tasks"]"#.into(), 2),
             ("spaces".into(), "s".into(), 1),
             ("task_statuses".into(), "x".into(), 2),
+            // The personal overlay follows the Space and module order (migration 56).
+            ("user_module_state".into(), r#"["s","tasks"]"#.into(), 1),
+            ("user_space_state".into(), "s".into(), 1),
         ]
     );
 }
