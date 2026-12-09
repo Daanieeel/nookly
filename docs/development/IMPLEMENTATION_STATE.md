@@ -12,16 +12,26 @@ Read `AGENTS.md`, `docs/00-index.md` and `collab-e2ee-plan/README.md` first. Pha
 - Versions on this branch: desktop 1.9.0, mobile 1.6.0, server 1.8.0 (one bump for the whole branch). P0 is invisible: CHANGELOG section, no `whats-new.json` entry.
 - Server first: a new synced table is refused by an older server (`unknown table`), the device keeps it dirty and retries. Deploy order is server, then clients.
 
-## P0 plaintext preparation
+## P0 plaintext preparation (done but for the plan hygiene)
 
 - [x] 0a Overlay: `user_entity_state` (pinned, hidden_at), `user_space_state` (position), `user_module_state` (position). Migration 56, synced, backfilled; triggers keep old columns and overlay equal both ways (dual write, old releases see the same pins).
 - [x] 0b Classification: registry scope kind `space` / `account` / `catalog` (replaces `none`), snapshot. `spaces.local_only` left out: it was for the local guest Space of the legacy share conversion, dropped (`07`, no real shares).
 - [~] 0c Dropped (audit thread answer 2026-12-09, owner still to confirm): task statuses and recipe tags are fixed seeded lists nobody can edit, ids wired into the code. They stay one catalog with the same ids everywhere, scope kind `catalog`. Own statuses per Space later as a new feature, born in the Space with a `category`, no migration.
 - [x] 0d Already true: mentions are stored as `mention:<id>` on desktop (`db/mention_keys.rs`, keys turned into ids on save) and phone (`editor/commands.ts`); no migration rewrites old text.
-- [ ] 0e Empty tables: `comments`, `inbox`, `members`, local `move_jobs`, `quarantine`, `archive`; CLI snapshots.
+- [~] 0e Dropped (audit thread 2026-12-09): no column design exists yet, a guessed schema binds append-only migrations, and a synced table created now could push plaintext before P5. Each table is created by the phase that first writes it (`members` P6, `comments` and `inbox` P8 and P9, `quarantine` and `move_jobs` P4 to P6, `archive` P6).
 - [x] FINDINGS 5 already fixed on the server: every ended session is remembered (`drizzle/0008`, trigger) and answered 403 `forbidden` unless signed out from the devices list; test `test/signed-out.test.ts` "keeps its data after a password reset".
-- [ ] Plan hygiene (include the contradictions of FINDINGS 29): fold the plan into `sync-protocol.md`, `server.md`, `06-decisions-log.md`, `07-deferred-scope.md`.
+- [ ] Plan hygiene: after the owner confirms FINDINGS (otherwise the folded text changes again). Include FINDINGS 29 and drop 0c and 0e from `07`.
 - [ ] Checks: lint, format, typecheck, test, `cargo test`, duplication.
+
+## P1 spikes (owner's go: 2026-12-09)
+
+Throwaway code only (scratchpad or `spike/*` branches), nothing lands in the app, nothing is frozen. Each ends in a short report in `collab-e2ee-plan/10-open-items.md`. Measure the format as FINDINGS changes it: `scope_id` as HMAC (11), binary `kd` of 17 B (20), signature with length prefix (34).
+
+- [ ] 4 SQLite for app plus CLI on one file (WAL, `busy_timeout`, concurrent writes, backup with `-wal`/`-shm`).
+- [ ] 5 Per cell overhead of the envelope on real data.
+- [ ] 3 Headless CLI sync without GUI libraries.
+- [ ] 2 One Rust crypto library for desktop, phone and CLI versus three implementations.
+- [ ] 1 HPKE and bulk decrypt speed on Hermes (iOS simulator, about 100,000 cells).
 
 ## Decisions taken while building (tell the owner)
 
