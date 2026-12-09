@@ -13,9 +13,9 @@
   - P1 Rust crypto crate, envelope v1 with FINDINGS changes, test vectors, spec `docs/development/envelope-v1.md` (delegated, worktree).
   - P2 server dual mode: v2 tables, `hello`, push and pull v2 behind env `e2ee` (off), FINDINGS 1 (delegated, worktree).
   - Role matrix: class per synced table and field in the registry, `rules.json`, TS validator, Rust write guard (delegated, worktree).
-  - [x] P1 threat model `docs/development/e2ee-threat-model.md` (commit `2cb032a2`). Its 22 open questions went to the audit thread 2026-12-09 evening; answers pending, fold them into the spec.
+  - [x] P1 threat model `docs/development/e2ee-threat-model.md` (commit `2cb032a2`). Its 22 open questions were answered by the audit thread: FINDINGS "Answers to the threat model gaps" T1 to T22 (commit `9f1e1920`). Buildable now: T1, T2, T4 to T9, T11, T13, T15 to T22 (passed to the crypto and server developers). Waiting for the owner: T3 (signed checkpoints against omission), T10 (user presence for destructive `manage` signatures), T14 (exclude `nookly.db` from device backups).
   - Working assumption for all of them: FINDINGS are applied as written (owner: "beachte diese während deiner umsetzung"); the freeze still waits for the owner and the audit thread.
-- Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`; then the plan hygiene.
+- Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`, decide T3, T10, T14 (FINDINGS answers); then the plan hygiene.
 - Not pushed, no PR yet.
 
 ## How to continue
