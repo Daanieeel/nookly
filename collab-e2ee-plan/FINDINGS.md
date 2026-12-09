@@ -417,3 +417,85 @@ Decision: `05` wins. The published copy is encrypted under a random link key tha
 ### T22. `unknown` against `scope`
 
 Decision: the signed membership log is the version authority, never the sync server. `create` and `rotate` entries carry the highest `v`, suite and `rules_version` allowed in the dataset (owner signed). A cell above that is hostile (`scope`). A cell within it that this client cannot read (newer table, class or `v`) is `unknown`: parked, never discardable by the user, retried after updates. Remove "hostile if the client is current". A hostile member flooding `unknown` cells is limited by the per author byte budget and marker compaction.
+
+## Review of envelope v1 (2026-12-09)
+
+Review of `docs/development/envelope-v1.md` and `crates/nookly-crypto` at commit 4b9d47e0. E1 to E12 answer the 12 open questions of the spec (same numbers), R1 to R3 are findings of the review itself. Verdict: freeze after the two byte changes below.
+
+### Byte changes before the freeze
+
+1. **R1, genesis flag `signed_by_old_key` (sigchain body key 4).** Remove it. The flag is read from the entry itself (`sigchain.rs:645`, `start_over = !signed_by_old_key`), so whoever builds a new chain sets it to 1 and hides "X started over, verify in person". A start over has no older key to sign it (that is the case it exists for), so the flag cannot be verified either. `is_start_over()` becomes a client side fact: the client pinned a genesis hash for that account id earlier and now sees a different genesis (a fork at seq 0). No pin means first contact. Decision 14 and `06` change accordingly.
+2. **E6, snapshot (op 5) plaintext.** Key 4 `state` becomes "inline `state` (at most 512 KiB) or a pointer `{5 blob_id, 6 blob_key, 7 size}`", exactly one of them. The snapshot then reuses the blob stream (chunked, resumable), no larger cell limit. The `content_hash` and the second device ack stay the same.
+
+Everything else below changes behavior or validation, not bytes.
+
+### E1. Blob stream: keep the own construction
+
+Keep. It is the STREAM construction (nonce = random prefix, counter, final flag), proven, and the key is random per blob, so a nonce never repeats under one key. It avoids a libsodium binding on the phone. Add the canonical rules: every non last chunk is exactly `chunk_size` bytes; the last chunk is empty only for an empty blob; the opener rejects a stream whose last chunk is empty after other chunks (otherwise one plaintext has two valid streams). A re-upload or re-encryption always takes a new blob key. T19 is amended: not libsodium `secretstream`.
+
+### E2. Panic safety: unwind everywhere untrusted bytes are parsed
+
+`panic = "abort"` in `apps/desktop/src-tauri/Cargo.toml:229` means one cell that panics kills the app on every start (a poison cell is a permanent denial of service). Set unwinding for the desktop release profile and the phone module, so the per cell catch works. Add a crash guard: the engine records "opening batch (dataset, range)" before a batch; after a crash at start it opens that range cell by cell with the same guard and parks a cell that crashes as `unknown`.
+
+### E3. Reasons from unsigned data
+
+Verify first. Move `ForeignClock` and `LegacySigner` after the signature (the signer is known). Keep `UnknownSigner` before it (nothing to verify with; park as `key`). `WrongDataset` stays early (cheap) but its result is marked unattributed. Add an `attributed: bool` to the result: true only when the signature verified and the dataset matched. Counts per author and "report to owner" use only attributed results, so a server editing headers can never blame an honest member. Vectors change reasons, not bytes.
+
+### E4. Log and sigchain permissions: in the crate
+
+In the crate, as part of `LogState`, a pure state machine: `apply(entry, now_ms)`, `now` from the caller, never a server value. TypeScript and the phone only call it, so there is one implementation. Rules:
+
+- `create`: seq 0, signer is the subject.
+- `add`: an owner signs; the new role is never owner (owners arrive only through `transfer`); at most 10 members; the subject is not a member.
+- `remove`: an owner signs, subject not self (use `leave`). Removing a non owner is immediate. Removing an owner is pending.
+- `leave`: the subject signs; refused for the last owner.
+- `role`: an owner signs; never to owner. Demoting an owner is pending, except a self demotion while another owner remains.
+- `transfer`: signers are `[offering owner, subject]` in that order, subject at least editor, at most 5 owners. One entry with two signatures, so an offer without acceptance cannot exist.
+- `rotate`: an owner signs; `from` is the current epoch; `members` is exactly the current member set computed from the log (add, remove, leave).
+- `space_delete`, `space_restore`: an owner signs; delete with other members is pending.
+- `cancel`: an owner other than the signer of the target, only while the target is pending.
+- `rules`: an owner signs; a hash the receiver does not know is "newer client needed" (`unknown`), never hostile.
+- Pending means: an owner removal, an owner demotion or a Space delete. It takes effect at `target.time + 24 h` (log time) unless a `cancel` sits between them in the log. Cells of that owner stay valid until then (check the cell clock against the effective time).
+- Time rule (E11): an entry written live must be within 1 hour of the receiver's `now`, otherwise it is held (`clock`), and each entry's `time` must not be lower than the previous entry's. A device that catches up on old entries trusts the signed time. This stops an owner shortening the 24 hours with a backdated `time`.
+- `rules` `hash` is SHA-256 over `"nookly/rules/v1" ||` the RFC 8785 canonical JSON of `packages/shared/src/generated/rules.json`; Rust and TypeScript both compute it and a vector pins it.
+  The grants list of a rotate (completeness for guests) stays outside until guests exist (E5). Before merging the pending logic, send the draft to this thread: it is the coup protection.
+
+### E5. Rotation members and grants
+
+`members` is checked in the crate (E4). The completeness of `grants` is not decided now: it is guest only (release E), and the server ACL already refuses a rotation that misses a grant.
+
+### E6. Snapshot size
+
+See the byte changes: inline up to 512 KiB, larger as a blob stream pointer.
+
+### E7. `MAX_WRAP_LEN` 256
+
+Keep the receiver at exactly 80 bytes. The 256 is only the server cap, left for a later suite.
+
+### E8. Mailbox `kind` values
+
+Not frozen in v1. `kind` is data: an unknown kind renders "New activity in Nookly" and is never an error. 0 is invalid. The Collab Planner assigns the numbers with the events list.
+
+### E9. Device names
+
+Keep the 64 byte limit and add validation: NFC normalized UTF-8, no control or format characters (this includes the bidi overrides U+202A to U+202E and U+2066 to U+2069), not empty after trimming. Names appear in approval dialogs, so a name that reorders the dialog text would be a spoofing tool. Validation applies when sealing and when showing.
+
+### E10. Recovery words shortened to four letters
+
+Keep. It is input only: the key is the entropy and nothing else depends on how it was typed. After parsing the app shows the full words again for the confirmation step.
+
+### E11. `time` fields
+
+Acceptable with the rule in E4. A revoke without `trusted_until` cuts at the signer's `time`. A cut that is too early only quarantines cells as `revoked` (adoptable, nothing lost); a cut that is too late is limited to the 1 hour live window. The root signed cut with `trusted_until` is a value the person chooses.
+
+### E12. Maximum clock (year 2286)
+
+Accept. A later `v` can lift it.
+
+### R2. T6 is only half implemented
+
+`check_log` (`envelope.rs:1021`) refuses a removed signer only when the cell's claimed `log_seq` is at or above the removal. A removed member who backdates `log_seq` below it passes. Add a caller supplied arrival to the context: `Arrival::{Live, History}` plus, for history, whether the cell sits before or after the `remove` in server order. A cell of a removed signer is `FromRemoved` when it arrives live after the receiver pinned the removal, or when it sits after the `remove` in server order, whatever its claimed `log_seq`.
+
+### R3. Error text in logs
+
+`reason` and the `Debug` text in the batch output must not contain header values, table, field or primary key names (the logging rule "no envelope field in logs"). Output only the variant name.
