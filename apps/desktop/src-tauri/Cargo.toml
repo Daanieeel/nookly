@@ -105,7 +105,7 @@ zip = "9"
 # Anki packages: the newest ones compress their collection and media with zstd, and a note's
 # checksum is the start of its SHA-1.
 zstd = { version = "0.14", default-features = false }
-sha1 = "0.10"
+sha1 = "0.11"
 spellbook = "0.4"
 md5 = "0.8"
 tracing = "0.1.44"
