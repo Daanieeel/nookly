@@ -21,8 +21,38 @@ pub mod secrets;
 #[cfg(test)]
 mod sync_tests;
 
+use crate::db::DbState;
 use crate::error::AppResult;
 use rusqlite::Connection;
+
+/// How long [`reindex_releasing`] leaves the database alone between two entities, so a
+/// command that is waiting for it gets in before the next entity is taken.
+const REINDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(1);
+
+/// [`reindex`] for one entity at a time, taking the database lock for each and letting go
+/// of it in between. A pull can bring thousands of entities (and a File's text is read
+/// from disk for each); in one go they held the lock for minutes, and opening a page
+/// waited for all of them. `pause` runs between two entities, with the lock free.
+pub fn reindex_releasing(
+    state: &DbState,
+    entity_ids: &[String],
+    mut pause: impl FnMut(),
+) -> AppResult<()> {
+    for id in entity_ids {
+        {
+            let conn = state.conn()?;
+            reindex(&conn, std::slice::from_ref(id))?;
+        }
+        pause();
+    }
+    Ok(())
+}
+
+/// Lets a waiting command take the lock: a released `Mutex` is often taken straight back
+/// by the thread that released it.
+pub fn let_others_in() {
+    std::thread::sleep(REINDEX_PAUSE);
+}
 
 /// Rebuilds what each device derives from synced rows for these entities, after
 /// remote changes landed: the search index (title and body) and the mentions.
