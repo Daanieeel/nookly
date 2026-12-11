@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.8.2 (2026-12-11)
+
+### Fixed
+
+- Fixed pages and notes sometimes taking very long to open right after changes from your other devices arrived.
+
 ## 1.8.1 (2026-12-08)
 
 ### Fixed

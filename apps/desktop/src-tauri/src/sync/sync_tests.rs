@@ -260,3 +260,52 @@ fn an_edit_is_never_dated_before_the_newest_clock_seen() {
         .unwrap();
     assert_eq!(changed_at, ahead);
 }
+
+// Opening a page waited up to two minutes for the one database lock: after a big pull, the
+// reindex held it for every arrived entity in a row.
+#[test]
+fn reindexing_many_entities_lets_other_commands_in_between() {
+    use crate::db::DbState;
+    use std::sync::Mutex;
+
+    let ids: Vec<String> = (0..5).map(|n| format!("arrived-{n}")).collect();
+    let state = DbState(Mutex::new(test_conn()));
+
+    let mut free_between = Vec::new();
+    super::reindex_releasing(&state, &ids, || {
+        free_between.push(state.0.try_lock().is_ok());
+    })
+    .unwrap();
+
+    assert_eq!(free_between, vec![true; ids.len()]);
+}
+
+#[test]
+fn reindexing_in_pieces_still_indexes_every_page() {
+    use crate::db::DbState;
+    use std::sync::Mutex;
+
+    let conn = test_conn();
+    let space = crate::db::spaces::create_space(&conn, "Work".into(), None, "#fff".into()).unwrap();
+    let mut ids = Vec::new();
+    for n in 0..3 {
+        let note =
+            crate::db::notes::create_page(&conn, space.id.clone(), "note", format!("Note {n}"))
+                .unwrap();
+        conn.execute(
+            "INSERT INTO blocks (id, entity_id, position, block_type, content, created_at, updated_at)
+             VALUES (?1, ?2, 0, 'paragraph', ?3, 'now', 'now')",
+            rusqlite::params![format!("b{n}"), note.id, format!("synced zebra{n} text")],
+        )
+        .unwrap();
+        ids.push(note.id);
+    }
+    let state = DbState(Mutex::new(conn));
+    super::reindex_releasing(&state, &ids, || {}).unwrap();
+
+    let conn = state.0.lock().unwrap();
+    for n in 0..3 {
+        let hits = crate::db::search::search(&conn, &format!("zebra{n}"), None).unwrap();
+        assert_eq!(hits.len(), 1, "zebra{n}: {hits:?}");
+    }
+}

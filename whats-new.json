@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.8.2",
+      "date": "2026-12-11",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed pages and notes sometimes taking very long to open right after changes from your other devices arrived."
+        ]
+      }
+    },
+    {
       "version": "1.8.1",
       "date": "2026-12-08",
       "highlights": [],

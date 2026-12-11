@@ -24,8 +24,7 @@ pub fn sync_batch(state: State<DbState>, statements: Vec<Statement>) -> AppResul
 
 #[tauri::command(async)]
 pub fn sync_reindex(state: State<DbState>, entity_ids: Vec<String>) -> AppResult<()> {
-    let conn = state.conn()?;
-    crate::sync::reindex(&conn, &entity_ids)
+    crate::sync::reindex_releasing(&state, &entity_ids, crate::sync::let_others_in)
 }
 
 /// Starts listening for the browser's return from signing in with another account, and says
