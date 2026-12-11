@@ -57,10 +57,10 @@
   "devDependencies": {
     "@nookly/config": "workspace:*",
     "jscpd": "^5.4.3",
-    "knip": "^6.48.0",
+    "knip": "^6.52.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2"
   },
   "overrides": {
