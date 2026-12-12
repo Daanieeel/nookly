@@ -176,6 +176,9 @@ fn open_in(
             now_millis: ctx.now_millis,
             dataset_kind: ctx.kind,
             log: ctx.log.as_ref().map(|(s, _)| s),
+            arrival: nookly_crypto::Arrival::History {
+                after_removal: false,
+            },
         },
     )
 }

@@ -27,9 +27,9 @@ pub mod types;
 pub mod wrap;
 
 pub use envelope::{
-    check_rekey, open_cell, parse_envelope, seal_cell, CellBody, CellContent, CellDraft,
-    CellHeader, DatasetKind, Disposition, NoRoleCheck, OpenContext, OpenError, OpenedCell,
-    ParkReason, QuarantineReason, RoleCheck, RoleViolation,
+    check_rekey, open_cell, open_cell_attributed, parse_envelope, seal_cell, Arrival, CellBody,
+    CellContent, CellDraft, CellHeader, DatasetKind, Disposition, NoRoleCheck, OpenContext,
+    OpenError, OpenResult, OpenedCell, ParkReason, QuarantineReason, RoleCheck, RoleViolation,
 };
 pub use kdf::SecretKey;
 pub use keyring::{Directory, KeyRing};

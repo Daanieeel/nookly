@@ -127,7 +127,10 @@ impl QuarantineReason {
 }
 
 /// Why a cell did not open. [`OpenError::disposition`] says what to do with it.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+///
+/// `Debug` prints only the name of the variant (R3): a failure text goes to logs and must never
+/// carry a header value, a table, field or primary key name.
+#[derive(Clone, PartialEq, Eq, thiserror::Error)]
 pub enum OpenError {
     #[error("envelope over the size limit")]
     TooLarge,
@@ -169,7 +172,7 @@ pub enum OpenError {
     UnknownTable,
     #[error("rekey does not match the local cell")]
     RekeyMismatch,
-    #[error("clock is {ahead_ms} ms ahead of this device's time")]
+    #[error("clock is ahead of this device's time")]
     ClockAhead { ahead_ms: u64 },
     #[error("signing device is revoked from this clock on")]
     Revoked,
@@ -189,7 +192,47 @@ pub enum OpenError {
     Internal,
 }
 
+impl std::fmt::Debug for OpenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
 impl OpenError {
+    /// The name of the variant and nothing else: what batch output and logs may say (R3).
+    pub fn name(&self) -> &'static str {
+        match self {
+            OpenError::TooLarge => "TooLarge",
+            OpenError::Malformed(_) => "Malformed",
+            OpenError::UnknownVersion => "UnknownVersion",
+            OpenError::UnknownClass => "UnknownClass",
+            OpenError::UnknownOp => "UnknownOp",
+            OpenError::WrongDataset => "WrongDataset",
+            OpenError::UnknownSigner => "UnknownSigner",
+            OpenError::LegacySigner => "LegacySigner",
+            OpenError::ForeignClock => "ForeignClock",
+            OpenError::BadSignature => "BadSignature",
+            OpenError::MissingKey => "MissingKey",
+            OpenError::Decrypt => "Decrypt",
+            OpenError::BadPlaintext => "BadPlaintext",
+            OpenError::BadPadding => "BadPadding",
+            OpenError::Shape => "Shape",
+            OpenError::RidMismatch => "RidMismatch",
+            OpenError::FidMismatch => "FidMismatch",
+            OpenError::Role => "Role",
+            OpenError::UnknownTable => "UnknownTable",
+            OpenError::RekeyMismatch => "RekeyMismatch",
+            OpenError::ClockAhead { .. } => "ClockAhead",
+            OpenError::Revoked => "Revoked",
+            OpenError::AboveLogLimit => "AboveLogLimit",
+            OpenError::SuiteMismatch => "SuiteMismatch",
+            OpenError::LogFork => "LogFork",
+            OpenError::SelfMismatch => "SelfMismatch",
+            OpenError::FromRemoved => "FromRemoved",
+            OpenError::Internal => "Internal",
+        }
+    }
+
     /// `true` for a [`OpenError::ClockAhead`] that stays held until an owner adopts the cell
     /// (more than 24 hours ahead), `false` when time passing releases it.
     pub fn needs_adoption(&self) -> bool {
@@ -931,6 +974,19 @@ pub enum DatasetKind {
     Shared,
 }
 
+/// How a cell reached the receiver, for the removed signer check (R2, T6). The caller knows it:
+/// the crate never reads server order itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arrival {
+    /// Pushed or pulled as new after the receiver pinned the log. A cell of a signer the pinned
+    /// log already removed is `FromRemoved`, whatever `log_seq` it claims.
+    Live,
+    /// Read from the dataset's history (a new device, a catch up). `after_removal` is whether
+    /// the cell lies after the signer's `remove` entry in server order. The caller splits a
+    /// batch at every pinned removal so one flag is right for all cells of the batch.
+    History { after_removal: bool },
+}
+
 /// What a receiver needs to open cells of one dataset.
 pub struct OpenContext<'a> {
     pub keys: &'a KeyRing,
@@ -942,6 +998,22 @@ pub struct OpenContext<'a> {
     /// The pinned membership log: version authority, suite per epoch, removals, fork check.
     /// Without it only the checks that need no log run; real callers always pass it.
     pub log: Option<&'a LogState>,
+    /// How the cells reached the receiver (R2).
+    pub arrival: Arrival,
+}
+
+/// The result of opening one cell with its attribution (E3).
+///
+/// `attributed` is true only after the signature verified and the dataset matched: then the
+/// failure (or success) is the signer's own doing. A failure decided from header bytes nobody
+/// has verified (`WrongDataset`, `UnknownSigner`, `LegacySigner`, a bad signature, a malformed
+/// or oversized envelope) is not: a server can edit those, so it never counts against an
+/// author and is never a reason to "report to owner". Counts per author use only attributed
+/// results.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenResult {
+    pub result: Result<OpenedCell, OpenError>,
+    pub attributed: bool,
 }
 
 /// A cell that passed every check.
@@ -982,6 +1054,27 @@ fn read_header(aad: &[u8], log: Option<&LogState>) -> Result<CellHeader, OpenErr
 
 /// Verifies, decrypts and checks one cell.
 pub fn open_cell(bytes: &[u8], ctx: &OpenContext<'_>) -> Result<OpenedCell, OpenError> {
+    open_cell_attributed(bytes, ctx).result
+}
+
+/// [`open_cell`] with the attribution of the result (E3).
+///
+/// Order: size and structure, version, dataset, signer lookup (`UnknownSigner` parks as `key`,
+/// there is nothing to verify with), the signature, and only then every reason that reads the
+/// header as the signer's word (clock device, revocation, clock, log, keys, plaintext). A legacy
+/// device has no signing key, so its cell cannot be verified: `LegacySigner` is decided before
+/// the signature and is unattributed.
+pub fn open_cell_attributed(bytes: &[u8], ctx: &OpenContext<'_>) -> OpenResult {
+    let mut attributed = false;
+    let result = open_checked(bytes, ctx, &mut attributed);
+    OpenResult { result, attributed }
+}
+
+fn open_checked(
+    bytes: &[u8],
+    ctx: &OpenContext<'_>,
+    attributed: &mut bool,
+) -> Result<OpenedCell, OpenError> {
     let raw = split_envelope(bytes)?;
     let h = read_header(&raw.aad, ctx.log)?;
     let env = ParsedEnvelope {
@@ -1000,20 +1093,21 @@ pub fn open_cell(bytes: &[u8], ctx: &OpenContext<'_>) -> Result<OpenedCell, Open
         .get(&h.device_id)
         .ok_or(OpenError::UnknownSigner)?;
     let public = signer.signing_key.ok_or(OpenError::LegacySigner)?;
+    if !env.verify(&public) {
+        return Err(OpenError::BadSignature);
+    }
+    // Everything below trusts the header: it is signed by a known device of this dataset.
+    *attributed = true;
     // FINDINGS 21: the clock's device belongs to the signer's account.
     match ctx.directory.get(&h.clock.device) {
         Some(device) if device.account == signer.account => {}
         _ => return Err(OpenError::ForeignClock),
     }
-    if !env.verify(&public) {
-        return Err(OpenError::BadSignature);
-    }
-    // Everything below trusts the header: it is signed by a known device.
     if signer.revoked_from.is_some_and(|cut| h.clock >= cut) {
         return Err(OpenError::Revoked);
     }
     check_clock(h, ctx)?;
-    let log_ref = check_log(h, &signer.account, ctx.log)?;
+    let log_ref = check_log(h, &signer.account, ctx.log, ctx.arrival)?;
     let key = ctx
         .keys
         .cell_key(h.epoch, &h.kd, h.scope_id.as_ref())
@@ -1070,11 +1164,16 @@ fn check_clock(h: &CellHeader, ctx: &OpenContext<'_>) -> Result<(), OpenError> {
 }
 
 /// The checks against the pinned log: the log reference (T4), the suite of the epoch (T18),
-/// and a signer the log already removed (T6).
+/// and a signer the log already removed (T6, R2).
+///
+/// A removed signer's cell is refused when it arrives live after the receiver pinned the
+/// removal, when it lies after the `remove` in server order, or when it claims a `log_seq` at or
+/// after the removal. Without the arrival a removed member could backdate `log_seq`.
 fn check_log(
     h: &CellHeader,
     account: &Id16,
     log: Option<&LogState>,
+    arrival: Arrival,
 ) -> Result<Option<LogRef>, OpenError> {
     let Some(log) = log else { return Ok(None) };
     if let Some(limits) = log.limits_at(h.epoch) {
@@ -1082,8 +1181,14 @@ fn check_log(
             return Err(OpenError::SuiteMismatch);
         }
     }
-    if log.removed_at(account).is_some_and(|seq| h.log_seq >= seq) {
-        return Err(OpenError::FromRemoved);
+    if let Some(seq) = log.removed_at(account) {
+        let after_removal = match arrival {
+            Arrival::Live => true,
+            Arrival::History { after_removal } => after_removal,
+        };
+        if after_removal || h.log_seq >= seq {
+            return Err(OpenError::FromRemoved);
+        }
     }
     let log_ref = log.check_ref(h.log_seq, &h.log_hash);
     if log_ref == LogRef::Fork {

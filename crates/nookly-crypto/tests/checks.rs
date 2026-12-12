@@ -6,8 +6,8 @@ mod common;
 use common::Fixture;
 use nookly_crypto::cbor::Value;
 use nookly_crypto::envelope::{
-    aad_key, parse_envelope, seal_parts, BlobPointer, DatasetKind, SnapshotBody, SnapshotState,
-    YjsBody, MAX_SNAPSHOT_INLINE_LEN,
+    aad_key, parse_envelope, seal_parts, Arrival, BlobPointer, DatasetKind, SnapshotBody,
+    SnapshotState, YjsBody, MAX_SNAPSHOT_INLINE_LEN,
 };
 use nookly_crypto::log::{
     EpochLimits, LogEntry, LogOp, LogState, RemoveReason, Role, Rotation, GENESIS_PREV_HASH,
@@ -507,4 +507,100 @@ fn a_snapshot_holds_its_state_inline_or_as_a_blob_pointer() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_removed_signer_cannot_backdate_log_seq_past_the_removal() {
+    // R2 (T6): the claimed `log_seq` is the writer's word. What counts is how the cell arrived.
+    let fx = Fixture::new();
+    let (mut log, entries) = log_with(&fx, LIMITS);
+    let remove = LogEntry {
+        seq: 3,
+        prev_hash: entries[2].hash(),
+        op: LogOp::Remove {
+            reason: RemoveReason::Removed,
+        },
+        subject: Some(fx.account),
+        role: None,
+        epoch: 1,
+        ..entries[0].clone()
+    };
+    log.apply(&remove).unwrap();
+    // The removed member claims it still saw entry 2.
+    let mut backdated = fx.upsert();
+    (backdated.log_seq, backdated.log_hash) = (2, entries[2].log_hash());
+    let env = fx.seal(&backdated, "backdated");
+    let open = |arrival: Arrival| {
+        open_cell(
+            &env,
+            &OpenContext {
+                log: Some(&log),
+                arrival,
+                ..fx.context(&fx.keys)
+            },
+        )
+    };
+    // Live, after the receiver pinned the removal: refused.
+    let live = open(Arrival::Live).unwrap_err();
+    assert_eq!(
+        (live.clone(), live.reason()),
+        (OpenError::FromRemoved, "role")
+    );
+    // History after the removal in server order: refused.
+    assert_eq!(
+        open(Arrival::History {
+            after_removal: true
+        })
+        .unwrap_err(),
+        OpenError::FromRemoved
+    );
+    // History before the removal in server order: a real change from before, it applies.
+    assert!(open(Arrival::History {
+        after_removal: false
+    })
+    .is_ok());
+    // A claimed log_seq at or after the removal is refused in every arrival.
+    let mut claims_after = fx.upsert();
+    (claims_after.log_seq, claims_after.log_hash) = (3, remove.log_hash());
+    let env = fx.seal(&claims_after, "claims-after");
+    for arrival in [
+        Arrival::Live,
+        Arrival::History {
+            after_removal: false,
+        },
+    ] {
+        let result = open_cell(
+            &env,
+            &OpenContext {
+                log: Some(&log),
+                arrival,
+                ..fx.context(&fx.keys)
+            },
+        );
+        assert_eq!(result.unwrap_err(), OpenError::FromRemoved, "{arrival:?}");
+    }
+    // A member the log never removed is not touched by the arrival.
+    let mut other = fx.upsert();
+    (other.log_seq, other.log_hash) = (2, entries[2].log_hash());
+    other.device_id = fx.foreign_device;
+    other.clock = Clock {
+        device: fx.foreign_device,
+        ..other.clock
+    };
+    let env = seal_cell(
+        &fx.keys,
+        &other,
+        &fx.foreign_signer,
+        &mut common::rng("other"),
+    )
+    .unwrap();
+    let result = open_cell(
+        &env,
+        &OpenContext {
+            log: Some(&log),
+            arrival: Arrival::Live,
+            ..fx.context(&fx.keys)
+        },
+    );
+    assert!(result.is_ok(), "{result:?}");
 }

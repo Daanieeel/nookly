@@ -109,6 +109,9 @@ impl Fixture {
             now_millis: Self::NOW,
             dataset_kind: nookly_crypto::envelope::DatasetKind::Shared,
             log: None,
+            arrival: nookly_crypto::envelope::Arrival::History {
+                after_removal: false,
+            },
         }
     }
 

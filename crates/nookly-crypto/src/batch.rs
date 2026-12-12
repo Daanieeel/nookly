@@ -10,13 +10,15 @@
 //!
 //! Input: `count` times `u32be(len) || envelope`. Output, one record per input in order:
 //! `status u8 || u32be(len) || payload`, status 0 with the CBOR of the opened cell
-//! ([`OpenedCell::to_cbor`]), status 1 with the CBOR map `{1: reason, 2: error}` (reason is
-//! `decrypt`, `scope`, `role`, `unknown` or `key`).
+//! ([`OpenedCell::to_cbor`]), status 1 with the CBOR map `{1: reason, 2: error name, 3: attributed 0 or 1}` (reason is `decrypt`, `scope`, `role`,
+//! `unknown`, `clock`, `fork`, `revoked` or `key`; the name is the variant only, R3).
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::cbor::{self, Value};
-use crate::envelope::{open_cell, CellBody, OpenContext, OpenError, OpenedCell, SnapshotState};
+use crate::envelope::{
+    open_cell_attributed, CellBody, OpenContext, OpenError, OpenResult, OpenedCell, SnapshotState,
+};
 use crate::fields;
 
 pub const MAX_BATCH_CELLS: usize = 500;
@@ -32,17 +34,16 @@ pub enum BatchError {
 }
 
 /// Opens every envelope; one result per envelope, in order. One bad cell never stops the rest.
-pub fn open_cells(
-    envelopes: &[&[u8]],
-    ctx: &OpenContext<'_>,
-) -> Vec<Result<OpenedCell, OpenError>> {
-    envelopes
-        .iter()
-        .map(|env| {
-            catch_unwind(AssertUnwindSafe(|| open_cell(env, ctx)))
-                .unwrap_or(Err(OpenError::Internal))
-        })
-        .collect()
+pub fn open_cells(envelopes: &[&[u8]], ctx: &OpenContext<'_>) -> Vec<OpenResult> {
+    envelopes.iter().map(|env| open_guarded(env, ctx)).collect()
+}
+
+/// One cell with a panic caught: a bug becomes that cell's `Internal` error, unattributed.
+pub fn open_guarded(envelope: &[u8], ctx: &OpenContext<'_>) -> OpenResult {
+    catch_unwind(AssertUnwindSafe(|| open_cell_attributed(envelope, ctx))).unwrap_or(OpenResult {
+        result: Err(OpenError::Internal),
+        attributed: false,
+    })
 }
 
 /// Frames envelopes as [`open_cells_framed`] reads them.
@@ -78,14 +79,15 @@ fn split(input: &[u8]) -> Result<Vec<&[u8]>, BatchError> {
 pub fn open_cells_framed(input: &[u8], ctx: &OpenContext<'_>) -> Result<Vec<u8>, BatchError> {
     let envelopes = split(input)?;
     let mut out = Vec::new();
-    for result in open_cells(&envelopes, ctx) {
-        let (status, payload) = match result {
+    for opened in open_cells(&envelopes, ctx) {
+        let (status, payload) = match opened.result {
             Ok(cell) => (0u8, cell.to_cbor()),
             Err(err) => (
                 1u8,
                 cbor::encode(&Value::Map(vec![
                     fields::text(1, err.reason()),
-                    fields::text(2, &format!("{err:?}")),
+                    fields::text(2, err.name()),
+                    fields::uint(3, u64::from(opened.attributed)),
                 ])),
             ),
         };
