@@ -132,14 +132,16 @@ Shape rules (a header that breaks one is malformed):
 
 All plaintexts are deterministic CBOR maps whose last entry (key 5) is a zero pad.
 
-| Op                                  | Keys                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 1 upsert, 3 rekey with a field      | 1 `table` text, 2 `pk` array of text, 3 `field` text, 4 `value` bstr, 5 `pad`                     |
-| 2 tombstone, 3 rekey of a tombstone | 1, 2 and 5 only: field and value are absent together                                              |
-| 4 yjs_update                        | 1 `update_id` bstr 16, 2 `update` bstr (at most 512 KiB), 5 `pad`                                 |
-| 5 snapshot                          | 1 `snapshot_id` bstr 16, 2 `state_vector` bstr, 3 `content_hash` bstr 32, 4 `state` bstr, 5 `pad` |
+| Op                                  | Keys                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1 upsert, 3 rekey with a field      | 1 `table` text, 2 `pk` array of text, 3 `field` text, 4 `value` bstr, 5 `pad`                |
+| 2 tombstone, 3 rekey of a tombstone | 1, 2 and 5 only: field and value are absent together                                         |
+| 4 yjs_update                        | 1 `update_id` bstr 16, 2 `update` bstr (at most 512 KiB), 5 `pad`                            |
+| 5 snapshot                          | 1 `snapshot_id` bstr 16, 2 `state_vector` bstr, 3 `content_hash` bstr 32, 4 `state`, 5 `pad` |
 
 `value` is the sync engine's encoding of the value (its JSON text today). The crate keeps it opaque.
+
+**Snapshot `state`** (E6) is exactly one of two shapes under key 4: a byte string with the Yjs state inline (at most 512 KiB, `MAX_SNAPSHOT_INLINE_LEN`), or a pointer map `{5 blob_id (16), 6 blob_key (32), 7 size (uint, plaintext bytes)}` to a blob stream (see Blob streams) for a bigger state. Any other type, a pointer with a missing, extra or wrongly sized key, or an inline state over the limit is refused (`BadPlaintext`, `TooLarge` for the inline limit). `content_hash` and the second device ack work the same for both shapes.
 
 **Content rules**: `table` and `field` are 1 to 64 bytes. `pk` has 1 to 4 parts of 1 to 512 bytes each. `field` and `value` are both present or both absent.
 
@@ -160,12 +162,12 @@ All plaintexts are deterministic CBOR maps whose last entry (key 5) is a zero pa
 1. Envelope longer than 1 MiB + 1024, or `ct` over 1 MiB: `TooLarge`. Not four byte strings, nonce not 24, signature not 64, `ct` under 16: `Malformed`.
 2. Read the header. Wrong `v` or `suite`: `UnknownVersion`, or `AboveLogLimit` when the pinned log's newest limits are lower than the cell's (T22). Unknown class: `UnknownClass`. Unknown op: `UnknownOp`. A non canonical header, a missing or unknown key, wrong lengths or a shape rule broken: `Malformed`.
 3. `dataset` differs from the receiver's: `WrongDataset`.
-4. Signing device not in the directory: `UnknownSigner`. Device without a signing key (`legacy_device`): `LegacySigner`.
-5. The clock's device must belong to the signer's account (FINDINGS 21): else `ForeignClock`.
-6. Signature does not verify: `BadSignature`.
+4. Signing device not in the directory: `UnknownSigner` (nothing to verify with, parked as `key`). Device without a signing key (`legacy_device`): `LegacySigner`.
+5. Signature does not verify: `BadSignature`. From here on the header is the signer's own word and the result is attributed (E3).
+6. The clock's device must belong to the signer's account (FINDINGS 21): else `ForeignClock`.
 7. Device revoked and the cell's clock is at or above the cut: `Revoked` (T11).
 8. Clock further ahead of the receiver's own time than 1 hour (shared dataset) or 24 hours (personal): `ClockAhead` (T2). The receiver's time is never a server value (T5).
-9. With a pinned log: the epoch's suite must be the cell's suite (`SuiteMismatch`, T18); the signer's account must not have been removed at or before `log_seq` (`FromRemoved`, T6); a `log_hash` that differs from the pinned entry at `log_seq` is `LogFork` (T4); a `log_seq` the log has not reached is accepted and reported as `LogRef::Ahead` for the caller to pull the log.
+9. With a pinned log: the epoch's suite must be the cell's suite (`SuiteMismatch`, T18); a signer whose account the pinned log removed is `FromRemoved` (T6, R2): when the cell arrives `Live` (after the receiver pinned the removal), when it is `History` and lies after the `remove` in server order, or when its claimed `log_seq` is at or after the removal. The claimed `log_seq` alone never clears a cell; a `log_hash` that differs from the pinned entry at `log_seq` is `LogFork` (T4); a `log_seq` the log has not reached is accepted and reported as `LogRef::Ahead` for the caller to pull the log.
 10. No key for the epoch, domain or item: `MissingKey`.
 11. AEAD open fails: `Decrypt`. Plaintext malformed: `BadPlaintext`. Padding wrong: `BadPadding`. Content out of limits: `BadPlaintext`. Yjs update over 512 KiB: `TooLarge`.
 12. `rid` does not match: `RidMismatch`. Field present on only one side (plaintext against header): `Shape`. `fid` does not match: `FidMismatch`.
@@ -173,6 +175,10 @@ All plaintexts are deterministic CBOR maps whose last entry (key 5) is a zero pa
 14. The role check supplied by the caller (`RoleCheck`, generated from the schema registry) gives `Role` or `UnknownTable`.
 
 The result is an `OpenedCell`: header, decoded body, the signer's account from the directory (never the server's stamp, FINDINGS 22), `ct_hash`, and `log_ref`.
+
+**Attribution** (E3). `open_cell_attributed` returns an `OpenResult { result, attributed }`; `open_cell` is the same without the flag. `attributed` is true only after the signature verified (step 5) and the dataset matched (step 3). A failure before that point reads header bytes nobody has verified, and a server can edit them, so it is unattributed: `TooLarge` and `Malformed` of the envelope, the version errors, `WrongDataset`, `UnknownSigner`, `LegacySigner`, `BadSignature` and `Internal`. Counts per author and "report to owner" use only attributed results. `LegacySigner` cannot be moved behind the signature check because a legacy device has no key to verify with: it stays at step 4 and is unattributed.
+
+**Arrival** (R2). The context carries `arrival`: `Live`, or `History { after_removal }`, where `after_removal` says whether the cell lies after the signer's `remove` entry in server order. The caller knows both, the crate never reads server order. A batch is one flag: the engine splits a history range at every pinned `remove`, so each batch lies fully before or fully after the removals it contains.
 
 **Rekey** is two steps (the hardening list of `02`): `open_cell` checks it like any cell, then `check_rekey(opened, local_ct_hash, local_clock, local_value)` requires op 3, `prev_ct_hash` equal to the hash of the ciphertext held locally, the same clock and the same value. Otherwise `RekeyMismatch` (reason `decrypt`). Whether the signer may rekey (an owner) is the `RoleCheck`.
 
@@ -191,11 +197,11 @@ The result is an `OpenedCell`: header, decoded body, the signer's account from t
 | `fork`    | quarantine until an owner resolves it                            | `LogFork`                                                                                                                                                                                      |
 | `revoked` | quarantine, adoptable by re-signing with a trusted device        | `Revoked`                                                                                                                                                                                      |
 
-`Internal` is the batch API's result for a cell whose opening panicked (see Batch API). Seal errors are separate: `SealError::{Content, Shape, MissingKey, TooLarge}`.
+`Internal` is the batch API's result for a cell whose opening panicked (see Batch API). The `Debug` text of `OpenError` is the name of the variant only (`OpenError::name()`), and `ClockAhead` does not print its number: error text goes to logs and must never carry a header value, a table, field or primary key name (R3). Seal errors are separate: `SealError::{Content, Shape, MissingKey, TooLarge}`.
 
 ## Key wraps
 
-HPKE base mode (RFC 9180), suite DHKEM(X25519, HKDF-SHA256) with HKDF-SHA256 and ChaCha20-Poly1305. A wrap is `enc (32) || ct (48)` = 80 bytes: the encapsulated key, the 32 byte secret and the tag. Receivers open only exactly 80 bytes.
+HPKE base mode (RFC 9180), suite DHKEM(X25519, HKDF-SHA256) with HKDF-SHA256 and ChaCha20-Poly1305. A wrap is `enc (32) || ct (48)` = 80 bytes: the encapsulated key, the 32 byte secret and the tag. Receivers open only exactly 80 bytes (E7: `MAX_WRAP_LEN` of 256 is only the server's cap, left for a later suite).
 
 ```
 info = frame("nookly/hpke/v1", [purpose])
@@ -232,13 +238,13 @@ body = { 1 v, 2 suite, 3 purpose, 4 scope, 5 generation, 6 recipient, 7 recipien
 
 12 words of the BIP39 English list (FINDINGS 36). 128 bits of entropy plus a 4 bit checksum (the first 4 bits of `SHA-256(entropy)`), read 11 bits per word, most significant bit first. Only the encoding is BIP39: the entropy is the key material, with no BIP39 passphrase and no PBKDF2 seed. No password hash is used, because the input is 128 bits of random data. Keys come from the two HKDF labels in the key schedule.
 
-`RecoveryKey::parse` accepts any case and any whitespace, and a word of four letters or more may be shortened to its first four letters when that is unique. Errors: `WordCount(n)`, `UnknownWord { position (from 1), suggestions }` (up to 5 words that share the first four letters or are one edit away), `Checksum`.
+`RecoveryKey::parse` accepts any case and any whitespace, and a word of four letters or more may be shortened to its first four letters when that is unique (E10: kept, it is input only, the key is the entropy and nothing else depends on how it was typed). `RecoveryKey::parse_with_words` also returns the 12 full words that were understood, so the app can show them again for the confirmation step. Errors: `WordCount(n)`, `UnknownWord { position (from 1), suggestions }` (up to 5 words that share the first four letters or are one edit away), `Checksum`.
 
 ## Identity, devices and pairing
 
 - **Identity**: an X25519 key (wraps) and an Ed25519 key (signatures). `to_bytes` is `x25519 secret || ed25519 seed`, 64 bytes, kept in an ARK box.
 - **Pairing code** (T8): `SHA-256(frame("nookly/pairing/v1", ed25519 public, x25519 public))` is the commitment; the code a QR or a long typed code carries is its first 16 bytes. Verification is constant time. The typed short code through a PAKE is not part of the crate.
-- **Device name** (T15): `seal_box(device name key, aad = frame("nookly/device-name/v1", device), name)`, 1 to 64 bytes, so a box is at most 104 bytes (the sigchain allows 128).
+- **Device name** (T15, E9): `seal_box(device name key, aad = frame("nookly/device-name/v1", device), name)`, 1 to 64 bytes of UTF-8, so a box is at most 104 bytes (the sigchain allows 128). `clean_device_name` trims, normalises to NFC and then checks: not empty, at most 64 bytes, no control (Unicode category Cc) or format character (Cf, this includes the bidi overrides U+202A to U+202E, the isolates U+2066 to U+2069 and the zero width characters), and no line or paragraph separator (U+2028, U+2029). Sealing seals the cleaned name and refuses one that fails; opening validates again and returns nothing for a name another client sealed without the checks. Names appear in approval dialogs, so one that reorders or hides text would be a spoofing tool.
 
 ## Membership log
 
@@ -342,7 +348,7 @@ A `device_revoke` without `trusted_until` cuts at `Clock { millis: entry.time, c
 
 ### Blob streams
 
-A blob is cut into chunks of `chunk_size` (1 to 1,048,576 bytes, 1 MiB by default). Every chunk but the last holds exactly `chunk_size` bytes; the last holds 0 to `chunk_size` (an empty blob is one empty last chunk). The key is a random 32 byte blob key kept in the encrypted referencing row. The stream header is 16 random bytes stored next to the blob.
+A blob is cut into chunks of `chunk_size` (1 to 1,048,576 bytes, 1 MiB by default). The stream is canonical (E1), so one plaintext has exactly one valid stream: every chunk but the last holds exactly `chunk_size` bytes; the last holds 1 to `chunk_size` bytes and is empty only for an empty blob, which is one empty last chunk. The sealer refuses an empty last chunk after other chunks and the opener fails it with `ChunkLength`. The key is a random 32 byte blob key kept in the encrypted referencing row (or in a snapshot pointer). A new upload, a re-upload and a re-encryption always take a new blob key and a new stream header, so a nonce never repeats under one key. The stream header is 16 random bytes stored next to the blob.
 
 ```
 nonce(24) = header (16) || u32be(index) || last (1: 0 or 1) || 00 00 00
@@ -350,7 +356,7 @@ aad       = frame("nookly/blob-chunk/v1", dataset, blob_id, u32be(chunk_size), h
 chunk     = XChaCha20-Poly1305(blob key, nonce, aad, plaintext)    (16 bytes longer than the plaintext)
 ```
 
-`index` starts at 0 and grows after every chunk but the last. Reordering, dropping, repeating, cutting off or changing a chunk fails to open. `BlobOpener::finish` fails with `Truncated` unless the last chunk was opened. Errors: `ChunkSize`, `ChunkLength`, `Finished`, `Open`, `Truncated`, `TooMany`.
+`index` starts at 0 and grows after every chunk but the last. Reordering, dropping, repeating, cutting off or changing a chunk fails to open. `BlobOpener::finish` fails with `Truncated` unless the last chunk was opened. The construction is the STREAM scheme (random nonce prefix, a counter and a final flag) on XChaCha20-Poly1305; it is not libsodium `secretstream`, which keeps phones free of a libsodium binding (E1, T19 amended). Errors: `ChunkSize`, `ChunkLength`, `Finished`, `Open`, `Truncated`, `TooMany`.
 
 ### Blob manifest
 
@@ -371,12 +377,12 @@ HPKE (same suite as wraps) sealed to the recipient's notification public key, at
 ```
 info  = frame("nookly/mailbox-info/v1")
 aad   = frame("nookly/mailbox-aad/v1", dataset, entry_id, recipient public key)
-inner = CBOR { 1 sender_device (16), 2 kind (uint, at most 255), 3 payload, 4 sig (64) }
+inner = CBOR { 1 sender_device (16), 2 kind (uint, 1 to 255), 3 payload, 4 sig (64) }
 sig   = Ed25519(sender device key, "nookly/mailbox-sender/v1" || u32be(len(statement)) || statement)
 statement = frame(recipient public key, dataset, entry_id, [kind], SHA-256(payload))
 ```
 
-So an entry never replays to another recipient, dataset or entry id (T16). The receiver opens it, finds the sender's key from its pinned directory (`UnknownSender` when missing), and verifies the signature. Errors: `TooLarge`, `Malformed`, `Open`, `UnknownSender`, `Signature`. Entries up to 2048 bytes are pushed inline and larger ones only by id (`MAILBOX_INLINE_MAX`); the crate only exports that constant.
+So an entry never replays to another recipient, dataset or entry id (T16). The receiver opens it, finds the sender's key from its pinned directory (`UnknownSender` when missing), and verifies the signature. Errors: `TooLarge`, `Malformed`, `Open`, `UnknownSender`, `Signature`. `kind` is data and its values are not frozen in v1 (E8): the Collab Planner assigns the numbers with the events list, a receiver shows "New activity in Nookly" for a kind it does not know and never treats it as an error, and 0 is invalid (`Malformed`, when sealing and when opening). Entries up to 2048 bytes are pushed inline and larger ones only by id (`MAILBOX_INLINE_MAX`); the crate only exports that constant.
 
 ## Limits
 
@@ -387,13 +393,14 @@ So an entry never replays to another recipient, dataset or entry id (T16). The r
 | Table or field name                | 64 bytes                   | `MAX_NAME_LEN`                            |
 | Primary key                        | 4 parts of 512 bytes       | `MAX_PK_PARTS`, `MAX_PK_PART_LEN`         |
 | Yjs update                         | 512 KiB                    | `MAX_YJS_UPDATE_LEN`                      |
+| Snapshot state, inline             | 512 KiB                    | `MAX_SNAPSHOT_INLINE_LEN`                 |
 | Padding                            | multiple of 32 below 4096  | `PAD_TO`, `PAD_BELOW`                     |
 | Clock ahead, shared dataset        | 1 hour                     | `MAX_CLOCK_AHEAD_SHARED_MS`               |
 | Clock ahead, personal dataset      | 24 hours                   | `MAX_CLOCK_AHEAD_PERSONAL_MS`             |
 | Clock ahead, needs adoption        | above 24 hours             | `CLOCK_ADOPT_AHEAD_MS`                    |
 | Log entry, key ack, sigchain entry | 4096 bytes                 | `MAX_LOG_ENTRY_LEN`, `MAX_ENTRY_LEN`      |
 | Device name, sealed name           | 64 bytes, 128 bytes        | `MAX_DEVICE_NAME_LEN`, `MAX_NAME_BOX_LEN` |
-| Wrap                               | exactly 80 bytes (cap 256) | `WRAP_LEN`, `MAX_WRAP_LEN`                |
+| Wrap                               | exactly 80 bytes (cap 256) | `WRAP_LEN`, `MAX_WRAP_LEN` (E7)           |
 | Blob chunk                         | 1 MiB                      | `BLOB_CHUNK_SIZE`                         |
 | Awareness frame                    | 2048 bytes                 | `MAX_AWARENESS_LEN`                       |
 | Mailbox entry                      | 4096 bytes (inline 2048)   | `MAX_MAILBOX_LEN`, `MAILBOX_INLINE_MAX`   |
@@ -411,17 +418,18 @@ The phone calls `open_cells_framed` through an Expo module so the bridge is cros
 input  = count times ( u32be(len) || envelope )          at most 500 cells and 8 MiB
 output = count times ( status u8 || u32be(len) || payload ) in input order
          status 0: payload = OpenedCell CBOR
-         status 1: payload = CBOR { 1: reason text, 2: error text }
+         status 1: payload = CBOR { 1: reason text, 2: error name text, 3: attributed (uint 0 or 1) }
 ```
 
 Contract:
 
 - `open_cells_framed(input, ctx) -> Result<Vec<u8>, BatchError>` returns `Err(TooLarge)` for more than 8 MiB or more than 500 cells and `Err(Framing)` for a length that does not fit the bytes left or a cut off length. That is the whole batch failing; no partial output.
 - Every length is checked against what is left. The function never panics on any input (random and mutated input is fuzzed in the tests); an envelope over the limit is a status 1 record (`scope`), not an error of the batch.
-- One bad cell never stops the rest. A cell that fails is a status 1 record. Even a bug that panics inside one cell is caught and reported as that cell's `Internal` error (`unknown`, kept and retried after an update). The catch needs panics to unwind: see Open questions.
-- `reason` is one of `decrypt`, `scope`, `role`, `unknown`, `clock`, `fork`, `revoked` or `key`. The second field is the Rust `Debug` text of the error for logs, not a stable format.
+- One bad cell never stops the rest. A cell that fails is a status 1 record. Even a bug that panics inside one cell is caught and reported as that cell's `Internal` error (`unknown`, unattributed, kept and retried after an update). The catch needs panics to unwind (E2): the desktop release profile no longer sets `panic = "abort"`, a crate test pins that, and the phone module must build the crate with unwinding too.
+- `reason` is one of `decrypt`, `scope`, `role`, `unknown`, `clock`, `fork`, `revoked` or `key`. The second field is the name of the error variant and nothing else (R3: never a header value, table, field or primary key name), the third is the attribution of the failure (E3, see Receiver order).
+- The context carries the `arrival` for the whole batch (R2, see Receiver order).
 
-`OpenedCell` CBOR keys: 1 `rid`, 2 `fid` (empty for none), 3 `scope_id` (empty for none), 4 `class`, 5 `op`, 6 `epoch`, 7 `kd`, 8 `clock`, 9 `base_clock` (absent if none), 10 `log_seq`, 11 `device_id`, 12 `signer_account`, 13 `ct_hash`, 14 `log_hash`. A row adds 15 `table`, 16 `pk`, and 17 `field` and 18 `value` (absent for tombstones). A Yjs update adds 19 `update_id` and 20 `update`. A snapshot adds 21 `snapshot_id`, 22 `state_vector`, 23 `content_hash` and 24 `state`.
+`OpenedCell` CBOR keys: 1 `rid`, 2 `fid` (empty for none), 3 `scope_id` (empty for none), 4 `class`, 5 `op`, 6 `epoch`, 7 `kd`, 8 `clock`, 9 `base_clock` (absent if none), 10 `log_seq`, 11 `device_id`, 12 `signer_account`, 13 `ct_hash`, 14 `log_hash`. A row adds 15 `table`, 16 `pk`, and 17 `field` and 18 `value` (absent for tombstones). A Yjs update adds 19 `update_id` and 20 `update`. A snapshot adds 21 `snapshot_id`, 22 `state_vector`, 23 `content_hash` and either 24 `state` (inline) or 25 `blob_id`, 26 `blob_key` and 27 `blob_size` (E6).
 
 `open_cells(envelopes, ctx)` is the same without the framing and returns one `Result<OpenedCell, OpenError>` per envelope.
 
@@ -429,7 +437,7 @@ Contract:
 
 `packages/shared/src/generated/crypto-vectors.json` is written by `crates/nookly-crypto/tests/vectors.rs` from fixed seeds (no randomness: every secret and nonce comes from a label). A test fails when the committed file differs from what the generator writes; `NOOKLY_UPDATE_VECTORS=1 cargo test --test vectors` rewrites it after a deliberate format change. Never edit it by hand.
 
-Sections and counts: `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries and 4 negative, `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
+Sections and counts (of the last regeneration; the freeze regenerates them): `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries and 4 negative, `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
 
 ## Decisions
 
@@ -456,21 +464,34 @@ Where the implementation follows `FINDINGS.md` or the spike 5 proposals over the
 19. **Receivers take time from their own clock** and never from the server (T5): the crate has no server time input.
 20. **Ed25519 verification is strict** (canonical `S`, no small order keys). The plan names Ed25519 only.
 21. **`v` and `suite` are CBOR unsigned integers** in every structure; the plan says `u8`.
-22. **The blob stream is not libsodium's `secretstream`** (T19 names it): it is XChaCha20-Poly1305 per chunk with the chunk index and a final flag in the nonce and the associated data. This deviates from T19 on purpose; see Open questions.
+22. **The blob stream is not libsodium's `secretstream`** (T19 names it): it is XChaCha20-Poly1305 per chunk with the chunk index and a final flag in the nonce and the associated data. This deviates from T19 on purpose (E1). The stream is canonical and every upload takes a new blob key.
+23. **Snapshot state is inline or a blob pointer** (E6): at most 512 KiB inline, a bigger state is a chunked, resumable blob stream. No larger cell limit.
+24. **Verify before blaming** (E3): `ForeignClock` is decided after the signature, `UnknownSigner` stays before it and parks, and every result carries `attributed`, true only after a verified signature and a matching dataset.
+25. **A removed signer is decided by arrival, not by the claimed `log_seq`** (R2).
+26. **Failure text is the variant name only** (R3).
+27. **Panics unwind** (E2): the per cell catch in the batch API needs it, so the desktop release profile does not abort on panic.
+28. **Not frozen or kept as is**: mailbox `kind` values (E8), exactly 80 byte wraps with the server's 256 cap (E7), four letter recovery words (E10), the maximum clock of year 2286, which a later `v` can lift (E12), and device names of 64 bytes with the checks above (E9).
 
-## Open questions
+## Closed and open questions
 
-What the code had to choose without guidance, or where it stops short of a decision.
+Answered by the review of 2026-12-09 (`collab-e2ee-plan/FINDINGS.md`, E1 to E12, R1 to R3). The numbers are the review's.
 
-1. **Blob stream.** T19 says `crypto_secretstream_xchacha20poly1305`. The crate uses plain XChaCha20-Poly1305 chunks with `header || index || last` as the nonce, because the one crate already has the primitive and a hand made stream is a few lines on every platform. Keep it, or switch to secretstream (different key schedule per stream, `TAG_FINAL`, a libsodium binding on the phone)? The format freezes with the vectors.
-2. **Panic safety in the shipped binaries.** The batch API catches a panic per cell, but the desktop release profile sets `panic = "abort"`, where nothing is caught. The phone module must build the crate with unwinding, or the "never panics" property rests on the checks and the fuzz tests alone. Which is wanted?
-3. **Reason from unsigned data.** `WrongDataset`, `UnknownSigner`, `LegacySigner` and `ForeignClock` are decided before the signature is verified, so a server that edits the header can pick between `key` and `scope` for a good cell. Both stay out of the user's way and `scope` is not discardable, but verifying first (where the signer is known) would make the reason trustworthy. Move `ForeignClock` after the signature?
-4. **Log and sigchain permissions.** The crate checks signatures, chain links, the epoch, limits, removals and, for the sigchain, who may sign. It does not decide who may sign which log op (owner only, editor limits), the 24 hour wait for owner demotion and removal, the 1 hour check of `time`, `cancel` targets, the order of the two transfer signers, or what `rules` `hash` covers (the rules validator lives in `packages/shared`). Where do these live?
-5. **Rotation members and grants** are sorted and unique; whether the grants list is complete for the guests of the Space (the server's ACL check in `02`) is not checked here.
-6. **Snapshot and document size.** A snapshot `state` must fit the 1 MiB cell limit, and the crate has no limit of its own for it. A bigger document needs a decision (a larger limit for op 5, or chunked snapshots).
-7. **`MAX_WRAP_LEN` (256).** Wraps are exactly 80 bytes, so the receiver is stricter than the plan's 256 byte limit. The constant is left for the server's cap.
-8. **Mailbox payload room** is 4096 minus 48 bytes of HPKE overhead and about 90 bytes of inner framing; `kind` values are not assigned.
-9. **Device names** count bytes, not characters: 64 bytes of UTF-8.
-10. **Recovery words** may be shortened to four letters when typed. That is a convenience beyond the plan; remove it if the product wants exact words.
-11. **`time` fields** of log and sigchain entries are signed but never compared with a clock here (T5). The revoke cut uses the signer's `time`, so a device with a wrong clock cuts at the wrong place.
-12. **Maximum clock** (year 2286 in the text form) is a limit of the text form kept for the migration. A later format version can lift it.
+| Question                             | Answer                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Blob stream (E1)                     | Keep the own STREAM construction with the canonical rules above.                                                           |
+| Panic safety (E2)                    | Unwind everywhere untrusted bytes are parsed. The desktop profile is changed. The engine crash guard is a next step below. |
+| Reason from unsigned data (E3)       | Verify first, `attributed` on every result (Receiver order).                                                               |
+| Snapshot size (E6)                   | Inline up to 512 KiB, else a blob pointer.                                                                                 |
+| `MAX_WRAP_LEN` (E7)                  | The receiver takes exactly 80 bytes, 256 stays the server's cap.                                                           |
+| Mailbox `kind` (E8)                  | Not frozen, unknown is "new activity", 0 is invalid.                                                                       |
+| Device names (E9)                    | 64 bytes, NFC, no control or format characters, not empty after trimming.                                                  |
+| Recovery words (E10)                 | Four letters stay, parsing returns the full words for the confirmation.                                                    |
+| Maximum clock (E12)                  | Accepted, a later `v` can lift it.                                                                                         |
+| Log and sigchain rules (E4, E5, E11) | Decided in the review and implemented in `log.rs` and `sigchain.rs` with the log change; this file follows with it.        |
+
+Still open, next steps:
+
+1. **Engine crash guard** (E2, engine side, not in the crate): remember "opening batch (dataset, range)" before a batch; after a crash at start, open that range cell by cell with the same guard and park a cell that crashes as `unknown`.
+2. **Phone build** must use unwinding for the crate (the Expo module), like the desktop profile.
+3. **Batch arrival** is one flag per batch: the engine has to split a history range at every pinned `remove`.
+4. **Vectors** have no `arrival` field yet (the committed contexts are `History` before the removal), and the pointer snapshot and the new failure text are not in the committed file until it is regenerated.

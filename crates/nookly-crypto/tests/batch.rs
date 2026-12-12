@@ -152,3 +152,54 @@ fn random_and_mutated_input_never_panics() {
         "the fuzz inputs reached the cell checks: {opened}"
     );
 }
+
+/// A role check that panics for one table: a stand in for a bug inside one cell's opening.
+struct PanicsOnBlocks;
+
+impl nookly_crypto::RoleCheck for PanicsOnBlocks {
+    fn check(
+        &self,
+        _: &nookly_crypto::CellHeader,
+        content: &nookly_crypto::CellContent,
+        _: &nookly_crypto::Id16,
+    ) -> Result<(), nookly_crypto::RoleViolation> {
+        assert_ne!(content.table, "blocks", "a bug in the role check");
+        Ok(())
+    }
+}
+
+#[test]
+fn a_panicking_cell_becomes_an_error_for_that_cell_only() {
+    // E2: one cell that panics must not take the batch (or the app) down. The catch needs
+    // unwinding: the desktop release profile no longer aborts on panic.
+    let fx = Fixture::new();
+    let blocks = fx.seal(&fx.upsert(), "upsert");
+    let label = fx.seal(&fx.space_row(), "space-row");
+    let ctx = nookly_crypto::OpenContext {
+        roles: &PanicsOnBlocks,
+        ..fx.context(&fx.keys)
+    };
+    let input = frame_envelopes(&[&label, &blocks, &label]);
+    let out = open_cells_framed(&input, &ctx).unwrap();
+    let records = records(&out);
+    let statuses: Vec<u8> = records.iter().map(|(s, _)| *s).collect();
+    assert_eq!(statuses, [0, 1, 0]);
+    let reason = |i: usize, key| field(&records[i].1, key).cloned();
+    assert_eq!(reason(1, 1), Some(Value::Text("unknown".into())));
+    assert_eq!(reason(1, 2), Some(Value::Text("Internal".into())));
+    // Unknown whether the signature held: never blamed on an author.
+    assert_eq!(reason(1, 3), Some(Value::Uint(0)));
+}
+
+#[test]
+fn the_desktop_release_profile_unwinds_so_the_catch_works() {
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../apps/desktop/src-tauri/Cargo.toml");
+    let text = std::fs::read_to_string(manifest).expect("the desktop manifest");
+    assert!(
+        !text
+            .lines()
+            .any(|l| l.replace(' ', "") == "panic=\"abort\""),
+        "panic = \"abort\" would make one poison cell kill the app on every start"
+    );
+}
