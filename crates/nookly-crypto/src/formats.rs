@@ -614,8 +614,38 @@ fn mailbox_statement(
 
 /// HPKE seals `payload` to the recipient's notification key; the sealed plaintext carries the
 /// sender device and its signature.
+///
+/// `kind` is data and not frozen with v1 (E8): the Collab Planner assigns the numbers with the
+/// events list, and a receiver that does not know a kind shows "New activity in Nookly". `0` is
+/// invalid ([`MailboxError::Malformed`]).
 #[allow(clippy::too_many_arguments)]
 pub fn seal_mailbox(
+    recipient_public: &[u8; 32],
+    dataset: &Id16,
+    entry_id: &Id16,
+    kind: u8,
+    payload: &[u8],
+    sender_device: &Id16,
+    sender: &DeviceSigner,
+    rng: &mut impl CryptoRngCore,
+) -> Result<Vec<u8>, MailboxError> {
+    if kind == 0 {
+        return Err(MailboxError::Malformed);
+    }
+    seal_mailbox_unchecked(
+        recipient_public,
+        dataset,
+        entry_id,
+        kind,
+        payload,
+        sender_device,
+        sender,
+        rng,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn seal_mailbox_unchecked(
     recipient_public: &[u8; 32],
     dataset: &Id16,
     entry_id: &Id16,
@@ -684,6 +714,9 @@ pub fn open_mailbox(
     };
     let (sender_device, kind, payload, sig) = parse(&mut f).ok_or(MailboxError::Malformed)?;
     f.finish().ok_or(MailboxError::Malformed)?;
+    if kind == 0 {
+        return Err(MailboxError::Malformed);
+    }
     let key = sender_key(&sender_device).ok_or(MailboxError::UnknownSender)?;
     let statement = mailbox_statement(&recipient_public, dataset, entry_id, kind, &payload);
     if !verify_signature(
@@ -989,6 +1022,57 @@ mod tests {
             parse_awareness(&f2[..f2.len() - 3]),
             Err(AwarenessError::Malformed)
         ));
+    }
+
+    #[test]
+    fn a_mailbox_kind_is_data_zero_is_invalid() {
+        // E8: kinds are not frozen. Any non zero value seals and opens; the UI shows "New
+        // activity in Nookly" for one it does not know. Zero is invalid.
+        let recipient = WrapKeyPair::generate(&mut OsRng);
+        let sender = DeviceSigner::generate(&mut OsRng);
+        let known = |_: &Id16| Some(sender.public());
+        for kind in [1u8, 77, 200, 255] {
+            let sealed = seal_mailbox(
+                &recipient.public(),
+                &[1; 16],
+                &[2; 16],
+                kind,
+                b"x",
+                &[7; 16],
+                &sender,
+                &mut OsRng,
+            )
+            .unwrap();
+            let message = open_mailbox(&recipient, &[1; 16], &[2; 16], &sealed, known).unwrap();
+            assert_eq!(message.kind, kind);
+        }
+        let zero = seal_mailbox(
+            &recipient.public(),
+            &[1; 16],
+            &[2; 16],
+            0,
+            b"x",
+            &[7; 16],
+            &sender,
+            &mut OsRng,
+        );
+        assert_eq!(zero, Err(MailboxError::Malformed));
+        // A validly signed entry of kind 0 from another writer is refused when opening.
+        let sealed = seal_mailbox_unchecked(
+            &recipient.public(),
+            &[1; 16],
+            &[2; 16],
+            0,
+            b"x",
+            &[7; 16],
+            &sender,
+            &mut OsRng,
+        )
+        .unwrap();
+        assert_eq!(
+            open_mailbox(&recipient, &[1; 16], &[2; 16], &sealed, known),
+            Err(MailboxError::Malformed)
+        );
     }
 
     #[test]
