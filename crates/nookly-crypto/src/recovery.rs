@@ -102,6 +102,14 @@ impl RecoveryKey {
     /// Reads typed words: any case, any whitespace between them. A word of four letters or more
     /// may be shortened to its first four (every list word is unique in them).
     pub fn parse(text: &str) -> Result<RecoveryKey, RecoveryError> {
+        Self::parse_with_words(text).map(|(key, _)| key)
+    }
+
+    /// [`RecoveryKey::parse`] that also returns the full words that were understood (E10), so
+    /// the app can show them again for the person to confirm after typing four letters each.
+    pub fn parse_with_words(
+        text: &str,
+    ) -> Result<(RecoveryKey, [&'static str; WORD_COUNT]), RecoveryError> {
         let typed: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
         if typed.len() != WORD_COUNT {
             return Err(RecoveryError::WordCount(typed.len()));
@@ -131,7 +139,8 @@ impl RecoveryKey {
         if checksum != Self::checksum(&entropy) {
             return Err(RecoveryError::Checksum);
         }
-        Ok(RecoveryKey(entropy))
+        let list = wordlist();
+        Ok((RecoveryKey(entropy), indices.map(|i| list[usize::from(i)])))
     }
 
     /// The key that wraps the ARK.
@@ -234,6 +243,32 @@ pub fn open_ark_with_recovery(
 mod tests {
     use super::*;
     use rand_core::OsRng;
+
+    #[test]
+    fn parsing_returns_the_full_words_for_the_confirmation_step() {
+        // E10: typing four letters is input only. The app shows the full words again, so the
+        // person reads back what was understood before the key is used.
+        let key = RecoveryKey::generate(&mut OsRng);
+        let words = key.words();
+        let typed: Vec<String> = words.iter().map(|w| w.chars().take(4).collect()).collect();
+        let (parsed, full) =
+            RecoveryKey::parse_with_words(&typed.join(" ").to_uppercase()).unwrap();
+        assert_eq!(parsed, key);
+        assert_eq!(full, words);
+        assert!(full
+            .iter()
+            .zip(&typed)
+            .all(|(w, t)| w.starts_with(t.as_str())));
+        // The same errors as `parse`.
+        assert_eq!(
+            RecoveryKey::parse_with_words("abandon"),
+            Err(RecoveryError::WordCount(1))
+        );
+        assert_eq!(
+            RecoveryKey::parse_with_words(&typed.join(" ")).unwrap().0,
+            key
+        );
+    }
 
     #[test]
     fn wordlist_is_the_official_one() {
