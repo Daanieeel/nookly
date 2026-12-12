@@ -4,16 +4,16 @@
 
 ## Where we are now
 
-- Last updated: 2026-12-10.
+- Last updated: 2026-12-12.
 - Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 1 to 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports"). P1 threat model. `BEGIN IMMEDIATE` fix.
-- Paused: all five running developers stopped on the usage limit (resets 4:20, Europe/Berlin). Owner: do not restart them for now. They run on Sonnet 5.5, effort high. State of each worktree (2026-12-10, before 4:20):
+- Resumed 2026-12-12 (owner: "continue working"): all five developers run again in their own threads and worktrees, Sonnet 5.5, effort high. They had stopped on the usage limit on 2026-12-09. Freeze B writes `log-pending-rules.md` first (goes to the audit early) and builds S2; P3 server builds S1 and S3. Where each stood when it stopped:
   - Phone binding `t3-182b54b1-b5734b035ed440a9`, branch `t3/e2ee-crypto-ffi`: 1 own commit `317793f5` (C ABI, batch open and seal, HPKE unwrap, recovery parse) on top of 4 cherry-picked crate commits, 5 files uncommitted.
   - Desktop crypto host `t3-404469d0-94af821f3c9943b0`, branch `t3/crypto-host-interface`: no commits, 4 files uncommitted.
   - Freeze A `t3-64b70199-d20e98931c54dc88`, branch `t3/envelope-frozen-format`: E1 `215cb85f`, E6 `6e28ea45`, 1 file uncommitted. Open: E3, R2, R3, E8, E9, E10, desktop panic profile.
   - Freeze B `t3-d809a24c-8d4dee534ebe0240`, branch `t3/e2ee-log-sigchain-rights`: nothing yet.
   - P3 server directory `t3-8abd64db-6eb921e86c04c780`, branch `t3/e2ee-key-directory-server`: nothing yet.
   - Worktrees hold uncommitted work: never remove them before the developer committed or the lead saved it.
-- Next: resume the paused developers when the owner says so, fold their branches in, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
+- Next: fold the developers' branches in as they report, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
 - Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
 - Running in parallel (each on its own branch and worktree off this branch; the lead folds them in here, then deletes branch and worktree):
   - [x] P1 Rust crypto crate `crates/nookly-crypto` folded in (commits `5cb0a80a` to `4b9d47e0`): envelope v1, keys, wraps, recovery key, log, sigchain, blob streams, awareness, mailbox, snapshot acks, pairing, device names, batch open (max 500 cells, 8 MiB), vectors `packages/shared/src/generated/crypto-vectors.json`, spec `docs/development/envelope-v1.md` (22 decisions, 12 open questions), CI steps in `ci.yml`, desktop path dependency. The spec and its open questions went to the audit thread for the format freeze (2026-12-09 ~23:50). One departure from T19: blob chunks are plain XChaCha20-Poly1305, not libsodium secretstream (open question 1).
