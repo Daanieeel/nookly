@@ -50,7 +50,7 @@
     },
     "apps/desktop": {
       "name": "@nookly/desktop",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "dependencies": {
         "@nookly/frontend": "workspace:*",
         "@nookly/ui": "workspace:*",
@@ -71,7 +71,7 @@
     },
     "apps/mobile": {
       "name": "@nookly/mobile",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "dependencies": {
         "@blobatar/react-native": "^2.7.0",
         "@expo-google-fonts/inter": "0.4.2",
@@ -114,7 +114,7 @@
         "fflate": "0.8.3",
         "fzstd": "0.1.1",
         "katex": "0.19.1",
-        "nativewind": "5.0.0-rc.1",
+        "nativewind": "5.0.0-rc.2",
         "prosemirror-commands": "1.7.2",
         "prosemirror-history": "1.5.2",
         "prosemirror-inputrules": "1.7.0",
@@ -3159,7 +3159,7 @@
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
-    "nativewind": ["nativewind@5.0.0-rc.1", "", { "dependencies": { "tailwindcss-safe-area": "^1.1.0" }, "peerDependencies": { "react-native-css": "3.1.0-rc.1", "tailwindcss": ">4.1.11" } }, "sha512-mqFulM0aJajUwWPO1CXdTMHpOnxQGgCABFSbQ1GuxaOs0nk8GqmiQ2N1N5Lm7GbDvgBwVl7uzjCM6EyPzlNWKw=="],
+    "nativewind": ["nativewind@5.0.0-rc.2", "", { "dependencies": { "tailwindcss-safe-area": "^1.1.0" }, "peerDependencies": { "react-native-css": "4.0.0-rc.1", "tailwindcss": ">4.1.11" } }, "sha512-hVCTFSkwa5L0FQBgQRFa9CXgxIUxTQ5c2/W9UjZOJeTmHyDCv/BDts8BNEZxsKgJo8DaWiahSZ7606xCkw/qOA=="],
 
     "natural-compare": ["natural-compare@1.4.0", "", {}, "sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw=="],
 
