@@ -44,13 +44,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hocuspocus/provider": "4.9.0",
+    "@hocuspocus/provider": "4.10.0",
     "@zxcvbn-ts/core": "4.3.0",
     "@zxcvbn-ts/language-common": "4.2.0",
     "@zxcvbn-ts/language-en": "4.1.2",
     "prosemirror-model": "1.25.13",
     "prosemirror-state": "1.4.4",
-    "prosemirror-view": "1.44.0",
+    "prosemirror-view": "1.44.4",
     "toqr": "0.1.1",
     "yjs": "13.6.33",
     "zod": "^4",
