@@ -2,6 +2,12 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.8.3 (2026-12-17)
+
+### Fixed
+
+- Fixed importing an Anki deck whose cards use their own layout: the card now shows the question on the front and the answer on the back, with its pictures, instead of the card's ID on the front and the question on the back.
+
 ## 1.8.2 (2026-12-11)
 
 ### Fixed
