@@ -7,6 +7,8 @@ import type { DatabaseSync } from "node:sqlite";
 export const BASIC = 1001;
 export const CLOZE = 1002;
 export const ONE_FIELD = 1003;
+/// A note type with its own fields and templates, as a custom Anki note type has.
+export const TEMPLATED = 1004;
 export const DECK = 2001;
 export const OTHER_DECK = 2002;
 export const DEFAULT_DECK = 1;
@@ -17,6 +19,22 @@ export interface TestNote {
   fields: string[];
   deck: number;
 }
+
+export const TEMPLATED_FIELDS = ["ID", "Frage", "Bild", "Antwort", "Kapitel"];
+const TEMPLATED_QUESTION =
+  '<div class="kap">{{Kapitel}} \u00b7 {{ID}}</div><div class="frage">{{Frage}}</div>' +
+  '{{#Bild}}<div class="bild">{{Bild}}</div>{{/Bild}}';
+const TEMPLATED_ANSWER =
+  '{{FrontSide}}<hr id="answer"><div class="antwort">{{Antwort}}</div>' +
+  "{{^Bild}}<div>No picture</div>{{/Bild}}";
+/// A second template (the reverse card) the import leaves to Anki.
+const TEMPLATED_REVERSE = "{{Antwort}}";
+
+export const templated = (fields: [string, string, string, string, string]): TestNote => ({
+  model: TEMPLATED,
+  fields,
+  deck: DECK,
+});
 
 export const basic = (front: string, back: string): TestNote => ({
   model: BASIC,
@@ -49,6 +67,16 @@ function legacyCollection(db: DatabaseSync, notes: TestNote[]) {
     [BASIC]: { name: "Basic", type: 0 },
     [CLOZE]: { name: "Cloze", type: 1 },
     [ONE_FIELD]: { name: "One", type: 0 },
+    [TEMPLATED]: {
+      name: "ACN",
+      type: 0,
+      flds: TEMPLATED_FIELDS.map((name, ord) => ({ name, ord })),
+      // Listed out of order: the template with `ord` 0 is the first.
+      tmpls: [
+        { name: "Reverse", ord: 1, qfmt: TEMPLATED_REVERSE, afmt: "{{FrontSide}}" },
+        { name: "Main", ord: 0, qfmt: TEMPLATED_QUESTION, afmt: TEMPLATED_ANSWER },
+      ],
+    },
   };
   const decks = {
     [DEFAULT_DECK]: { name: "Default" },
@@ -72,12 +100,28 @@ function newestCollection(db: DatabaseSync, notes: TestNote[]) {
     [BASIC, "Basic", [0x10, 0x02]],
     [CLOZE, "Cloze", [0x08, 0x01]],
     [ONE_FIELD, "One", []],
+    [TEMPLATED, "ACN", []],
   ] as const) {
     db.prepare("INSERT INTO notetypes VALUES (?, ?, 0, 0, ?)").run(
       id,
       name,
       Uint8Array.from(config),
     );
+  }
+  db.exec(`CREATE TABLE fields (ntid integer not null, ord integer not null, name text not null,
+    config blob not null);
+    CREATE TABLE templates (ntid integer not null, ord integer not null, name text not null,
+    mtime_secs integer not null, usn integer not null, config blob not null);`);
+  for (const [ord, name] of TEMPLATED_FIELDS.entries()) {
+    db.prepare("INSERT INTO fields VALUES (?, ?, ?, x'')").run(TEMPLATED, ord, name);
+  }
+  // A template's config holds its question (field 1) and its answer (field 2).
+  for (const [ord, name, question, answer] of [
+    [1, "Reverse", TEMPLATED_REVERSE, "{{FrontSide}}"],
+    [0, "Main", TEMPLATED_QUESTION, TEMPLATED_ANSWER],
+  ] as const) {
+    const config = Uint8Array.from([...protoString(1, question), ...protoString(2, answer)]);
+    db.prepare("INSERT INTO templates VALUES (?, ?, ?, 0, 0, ?)").run(TEMPLATED, ord, name, config);
   }
   for (const [id, name] of [
     [DEFAULT_DECK, "Default"],
@@ -89,6 +133,19 @@ function newestCollection(db: DatabaseSync, notes: TestNote[]) {
   // The newest layout keeps no models in the `col` row.
   db.exec("INSERT INTO col VALUES (1, 0, 0, 0, 18, 0, 0, 0, '', '', '', '', '')");
   insertNotes(db, notes);
+}
+
+/// A string field of a protobuf message.
+function protoString(field: number, value: string): number[] {
+  const bytes = [...new TextEncoder().encode(value)];
+  const length: number[] = [];
+  let rest = bytes.length;
+  while (rest >= 0x80) {
+    length.push((rest % 0x80) | 0x80);
+    rest = Math.floor(rest / 0x80);
+  }
+  length.push(rest);
+  return [(field << 3) | 2, ...length, ...bytes];
 }
 
 /// One entry of the protobuf list of media: its name.

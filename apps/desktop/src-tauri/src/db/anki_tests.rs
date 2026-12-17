@@ -17,6 +17,8 @@ use zip::write::SimpleFileOptions;
 const BASIC: i64 = 1001;
 const CLOZE: i64 = 1002;
 const ONE_FIELD: i64 = 1003;
+/// A note type with its own fields and templates, as a custom Anki note type has.
+const TEMPLATED: i64 = 1004;
 const DECK: i64 = 2001;
 const OTHER_DECK: i64 = 2002;
 const DEFAULT_DECK: i64 = 1;
@@ -49,6 +51,24 @@ struct TestNote {
     deck: i64,
 }
 
+/// The fields, and the question and answer templates, of `TEMPLATED`.
+const TEMPLATED_FIELDS: [&str; 5] = ["ID", "Frage", "Bild", "Antwort", "Kapitel"];
+const TEMPLATED_QUESTION: &str = "<div class=\"kap\">{{Kapitel}} \u{b7} {{ID}}</div>\
+    <div class=\"frage\">{{Frage}}</div>{{#Bild}}<div class=\"bild\">{{Bild}}</div>{{/Bild}}";
+const TEMPLATED_ANSWER: &str =
+    "{{FrontSide}}<hr id=\"answer\"><div class=\"antwort\">{{Antwort}}</div>\
+    {{^Bild}}<div>No picture</div>{{/Bild}}";
+/// A second template (the reverse card) the import leaves to Anki.
+const TEMPLATED_REVERSE: &str = "{{Antwort}}";
+
+fn templated(fields: [&'static str; 5]) -> TestNote {
+    TestNote {
+        model: TEMPLATED,
+        fields: fields.to_vec(),
+        deck: DECK,
+    }
+}
+
 fn basic(front: &'static str, back: &'static str) -> TestNote {
     TestNote {
         model: BASIC,
@@ -71,6 +91,17 @@ fn legacy_collection(db: &Connection, notes: &[TestNote]) {
         BASIC.to_string(): { "name": "Basic", "type": 0 },
         CLOZE.to_string(): { "name": "Cloze", "type": 1 },
         ONE_FIELD.to_string(): { "name": "One", "type": 0 },
+        TEMPLATED.to_string(): {
+            "name": "ACN", "type": 0,
+            "flds": TEMPLATED_FIELDS.iter().enumerate()
+                .map(|(ord, name)| json!({ "name": name, "ord": ord }))
+                .collect::<Vec<_>>(),
+            // Listed out of order: the template with `ord` 0 is the first.
+            "tmpls": [
+                { "name": "Reverse", "ord": 1, "qfmt": TEMPLATED_REVERSE, "afmt": "{{FrontSide}}" },
+                { "name": "Main", "ord": 0, "qfmt": TEMPLATED_QUESTION, "afmt": TEMPLATED_ANSWER },
+            ],
+        },
     });
     let decks = json!({
         DEFAULT_DECK.to_string(): { "name": "Default" },
@@ -98,10 +129,38 @@ fn newest_collection(db: &Connection, notes: &[TestNote]) {
         (BASIC, "Basic", vec![0x10u8, 0x02]),
         (CLOZE, "Cloze", vec![0x08, 0x01]),
         (ONE_FIELD, "One", vec![]),
+        (TEMPLATED, "ACN", vec![]),
     ] {
         db.execute(
             "INSERT INTO notetypes VALUES (?1, ?2, 0, 0, ?3)",
             rusqlite::params![id, name, config],
+        )
+        .unwrap();
+    }
+    db.execute_batch(
+        "CREATE TABLE fields (ntid integer not null, ord integer not null, name text not null,
+           config blob not null);
+         CREATE TABLE templates (ntid integer not null, ord integer not null, name text not null,
+           mtime_secs integer not null, usn integer not null, config blob not null);",
+    )
+    .unwrap();
+    for (ord, name) in TEMPLATED_FIELDS.iter().enumerate() {
+        db.execute(
+            "INSERT INTO fields VALUES (?1, ?2, ?3, x'')",
+            rusqlite::params![TEMPLATED, ord as i64, name],
+        )
+        .unwrap();
+    }
+    // A template's config holds its question (field 1) and its answer (field 2).
+    for (ord, name, question, answer) in [
+        (1i64, "Reverse", TEMPLATED_REVERSE, "{{FrontSide}}"),
+        (0, "Main", TEMPLATED_QUESTION, TEMPLATED_ANSWER),
+    ] {
+        let mut config = proto_string(1, question);
+        config.extend(proto_string(2, answer));
+        db.execute(
+            "INSERT INTO templates VALUES (?1, ?2, ?3, 0, 0, ?4)",
+            rusqlite::params![TEMPLATED, ord, name, config],
         )
         .unwrap();
     }
@@ -147,6 +206,19 @@ fn insert_notes(db: &Connection, notes: &[TestNote]) {
 
 /// The tables both layouts have, as `db::anki::SCHEMA` makes them.
 const SCHEMA_FOR_TESTS: &str = super::anki::SCHEMA;
+
+/// A string field of a protobuf message.
+fn proto_string(field: u8, text: &str) -> Vec<u8> {
+    let mut out = vec![field << 3 | 2];
+    let mut len = text.len();
+    while len >= 0x80 {
+        out.push((len & 0x7f) as u8 | 0x80);
+        len >>= 7;
+    }
+    out.push(len as u8);
+    out.extend(text.as_bytes());
+    out
+}
 
 /// One entry of the protobuf list of media: its name.
 fn proto_media(names: &[&str]) -> Vec<u8> {
@@ -255,6 +327,62 @@ fn both_layouts_import_the_front_and_back_of_each_note_as_new_cards() {
         assert!(cards
             .iter()
             .all(|c| c.state == "new" && c.reps == 0 && c.last_review_at.is_none()));
+    }
+}
+
+#[test]
+fn a_note_type_with_its_own_templates_imports_what_its_card_shows() {
+    // Bug: the first two fields were taken as front and back, so a custom note type whose first
+    // field is an id made the id the front and the question the back, and the answer was lost.
+    for layout in [Layout::Legacy, Layout::Newest] {
+        let fx = fixture();
+        let dir = scratch();
+        let png = test_images::png();
+        let path = package(
+            &dir,
+            layout,
+            &[
+                templated([
+                    "k1-01",
+                    "<p>What is <b>latency</b>?</p>",
+                    "",
+                    "<p>Delay.</p>",
+                    "K1",
+                ]),
+                templated([
+                    "k1-02",
+                    "<p>Name the layers.</p>",
+                    "<img src=\"layers.png\">",
+                    "<ul><li>One</li><li>Two</li></ul>",
+                    "K1",
+                ]),
+                // Nothing the question shows is empty: the note is still a card.
+                templated(["", "", "", "Only an answer", ""]),
+            ],
+            &[("layers.png", &png)],
+        );
+        let preview = preview_apkg(&path).unwrap();
+        assert_eq!(preview.items[0].text, "K1 \u{b7} k1-01");
+        let deck = import_apkg_into(&fx.conn, &dir.join("files"), &fx.other_space, &path).unwrap();
+        let cards = list_cards(&fx.conn, &deck.id, false).unwrap();
+        assert_eq!(cards.len(), 3);
+
+        // The question as the template lays it out, the answer without the question again.
+        assert_eq!(cards[0].front, "K1 \u{b7} k1-01\nWhat is **latency**?");
+        assert_eq!(cards[0].back, "Delay.\nNo picture");
+
+        let front = cards[1].front_blocks.as_ref().unwrap();
+        assert_eq!(front[0].block_type, "paragraph");
+        assert_eq!(front[0].content, "K1 \u{b7} k1-02\nName the layers.");
+        assert_eq!(front[1].block_type, "image");
+        assert!(front[1].content.starts_with("[layers.png](mention:"));
+        let back = cards[1].back_blocks.as_ref().unwrap();
+        assert_eq!(back[0].block_type, "bulleted_list");
+        assert_eq!(back[0].content, "One\nTwo");
+        // The `{{^Bild}}` section stays out when there is a picture.
+        assert_eq!(back.len(), 1);
+
+        assert_eq!(cards[2].back, "Only an answer\nNo picture");
     }
 }
 

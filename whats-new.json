@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.8.3",
+      "date": "2026-12-17",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed importing an Anki deck whose cards use their own layout: the card now shows the question on the front and the answer on the back, with its pictures, instead of the card's ID on the front and the question on the back."
+        ]
+      }
+    },
+    {
       "version": "1.8.2",
       "date": "2026-12-11",
       "highlights": [],
