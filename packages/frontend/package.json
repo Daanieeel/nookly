@@ -91,7 +91,7 @@
     "katex": "^0.19",
     "mathjax-full": "3.2.2",
     "mermaid": "^12",
-    "motion": "^14.14.0",
+    "motion": "^15.0.1",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "pdfmake": "0.3.15",
