@@ -85,7 +85,7 @@ keyring = { version = "3", features = [
 # only in the extraction worker process (`extract::worker`), never in the app itself. Pinned:
 # releases are frequent, and each one is checked against the sample files first. Only these
 # features: nothing that reaches the network or a cloud service.
-xberg = { version = "=1.5.4", default-features = false, features = [
+xberg = { version = "=1.5.5", default-features = false, features = [
   "pdf",
   "office",
   "excel",
@@ -130,7 +130,7 @@ libc = "0.2"
 # run by `tract`, which is plain Rust: ONNX Runtime's ready made builds need a newer Linux
 # than the one releases are built on. Pinned together with Xberg, which ships the same crate.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
-xberg-paddle-ocr = { version = "=1.5.4", default-features = false, features = ["tract"] }
+xberg-paddle-ocr = { version = "=1.5.5", default-features = false, features = ["tract"] }
 image = { version = "0.25", default-features = false, features = [
   "png",
   "jpeg",
