@@ -21,7 +21,7 @@ use nookly_crypto::keys::{
 };
 use nookly_crypto::log::{
     EpochLimits, Grant, KeyAck, LogEntry, LogOp, LogState, RemoveReason, Role, Rotation,
-    GENESIS_PREV_HASH,
+    GENESIS_PREV_HASH, KNOWN_RULES,
 };
 use nookly_crypto::pairing::{pairing_code, pairing_commitment, seal_device_name};
 use nookly_crypto::recovery::{open_ark_with_recovery, seal_ark_for_recovery};
@@ -1064,12 +1064,294 @@ fn log_vectors(fx: &Fixture) -> Json {
             "then_rotate_to_lower_suite": {"signed": h(&down.sign(&[&fx.foreign_signer]).unwrap()), "error": error_name(&apply_log(fx, &mut sequence.clone(), &down).unwrap_err())},
         },
         "key_ack": {"signed": h(&ack_signed), "verifies": KeyAck::verify(&ack_signed, &fx.signer.public()).is_ok()},
+        "rights": rights_vectors(fx),
         "negative": [
             {"name": "wrong-signature", "signed": h(&bad_sig), "error": error_name(&LogEntry::verify(&bad_sig, keys).unwrap_err())},
             {"name": "unknown-signer", "signed": h(&signed[0]), "error": error_name(&LogEntry::verify(&signed[0], |_| None).unwrap_err())},
             {"name": "second-entry-at-pinned-seq", "signed": h(&other_branch.sign(&[&fx.foreign_signer]).unwrap()), "error": error_name(&apply_log(fx, &mut state.clone(), &other_branch).unwrap_err())},
             {"name": "key-ack-by-another-key", "signed": h(&ack_signed), "verifies": KeyAck::verify(&ack_signed, &fx.second_signer.public()).is_ok()},
         ],
+    })
+}
+
+/// Who may sign what, the pending rules and the time rule (FINDINGS E4, E11, S2): scripts of
+/// entries with the result `LogState::apply` gives each. Device 0 is the owner's, device 1 the
+/// second account's. An entry that is refused is not part of the chain: the next one follows
+/// the last applied entry.
+struct Script<'a> {
+    fx: &'a Fixture,
+    state: LogState,
+    head: Option<LogEntry>,
+    steps: Vec<Json>,
+}
+
+impl<'a> Script<'a> {
+    fn new(fx: &'a Fixture, pending_rules: bool) -> Script<'a> {
+        Script {
+            fx,
+            state: LogState::new(fx.dataset).with_pending_rules(pending_rules),
+            head: None,
+            steps: Vec::new(),
+        }
+    }
+
+    /// `who` lists the signing devices, 0 for the owner, 1 for the second account.
+    fn step(
+        &mut self,
+        name: &str,
+        (op, subject, role): (LogOp, Option<Id16>, Option<Role>),
+        who: &[usize],
+        time: u64,
+        delivery: Delivery,
+    ) {
+        let fx = self.fx;
+        let devices = [
+            (fx.foreign_device, &fx.foreign_signer),
+            (fx.device, &fx.signer),
+        ];
+        let epoch = match &op {
+            LogOp::Create { .. } => 0,
+            LogOp::Rotate(r) => r.to,
+            _ => self.state.epoch(),
+        };
+        let entry = LogEntry {
+            dataset: fx.dataset,
+            seq: self.head.as_ref().map_or(0, |e| e.seq + 1),
+            prev_hash: self.head.as_ref().map_or(GENESIS_PREV_HASH, |e| e.hash()),
+            op,
+            subject,
+            epoch,
+            role,
+            signers: who.iter().map(|i| devices[*i].0).collect(),
+            time,
+        };
+        let keys: Vec<&DeviceSigner> = who.iter().map(|i| devices[*i].1).collect();
+        let accounts = |device: &Id16, _: u64| fx.directory.get(device).map(|d| d.account);
+        let result = self.state.apply(&entry, &accounts, delivery);
+        let (mode, now_ms) = match delivery {
+            Delivery::Live { now_ms } => ("live", now_ms),
+            Delivery::Catchup { now_ms } => ("catchup", now_ms),
+        };
+        self.steps.push(json!({
+            "name": name,
+            "signed": h(&entry.sign(&keys).unwrap()),
+            "delivery": mode,
+            "now_ms": now_ms,
+            "result": match &result { Ok(()) => "ok".to_owned(), Err(e) => error_name(e) },
+        }));
+        if result.is_ok() {
+            self.head = Some(entry);
+        }
+    }
+
+    fn json(self, name: &str, description: &str, pending_rules: bool) -> Json {
+        json!({"name": name, "description": description, "pending_rules": pending_rules, "steps": self.steps})
+    }
+}
+
+fn rights_vectors(fx: &Fixture) -> Json {
+    const T0: u64 = 1_764_999_000_000;
+    const HOUR: u64 = 3_600_000;
+    let now = Delivery::Catchup {
+        now_ms: T0 + 1_000 * HOUR,
+    };
+    let (owner, second, third) = (fx.other_account, fx.account, id16("third member"));
+    let fourth = id16("fourth member");
+    let ident = |name: &str| bytes32(name);
+    let create = (
+        LogOp::Create {
+            identity: ident("owner identity"),
+            limits: LIMITS,
+        },
+        Some(owner),
+        None,
+    );
+    let add = |who: Id16, name: &str, role: Role| {
+        (
+            LogOp::Add {
+                identity: ident(name),
+            },
+            Some(who),
+            Some(role),
+        )
+    };
+    let remove = |who: Id16| {
+        (
+            LogOp::Remove {
+                reason: RemoveReason::Removed,
+            },
+            Some(who),
+            None,
+        )
+    };
+    let transfer = (LogOp::Transfer, Some(second), None);
+
+    // S2: until the pending rules are switched on, owner removal, owner demotion and Space
+    // delete are refused.
+    let mut off = Script::new(fx, false);
+    off.step("create", create.clone(), &[0], T0, now);
+    off.step(
+        "add-editor",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1,
+        now,
+    );
+    off.step(
+        "editor-cannot-add",
+        add(third, "third identity", Role::Viewer),
+        &[1],
+        T0 + 2,
+        now,
+    );
+    off.step("transfer", transfer.clone(), &[0, 1], T0 + 3, now);
+    off.step("remove-an-owner", remove(second), &[0], T0 + 4, now);
+    off.step(
+        "demote-an-owner",
+        (LogOp::Role, Some(second), Some(Role::Viewer)),
+        &[0],
+        T0 + 5,
+        now,
+    );
+    off.step(
+        "delete-the-space",
+        (LogOp::SpaceDelete, None, None),
+        &[0],
+        T0 + 6,
+        now,
+    );
+    off.step(
+        "self-demotion",
+        (LogOp::Role, Some(owner), Some(Role::Editor)),
+        &[0],
+        T0 + 7,
+        now,
+    );
+    off.step(
+        "last-owner-cannot-leave",
+        (LogOp::Leave, Some(second), None),
+        &[1],
+        T0 + 8,
+        now,
+    );
+    let off = off.json(
+        "pending-refused",
+        "pending rules off: an owner removal, demotion and Space delete are PendingUnsupported",
+        false,
+    );
+
+    // The pending rules on: 24 hours, cancel, a frozen owner, settlement by the next entry.
+    let mut on = Script::new(fx, true);
+    on.step("create", create.clone(), &[0], T0, now);
+    on.step(
+        "add-editor",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1,
+        now,
+    );
+    on.step("transfer", transfer, &[0, 1], T0 + 2, now);
+    on.step("remove-an-owner", remove(second), &[0], T0 + HOUR, now);
+    on.step(
+        "frozen-owner-cannot-add",
+        add(third, "third identity", Role::Viewer),
+        &[1],
+        T0 + 2 * HOUR,
+        now,
+    );
+    on.step(
+        "signer-cannot-cancel-its-own-entry",
+        (LogOp::Cancel { target_seq: 3 }, None, None),
+        &[0],
+        T0 + 3 * HOUR,
+        now,
+    );
+    on.step(
+        "cancel",
+        (LogOp::Cancel { target_seq: 3 }, None, None),
+        &[1],
+        T0 + 23 * HOUR,
+        now,
+    );
+    on.step("remove-again", remove(second), &[0], T0 + 24 * HOUR, now);
+    on.step(
+        "cancel-after-the-removal-took-effect",
+        (LogOp::Cancel { target_seq: 5 }, None, None),
+        &[1],
+        T0 + 48 * HOUR,
+        now,
+    );
+    on.step(
+        "removed-owner-cannot-sign",
+        add(third, "third identity", Role::Viewer),
+        &[1],
+        T0 + 48 * HOUR + 1,
+        now,
+    );
+    on.step(
+        "add-after-settlement",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 48 * HOUR + 2,
+        now,
+    );
+    let on = on.json(
+        "pending-on",
+        "pending rules on: an owner removal waits 24 hours from its time and another owner cancels",
+        true,
+    );
+
+    // The time rule (E4, E11): live entries within an hour of the receiver's clock, never
+    // back, never far ahead.
+    let live = |now_ms: u64| Delivery::Live { now_ms };
+    let mut time = Script::new(fx, false);
+    time.step("create", create, &[0], T0, live(T0));
+    time.step(
+        "live-an-hour-late",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1,
+        live(T0 + HOUR + 1),
+    );
+    time.step(
+        "live-too-old",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 1,
+        live(T0 + HOUR + 2),
+    );
+    time.step(
+        "catchup-old-is-fine",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 1,
+        now,
+    );
+    time.step(
+        "too-far-ahead",
+        add(fourth, "fourth identity", Role::Viewer),
+        &[0],
+        T0 + 2 * HOUR,
+        live(T0 + 5),
+    );
+    time.step(
+        "time-goes-back",
+        add(fourth, "fourth identity", Role::Viewer),
+        &[0],
+        T0,
+        now,
+    );
+    let time = time.json(
+        "time-rule",
+        "a live entry sits within an hour of now, an entry far ahead is held, time never goes back",
+        false,
+    );
+
+    json!({
+        "scenarios": [off, on, time],
+        "owner_device": h(&fx.foreign_device),
+        "second_device": h(&fx.device),
+        "known_rules": KNOWN_RULES.iter().map(|(v, hash)| json!({"version": v, "hash": h(hash)})).collect::<Vec<_>>(),
     })
 }
 
