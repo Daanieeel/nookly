@@ -1,5 +1,4 @@
 import * as arrows from "@nookly/duotone-icons/icons/arrows";
-import * as brands from "@nookly/duotone-icons/icons/brands";
 import * as calendar from "@nookly/duotone-icons/icons/calendar";
 import * as core from "@nookly/duotone-icons/icons/core";
 import * as devices from "@nookly/duotone-icons/icons/devices";
@@ -20,7 +19,6 @@ export const DUOTONE_FAMILIES: Families = {
   interface: interfaceIcons,
   symbols,
   world,
-  brands,
 };
 
 export const DUOTONE_ICON_COUNT = countIcons(DUOTONE_FAMILIES);

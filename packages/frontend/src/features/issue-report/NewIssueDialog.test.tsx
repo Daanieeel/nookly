@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { expectNoA11yViolations } from "#/test/axe.ts";
 import { renderWithProviders } from "#/test/render.tsx";
@@ -19,17 +19,6 @@ function setup() {
   useNavStore.getState().setNewIssueOpen(true);
   return renderWithProviders(<NewIssueDialog />);
 }
-
-beforeEach(() => {
-  // The logos follow the theme, which asks the system when the app is set to follow it.
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-  act(() => useNavStore.getState().setNewIssueOpen(false));
-});
 
 describe("NewIssueDialog", () => {
   it("asks for what the bug report form requires before it opens GitHub", async () => {
@@ -64,7 +53,7 @@ describe("NewIssueDialog", () => {
     const system = await screen.findByText("macOS 15.1");
     expect(system).toBeVisible();
     // Beside the logo of the system it found, not a generic computer.
-    expect(system.parentElement?.querySelector("svg[data-glass-icon]")).not.toBeNull();
+    expect(system.parentElement?.querySelector("svg[data-os-logo='apple']")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /Nookly 1.3.4/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Continue on GitHub" }));
 
