@@ -520,3 +520,49 @@ No objection, with these points:
 - `/v2/datasets/release` must need an owner device signature (domain `nookly/binding-release/v1` over dataset, rid, fid, server nonce), not only the session. Otherwise a stolen session token can free bindings and re-open the griefing. Log each release in an append only table.
 - `self` rows under `(rid, scope_id)` are fine: a forged cell with someone else's `rid` fails the receiver's `pk == signer` and `rid` checks, so it is only quarantine spam, limited by the rate limits.
 - Recommendation (not blocking): verify the cell signature at ingest against the sigchain directory the server already holds, and take `author_account` from the signed `device_id`, not from the session. Then a stolen session token without a device key cannot write cells.
+
+## Review of the log pending rules (2026-12-24)
+
+Review of `docs/development/log-pending-rules.md` (branch `t3/e2ee-log-sigchain-rights`, commit 39a0b76a). Verdict: the rights table, the frozen owner, the settlement idea and the invariants are approved. The pending part stays switched off until the change in P1 below lands, because as written a single malicious owner can defeat the 24 hours. Three byte level changes to the log format are needed before the freeze: a new op `ack`, a new op `identity`, and an `evidence` key in `remove`.
+
+### P1. Backdating defeats the wait (blocking)
+
+Attack, one malicious owner A, an honest server, an honest owner B who is online:
+
+1. A signs `remove(B)` with `time` equal to the previous entry's `time` (allowed: not lower than the previous entry, and the log has been idle for weeks). `effective = time + 24 h` is already in the past.
+2. B's live device holds the entry (`Clock`, more than 1 hour behind). B is warned but the entry is not applied, so there is nothing for B to `cancel`.
+3. Members that catch up (a new device, a phone that was offline) trust the signed time, apply the entry at once, and A's next entry (a `rotate` without B) settles it.
+   The hold turns the 24 hours into a split between devices, and the owner who could stop it has no tool.
+
+Fix: the time of the pending entry stops mattering. The wait starts when a different owner has seen the entry, and that is written into the log.
+
+- New op `ack` (code 12). Signer: one `manage` device of an owner whose account is not the pending entry's signer (the target may ack, and a frozen owner may). Body `{1 target_seq}`. It only applies to a pending entry that has no ack yet.
+- `effective = ack.time + 24 h`, `ack.time` of the first ack. Without an ack the entry stays pending and nothing happens (a server that withholds the entry from every other owner cannot cause the removal, the removal just stalls).
+- Every owner device sends the ack by itself when it first sees a pending entry live (no user action). The target's own device acks too, so the target always has 24 hours from its own first sight.
+- Time rules: keep "never lower than the previous entry" and "never more than 1 hour ahead of `now_ms`" for every entry and every delivery. The live lower bound ("never more than 1 hour behind") applies to `ack` only (a backdated ack by a second malicious owner is the two attacker case, outside the model), and is dropped for the pending entries themselves, so no pending entry is ever held for being old.
+- Settlement stays as written (a later entry that is not a `cancel`, with `time >= effective`, settles first), but `cancel` is valid as long as the entry is not yet settled in log order, whatever the cancel's own `time` says. A cancel can no longer be "too late" through a clever time.
+- Only pending while another owner exists. A sole owner's `space_delete` takes effect at once (the server grace and the members' archives protect it) and is undone with `space_restore`. This also removes the stuck sole owner of open question 2.
+- Cooldown: after a `cancel`, the same signing account cannot start a pending entry against the same subject for 7 days of log time (`Cooldown`). That limits the griefing loop in the residual risks.
+
+### Answers to the six open questions
+
+1. **Frozen owner:** confirmed. Only `cancel`, `leave` and `ack` (an ack of someone else's pending entry harms nobody). Cell writes are not affected.
+2. **The signer cancels its own pending entry:** yes, a retraction is harmless (it only withdraws what the signer asked for). Change `cancel` to "one owner, any account", and drop the table row "a cancel by the signer's own second device". The cooldown in P1 stops the retract and re-issue loop.
+3. **Identity renewed:** a new op `identity` (code 13). Signer: a `manage` device of the subject (the member itself, any role). Body `{1 identity (32, the new fingerprint), 2 sigchain_hash (32)}`, where `sigchain_hash` is the hash of the `identity_rotate` entry in the account's chain. The caller verifies through the sigchain that this entry exists, belongs to the account and carries that identity. Effect: the member's fingerprint is replaced, no pending. A start over (a different genesis) never uses this op: it is `remove` plus `add` and shows "verify in person" (FINDINGS 4 of the start over table and R1). After the op, owner devices wrap the current `SRK` to the new identity key (a wrap statement as for any key wrap); if the renewal was a theft response, owners are asked to rotate (the app always offers it).
+4. **Void entries after a sigchain cut:** not `apply_void` on a running state (an applied entry cannot be taken back). `LogState::rebuild(entries, voids)`: a fold over all stored entries where voided entries (signed by device D with `time` at or after the cut) are skipped, but their hash and `seq` stay pinned, so the chain and later `prev_hash` values do not change. Entries that fail validation in the rebuilt state (for example a `rotate` whose `members` lists a member the voided `add` brought in) are marked `void_dependent`, skipped the same way, repeated until nothing more changes. The result lists every skipped entry for the UI and the owners. The epoch number never goes back: a voided `rotate` keeps its epoch because cells may already be encrypted under it, only its membership effect is void, and the owners are told to write a new `rotate` (the new epoch is the correct one). Wraps given to an identity that a voided `add` brought in are void, and a new epoch is mandatory. Residual: a thief can backdate the entry `time` below the cut, bounded by the 1 hour live window and by the rule that `time` never goes below the previous entry. Test vectors for rebuild and the dependent fixpoint are required.
+5. **`data` devices sign no log entries:** confirmed, including `leave` (a headless agent device must not be able to take its owner out of a Space). Allowed for `data` devices: cells, `key-ack`, checkpoints.
+6. **`account_deleted` of an owner:** immediate, but only with proof. Reason 2 needs the new key 2 `evidence` in the `remove` body: the SHA-256 of the account's `account_closed` sigchain entry, which the caller verifies. The closure is the owner's own act (nobody else signs it), so it is the same as `leave`, which is immediate for owners. A removal with reason 2 and no or an invalid evidence is refused. Without evidence (an operator deletion), the ordinary `remove` of an owner applies: pending, with ack. The rule "at least one owner remains" still holds; if the closed account was the last owner, the Space is `owner-lost`, which is outside the log.
+
+### Byte changes to the log format (before the freeze)
+
+1. New op `ack` (12), body `{1 target_seq}`, signer an owner `manage` device.
+2. New op `identity` (13), subject the member's account, body `{1 identity (32), 2 sigchain_hash (32)}`, signer a `manage` device of the subject, any role.
+3. `remove` body: key 2 `evidence` (bstr 32), required when `reason` is 2, absent otherwise.
+   The semantic changes (no live lower bound for pending entries, `cancel` valid until settled in log order, cooldown, sole owner delete immediate, rebuild with voids) change no bytes.
+
+### Smaller points
+
+- A pending `remove_owner` keeps the subject in `rotate.members` until it settles, so the target receives any rotation written meanwhile. After settlement an owner device must write the `rotate` that leaves the removed owner out: add the automatic "complete the removal" step (the first owner device that sees the settlement does it) and show "keys not yet changed" until it is done.
+- A malicious owner can always fork the log (two entries at one `seq`). T4 freezes membership operations on a fork, so a single owner can freeze them for everyone. A fork resolution rule is missing: proposal, the branch signed by more owners wins after the fork was shown for 24 hours, otherwise it stays frozen and the owners decide out of band. Needs its own note before P6.
+- The note's table of attacks needs two rows: backdating (now stopped by `ack`) and the held entry splitting live and catching up devices (gone with it).
+- A malicious owner can remove any non owner at once and rotate: that is the owner's power by design and not a coup. The README text should say so.
