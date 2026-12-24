@@ -4,16 +4,22 @@
 
 ## Where we are now
 
-- Last updated: 2026-12-12.
+- Last updated: 2026-12-25.
 - Done: P0 (0a, 0b; 0c, 0d, 0e settled, see below). P1 spikes 1 to 5 (reports in `collab-e2ee-plan/10-open-items.md`, "Spike reports"). P1 threat model. `BEGIN IMMEDIATE` fix.
-- Stopped 2026-12-12 by the owner ("we will continue some time else"): all five developers cancelled after about 10 minutes. Resume each in its own thread (T3 `t3_thread_send` to the child thread; it keeps its context) or with a fresh brief in its worktree. State when stopped:
-  - Phone binding `t3-182b54b1-b5734b035ed440a9`, branch `t3/e2ee-crypto-ffi`: `317793f5` C ABI, `56e860cd` iOS build script and fixtures with refresh script, `4f451fec` Expo module and TS wrapper with batches of 500 (on top of 4 cherry-picked crate commits, skip them when folding); 2 files uncommitted. Simulator proof against the vectors not done yet.
-  - Desktop crypto host `t3-404469d0-94af821f3c9943b0`, branch `t3/crypto-host-interface`: no commits, 4 files uncommitted (`Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/crypto_host/`).
-  - Freeze A `t3-64b70199-d20e98931c54dc88`, branch `t3/envelope-frozen-format`: clean, 7 commits: E1 `215cb85f`, E6 `6e28ea45`, E3 R2 R3 `dd770125`, E8 `46cc8a59`, E9 `d4f7cad2`, E10 `d831c620`, spec and panic test `f22c1b31`. Looks complete; its final report is missing, so check the desktop panic profile and the tests before folding.
-  - Freeze B `t3-d809a24c-8d4dee534ebe0240`, branch `t3/e2ee-log-sigchain-rights`: design note `39a0b76a` (`docs/development/log-pending-rules.md`, send it to the audit); 4 files uncommitted. R1, E4, E5, E11, S2 not done.
-  - P3 server directory `t3-8abd64db-6eb921e86c04c780`, branch `t3/e2ee-key-directory-server`: no commits, 11 files uncommitted.
+- Resumed 2026-12-24 (owner: "keep going"). Developers run on Sonnet 5.5, effort high, each in its own thread and worktree. They hit the usage limit once and continued on 2026-12-25 at 0:50.
+  - [x] Freeze A folded in (`b77bfa4f` to `4927ca91`): E1, E3, E6, E8, E9, E10, R2, R3. Worktree and branch removed.
+  - [x] E2 desktop side: the release profile unwinds, but `panic_hook.rs` still aborts on every panic except one inside `batch::open_guarded` (`panic_is_caught()`). Reason: an app living on after a panic has a poisoned database lock or a command that never answers, so it could stop saving unnoticed. Still open: the engine crash guard (spec, next step 1).
+  - [x] Freeze B folded in: R1, E4, E5, E11, S2 (pending rules built, switched off with `PENDING_RULES`).
+  - Audit reviewed `log-pending-rules.md`: FINDINGS "Review of the log pending rules". Backdating defeats the 24 hours as built, so the switch stays off until P1 there is built. **Three byte changes before the freeze:** op `ack` (12), op `identity` (13), `evidence` in `remove`.
+  - Running, log round 2: `t3-d809a24c-8d4dee534ebe0240`, branch `t3/e2ee-log-sigchain-rights` (reset to this branch): the audit's P1, the six answers and the byte changes.
+  - Running, phone binding: `t3-182b54b1-b5734b035ed440a9`, branch `t3/e2ee-crypto-ffi`: simulator proof left (`proof-probe.ts` and the change in `_layout.tsx` must not be committed). Skip its 4 cherry-picked crate commits when folding.
+  - Running, desktop crypto host: `t3-404469d0-94af821f3c9943b0`, branch `t3/crypto-host-interface`: nothing committed yet.
+  - Running, P3 server directory: `t3-8abd64db-6eb921e86c04c780`, branch `t3/e2ee-key-directory-server`: `f175bb89` (directory, sigchain, migration 0011); left: pairing relay, wraps, S1, S3.
+  - Known red until the log bytes are final: `the_committed_vectors_are_what_the_generator_writes`. Regenerate once after log round 2 (`NOOKLY_UPDATE_VECTORS=1 cargo test --test vectors`), then refresh the server and phone fixtures.
+  - Later, from the audit: a fork resolution rule (own note before P6), and the automatic "complete the removal" rotation.
+  - `origin/main` moved on (1.8.2 to 1.8.4): merge it into this branch before the PR.
   - Worktrees hold uncommitted work: never remove them before the developer committed or the lead saved it.
-- Next: resume the developers, fold their branches in as they report, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
+- Next: fold the developers' branches in as they report, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
 - Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
 - Running in parallel (each on its own branch and worktree off this branch; the lead folds them in here, then deletes branch and worktree):
   - [x] P1 Rust crypto crate `crates/nookly-crypto` folded in (commits `5cb0a80a` to `4b9d47e0`): envelope v1, keys, wraps, recovery key, log, sigchain, blob streams, awareness, mailbox, snapshot acks, pairing, device names, batch open (max 500 cells, 8 MiB), vectors `packages/shared/src/generated/crypto-vectors.json`, spec `docs/development/envelope-v1.md` (22 decisions, 12 open questions), CI steps in `ci.yml`, desktop path dependency. The spec and its open questions went to the audit thread for the format freeze (2026-12-09 ~23:50). One departure from T19: blob chunks are plain XChaCha20-Poly1305, not libsodium secretstream (open question 1).
