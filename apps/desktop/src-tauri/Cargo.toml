@@ -96,7 +96,7 @@ async-trait = "0.1"
 # Opens Office files protected with a password, in the extraction worker only.
 office-crypto = "0.4"
 # The same for PDFs: Xberg reads scanned pages without the password it was given.
-lopdf = "0.47"
+lopdf = "0.48"
 encoding_rs = "0.8"
 flate2 = "1"
 
