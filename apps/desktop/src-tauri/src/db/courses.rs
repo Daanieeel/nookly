@@ -402,7 +402,7 @@ pub(crate) fn roll_up_grades(items: &[(Option<f64>, Option<f64>)]) -> CourseGrad
         }
     }
     CourseGrades {
-        grade: (graded > 0.0).then(|| sum / graded),
+        grade: (graded > 0.0).then_some(sum / graded),
         graded_weight: if total > 0.0 { graded / total } else { 0.0 },
         graded_count,
         item_count: items.len(),
