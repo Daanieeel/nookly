@@ -56,7 +56,7 @@
     "fflate": "0.8.3",
     "fzstd": "0.1.1",
     "katex": "0.19.1",
-    "nativewind": "5.0.0-rc.1",
+    "nativewind": "5.0.0-rc.2",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.2",
     "prosemirror-inputrules": "1.7.0",
