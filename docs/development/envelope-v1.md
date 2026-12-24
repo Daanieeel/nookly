@@ -283,18 +283,39 @@ A log entry is a multi signed entry with the domain `nookly/log/v1`. At most 409
 
 Well formedness: `seq` 0 is exactly `create`, with the zero `prev_hash` and epoch 0. A rotate has `to = from + 1`, `epoch = to`, a non empty `members` sorted ascending without duplicates, and `grants` sorted ascending (guest, then `kd`, then `kcv_kd`) without duplicates.
 
-`LogEntry::verify(signed, signer_keys)` checks size, structure, that the signature count equals `signers`, and every signature (`Signature(i)`). It does not decide whether a signer may sign the op: that is the caller's state machine (see Open questions).
+`LogEntry::verify(signed, signer_keys)` checks size, structure, that the signature count equals `signers`, and every signature (`Signature(i)`). Whether a signer may sign the op is `LogState::apply`'s check (below). A `role` or `add` entry with role owner is malformed: owners arrive only through `transfer`.
 
 ### `LogState`
 
-What a receiver keeps: the hash of every verified entry (pinned, never replaced), the epoch, the limits per epoch (`cell_suite`, `max_v`, `rules_version`), and the `seq` at which each account was removed. `apply(entry)`:
+What a receiver keeps: the hash of every verified entry (pinned, never replaced), the epoch, the limits per epoch (`cell_suite`, `max_v`, `rules_version`), the members (account, role, identity fingerprint), the pending entries, the removals, the `time` of the head and the active `rules`. `apply(entry, accounts, delivery)` is the one implementation of who may sign what (FINDINGS E4); TypeScript and the phone only call it. Design and attack table: `log-pending-rules.md`.
 
-- another dataset: `Chain`;
-- an entry already known with the same hash: accepted again; a different entry at a known `seq`, or a successor whose `prev_hash` is not the head's hash: `Fork(seq)` and the first fork is remembered (T4: freeze membership operations, cells keep syncing);
-- a `seq` that is not head + 1: `Chain`;
-- `epoch` must be 0 for create, `to` for rotate, else the current epoch (`State`);
-- a rotate needs `from` equal to the current epoch (`State`) and no lower `cell_suite`, `max_v` or `rules_version` than the current epoch (`Downgrade`, T18);
-- remove and leave record the subject as removed at `seq`; add clears it.
+- `accounts(device, at_ms)` gives the account of a signer device, or none when that device may not sign log entries at that time (`ChainState::log_signer`: a `manage` device, not revoked at `at_ms`, `not_after` not over). A device with no account is `Permission`.
+- `delivery` is `Live { now_ms }` or `Catchup { now_ms }` with the receiver's own clock. It can only make a receiver hold an entry; what an accepted entry does depends on the log alone.
+- another dataset: `Chain`; an entry already known with the same hash is accepted again; a different entry at a known `seq`, or a successor whose `prev_hash` is not the head's hash: `Fork(seq)`, remembered (T4); a `seq` that is not head + 1: `Chain`; an entry that is not well formed: `Malformed`.
+- **Time rule** (E4, E11): `time` is never lower than the previous entry's (`Time`); never more than 1 hour ahead of `now_ms` (`Clock`, held, retried as time passes); live entries are also never more than 1 hour behind it (`Clock`). A catching up device trusts the signed past. `time + 24 h` is when a pending entry takes effect, so a backdated entry shortens the wait by at most the 1 hour window for live receivers.
+- `epoch` must be 0 for create, `to` for rotate, else the current epoch (`State`).
+
+| Op              | Who signs (`Permission` otherwise)                      | Also needs (`State` unless noted)                                                                                                   |
+| --------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `create`        | a device of the subject                                 | seq 0                                                                                                                               |
+| `add`           | an owner                                                | subject not a member, at most 10 members                                                                                            |
+| `remove`        | an owner                                                | subject is a member, not the signer. A non owner leaves at once, an owner is pending                                                |
+| `leave`         | a device of the subject                                 | an owner needs another owner left after all pending entries                                                                         |
+| `role`          | an owner                                                | subject is a member, the role differs. Demoting another owner is pending, self demotion is at once while another owner stays        |
+| `transfer`      | `[offering owner, subject]` in that order               | subject is an editor of another account, fewer than 5 owners                                                                        |
+| `rotate`        | an owner                                                | `from` is the epoch, limits do not go down (`Downgrade`), `members` is exactly the sorted identities of the members (`Members`, E5) |
+| `space_delete`  | an owner                                                | not deleted, no pending delete. Pending when other members exist, at once for a Space of one                                        |
+| `space_restore` | an owner                                                | deleted                                                                                                                             |
+| `rules`         | an owner                                                | not below the active version (`Downgrade`), not above the epoch's `rules_version`                                                   |
+| `cancel`        | an owner that is not the account that signed the target | the target is still pending, judged with the cancel's own `time`                                                                    |
+
+A Space that is `deleted` refuses `add`, `role`, `transfer`, `rotate`, `rules` and `space_delete`. Pending means an owner removal, an owner demotion or a Space delete with other members: it takes effect at `target.time + 24 h`, settled by the next entry whose `time` reaches it (so the outcome is a function of the log), unless a `cancel` came first. An owner under a pending removal or demotion may only `cancel` or `leave`. At least one owner remains after all pending entries take effect.
+
+`PENDING_RULES` is the switch (FINDINGS S2): while it is off, `remove` of an owner, `role` that demotes another owner and `space_delete` with other members are refused with `PendingUnsupported` and nothing else changes. `LogState::with_pending_rules(true)` turns them on for tests.
+
+The `rules` hash is `SHA-256("nookly/rules/v1" || RFC 8785 canonical JSON of packages/shared/src/generated/rules.json)` (the whole file). `KNOWN_RULES` lists the versions this client knows; `rules_status()` is `Unset`, `Known` or `NewerClientNeeded` (a hash this client does not know: park what depends on it as `unknown`, never hostile). A test recomputes the hash from the committed file, so changing `rules.json` means updating `KNOWN_RULES`.
+
+Queries: `role_at(account, at_ms)`, `removal_at(account, at_ms)` and `deleted_at(at_ms)` settle pending entries virtually, `removed_at(account)` is the `seq` of the entry that made a removal final, `pending()` lists what waits, `members()` the members at the head.
 
 `check_ref(log_seq, log_hash)` is `Known`, `Fork` (hash differs) or `Ahead` (the log has not reached it).
 
@@ -321,7 +342,7 @@ A multi signed entry with the domain `nookly/sigchain/v1`, at most 4096 bytes. H
 
 | Op              | Code | Allowed signers                                    | `body` map                                                                                                                                                                                                            |
 | --------------- | ---- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| genesis         | 1    | root (only at seq 0)                               | 1 `root_public`, 2 `identity_wrap`, 3 `identity_sign` (32 each), 4 `signed_by_old_key` (0 or 1)                                                                                                                       |
+| genesis         | 1    | root (only at seq 0)                               | 1 `root_public`, 2 `identity_wrap`, 3 `identity_sign` (32 each)                                                                                                                                                       |
 | device_add      | 2    | one `manage` device or root                        | 1 `device`, 2 `signing_key`, 3 `wrap_key`, 4 `platform` (1 ios, 2 android, 3 mac, 4 windows, 5 linux, 6 cli), 5 `scope` (1 manage, 2 data), 6 `not_after` (ms, 0 none), 7 `created`, 8 `name_box` (at most 128 bytes) |
 | legacy_device   | 3    | one device or root                                 | 1 `device` (a pre E2EE id that may appear in clocks, no keys, cannot sign, FINDINGS 21)                                                                                                                               |
 | device_revoke   | 4    | one device or root; with `trusted_until` root only | 1 `device`, 2 `trusted_until` (clock, optional, T11)                                                                                                                                                                  |
@@ -333,16 +354,17 @@ A multi signed entry with the domain `nookly/sigchain/v1`, at most 4096 bytes. H
 
 ### `ChainState`
 
-`from_genesis` takes the first entry, which must verify against the `root_public` in its own body. `apply(signed)`:
+`from_genesis` takes the first entry, which must verify against the `root_public` in its own body. `apply(signed, delivery)`:
 
 - another account: `Chain`; a known `seq` with the same hash is accepted, a different hash is `Fork(seq)`; a `seq` that is not head + 1 is `Chain`; a `prev_hash` that is not the head's is `Fork`;
 - after `account_closed` nothing more is accepted (`Closed`);
+- the time rule of the membership log applies (E4, E11): `time` is never lower than the previous entry's (`Time`), never more than 1 hour ahead of the receiver's clock, and for a live entry never more than 1 hour behind it (`Clock`, held). A revoke without `trusted_until` cuts at the signer's `time`, so a cut that is too early only quarantines cells as `revoked` (adoptable), and one that is too late is bounded by the 1 hour window;
 - each signer's key comes from the state: root is the current root, identity the current identity signing key, a device must be a current `manage` device that is not revoked and whose `not_after` is 0 or at least the entry's `time`. Otherwise `Permission`. A wrong signature is `Signature(i)`;
 - a duplicate device, an unknown device in a revoke, or an identity generation that is not the current plus 1 is `State`. A failing entry leaves the state unchanged.
 
 A `device_revoke` without `trusted_until` cuts at `Clock { millis: entry.time, counter: 0, device: zeros }`. With a cut (root only), every entry the device signed with a `time` at or after the cut's `millis` becomes void, and so does everything that depended on those entries (devices they added, and what those added or signed); the state is rebuilt from the entries left. Void entries stay in the chain and in `void_seqs()`.
 
-`add_to_directory(directory)` produces what cells are checked against: signing key and account per device, devices without keys for legacy ones, and the revoke cut. `is_start_over()` is true when the genesis was not signed by an older key ("verify in person"). `e2ee_on()` and `is_closed()` expose the monotonic flags. The recovery key's root seed signs genesis, identity rotation, root rotation and cut revokes.
+`add_to_directory(directory)` produces what cells are checked against: signing key and account per device, devices without keys for legacy ones, and the revoke cut. `genesis_hash()` is what a client pins for the account id; `is_start_over(pinned)` is true when the client had pinned another genesis hash and now sees this one (a fork at seq 0, R1: no flag inside the entry, whoever builds a chain could set it); no pin is first contact. Clients then show "verify in person". `log_signer(device, at_ms)` gives the account for the membership log (`manage` devices only). `e2ee_on()` and `is_closed()` expose the monotonic flags. The recovery key's root seed signs genesis, identity rotation, root rotation and cut revokes.
 
 ## Formats outside the cell (T19)
 
@@ -437,7 +459,7 @@ Contract:
 
 `packages/shared/src/generated/crypto-vectors.json` is written by `crates/nookly-crypto/tests/vectors.rs` from fixed seeds (no randomness: every secret and nonce comes from a label). A test fails when the committed file differs from what the generator writes; `NOOKLY_UPDATE_VECTORS=1 cargo test --test vectors` rewrites it after a deliberate format change. Never edit it by hand.
 
-Sections and counts (of the last regeneration; the freeze regenerates them): `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries and 4 negative, `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
+Sections and counts (of the last regeneration; the freeze regenerates them): `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries, 4 negative and the `rights` scripts (who may sign what, pending refused or on, the time rule, the known rules hashes), `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
 
 ## Decisions
 
@@ -456,7 +478,7 @@ Where the implementation follows `FINDINGS.md` or the spike 5 proposals over the
 11. **The membership log is the version authority** (T22) and fixes the suite per epoch (T18): `create` and `rotate` carry `cell_suite`, `max_v` and `rules_version`; a rotate may not lower any of them. Sigchain entries carry their own `suite`.
 12. **Class `self`** needs the signer's account as plaintext `scope_id` and as the first `pk` part (T1), and row families are exposed for the server (T1).
 13. **ARK, data key and notification key wraps need a signed statement** with a key check value, vouched by a sigchain `wrap` entry (FINDINGS 4). `data` devices never get the ARK and cannot sign sigchain entries (FINDINGS 6).
-14. **Sigchain**: `trusted_until` is a clock, root only, and voids the device's entries and what depended on them (T11); `root_rotate` needs the old root and a current `manage` device (T17); `account_closed` ends the chain and `e2ee_on` is monotonic (T7, T9); device certificates have plaintext coarse fields and a sealed name under `HKDF(ARK, "device-name")` (T15); `legacy_device` entries carry pre E2EE device ids (FINDINGS 21).
+14. **Sigchain**: `trusted_until` is a clock, root only, and voids the device's entries and what depended on them (T11); `root_rotate` needs the old root and a current `manage` device (T17); `account_closed` ends the chain and `e2ee_on` is monotonic (T7, T9); device certificates have plaintext coarse fields and a sealed name under `HKDF(ARK, "device-name")` (T15); `legacy_device` entries carry pre E2EE device ids (FINDINGS 21); the genesis has no `signed_by_old_key` flag, a "start over" is a pinned genesis that changed (R1).
 15. **Pairing commits to both public keys** with a 128 bit code (T8).
 16. **Mailbox entries** carry the sender's signature over recipient key, dataset, entry id, type and a payload hash (T16).
 17. **The recovery key is 12 BIP39 words** with no password hash (FINDINGS 36).
@@ -476,18 +498,18 @@ Where the implementation follows `FINDINGS.md` or the spike 5 proposals over the
 
 Answered by the review of 2026-12-09 (`collab-e2ee-plan/FINDINGS.md`, E1 to E12, R1 to R3). The numbers are the review's.
 
-| Question                             | Answer                                                                                                                     |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Blob stream (E1)                     | Keep the own STREAM construction with the canonical rules above.                                                           |
-| Panic safety (E2)                    | Unwind everywhere untrusted bytes are parsed. The desktop profile is changed. The engine crash guard is a next step below. |
-| Reason from unsigned data (E3)       | Verify first, `attributed` on every result (Receiver order).                                                               |
-| Snapshot size (E6)                   | Inline up to 512 KiB, else a blob pointer.                                                                                 |
-| `MAX_WRAP_LEN` (E7)                  | The receiver takes exactly 80 bytes, 256 stays the server's cap.                                                           |
-| Mailbox `kind` (E8)                  | Not frozen, unknown is "new activity", 0 is invalid.                                                                       |
-| Device names (E9)                    | 64 bytes, NFC, no control or format characters, not empty after trimming.                                                  |
-| Recovery words (E10)                 | Four letters stay, parsing returns the full words for the confirmation.                                                    |
-| Maximum clock (E12)                  | Accepted, a later `v` can lift it.                                                                                         |
-| Log and sigchain rules (E4, E5, E11) | Decided in the review and implemented in `log.rs` and `sigchain.rs` with the log change; this file follows with it.        |
+| Question                             | Answer                                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Blob stream (E1)                     | Keep the own STREAM construction with the canonical rules above.                                                                                                         |
+| Panic safety (E2)                    | Unwind everywhere untrusted bytes are parsed. The desktop profile is changed. The engine crash guard is a next step below.                                               |
+| Reason from unsigned data (E3)       | Verify first, `attributed` on every result (Receiver order).                                                                                                             |
+| Snapshot size (E6)                   | Inline up to 512 KiB, else a blob pointer.                                                                                                                               |
+| `MAX_WRAP_LEN` (E7)                  | The receiver takes exactly 80 bytes, 256 stays the server's cap.                                                                                                         |
+| Mailbox `kind` (E8)                  | Not frozen, unknown is "new activity", 0 is invalid.                                                                                                                     |
+| Device names (E9)                    | 64 bytes, NFC, no control or format characters, not empty after trimming.                                                                                                |
+| Recovery words (E10)                 | Four letters stay, parsing returns the full words for the confirmation.                                                                                                  |
+| Maximum clock (E12)                  | Accepted, a later `v` can lift it.                                                                                                                                       |
+| Log and sigchain rules (E4, E5, E11) | In the crate: `LogState::apply` and `ChainState::apply`. The pending rules stay off (`PENDING_RULES`, S2) until the audit's changes to `log-pending-rules.md` are built. |
 
 Still open, next steps:
 

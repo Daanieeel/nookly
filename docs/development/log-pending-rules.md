@@ -52,7 +52,7 @@ Before an entry is checked, every pending entry with `effective <= entry.time` t
 - `demote_owner`: the subject gets the role.
 - `space_delete`: `deleted` is set.
 
-A pending entry whose subject is no longer a member (left meanwhile) is dropped. Queries for "now" settle virtually: `role_at(account, at_ms)` and `removal_at(account, at_ms)` give the answer as of `at_ms` without waiting for another entry.
+A pending entry whose subject is no longer a member (left meanwhile) is dropped, and so is one whose signer is no longer an owner when it would take effect (it stepped down or left meanwhile): a signer that lost its rights cannot finish its own coup. Queries for "now" settle virtually: `role_at(account, at_ms)` and `removal_at(account, at_ms)` give the answer as of `at_ms` without waiting for another entry.
 
 ## Ops, signers and rules
 
