@@ -59,7 +59,7 @@ pub struct GradeReport {
 
 fn mean(grades: impl Iterator<Item = f64>) -> Option<f64> {
     let (sum, count) = grades.fold((0.0, 0usize), |(sum, count), g| (sum + g, count + 1));
-    (count > 0).then(|| sum / count as f64)
+    (count > 0).then_some(sum / count as f64)
 }
 
 /// `from -> course` for one relationship type, among live courses only.

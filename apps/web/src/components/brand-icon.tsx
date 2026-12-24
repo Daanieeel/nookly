@@ -1,9 +1,8 @@
 "use client";
 
-import { AppleLogoIcon, type GlassTheme, LinuxIcon, WindowsIcon } from "@nookly/glass-icons";
 import { siAppstore, siDebian, siFedora, siUbuntu } from "simple-icons";
+import { type Os, OsLogo } from "@nookly/ui/components/os-logo";
 import { cn } from "@nookly/ui/lib/utils";
-import { usePageTheme } from "./icons";
 
 const MARKS = {
   appstore: siAppstore,
@@ -12,42 +11,27 @@ const MARKS = {
   ubuntu: siUbuntu,
 } as const;
 
-/// The logos the icon pack draws itself, as glass.
-const LOGOS = { apple: AppleLogoIcon, linux: LinuxIcon, windows: WindowsIcon } as const;
+export type Brand = keyof typeof MARKS | Os;
 
-export type Brand = keyof typeof MARKS | keyof typeof LOGOS;
-
-const isLogo = (brand: Brand): brand is keyof typeof LOGOS => brand in LOGOS;
+const isMark = (brand: Brand): brand is keyof typeof MARKS => brand in MARKS;
 
 /// An operating system's own mark, so a download is recognised at a glance. Windows, Linux
-/// and Apple come from the icon pack, as glass in their brand colours (Apple's has none:
-/// black on a light surface, white on a dark one). `colored={false}` draws them in the text
-/// colour instead. `theme` is the surface they sit on, the page's own when it is not given.
+/// and Apple are the shared system logos (see `OsLogo` for their colours). `colored={false}`
+/// draws a mark in the text colour instead.
 export function BrandIcon({
   brand,
   size = 20,
   colored = true,
-  theme,
   className,
 }: {
   brand: Brand;
   size?: number;
   colored?: boolean;
-  theme?: GlassTheme;
   className?: string;
 }) {
-  const pageTheme = usePageTheme();
-  if (isLogo(brand)) {
-    const Logo = LOGOS[brand];
+  if (!isMark(brand)) {
     return (
-      <Logo
-        size={size}
-        theme={theme ?? pageTheme}
-        tone={colored ? "brand" : "neutral"}
-        color={colored ? undefined : "currentColor"}
-        effects={false}
-        className={cn("shrink-0", className)}
-      />
+      <OsLogo os={brand} size={size} colored={colored} className={cn("shrink-0", className)} />
     );
   }
   const mark = MARKS[brand];

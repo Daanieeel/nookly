@@ -1,4 +1,3 @@
-import { AppleLogoIcon, type GlassIcon, LinuxIcon, WindowsIcon } from "@nookly/glass-icons";
 import { useQuery } from "@tanstack/react-query";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useRef, useState } from "react";
@@ -33,11 +32,11 @@ import {
 import { NewEntityDialog } from "#/components/new-entity-dialog.tsx";
 import { systemInfo } from "#/lib/api/system-info.ts";
 import { qk } from "#/lib/query-keys.ts";
-import { useIsDark } from "#/lib/theme.ts";
 import { useNavStore } from "#/lib/store/nav.ts";
 import { useAppVersion } from "#/lib/updater.ts";
 import { Button } from "@nookly/ui/components/button";
 import { DialogDescription, DialogTitle } from "@nookly/ui/components/dialog";
+import { type Os, OsLogo } from "@nookly/ui/components/os-logo";
 import { cn } from "@nookly/ui/lib/utils";
 import { ChoicePill, InfoPill, TextPill } from "./IssuePills.tsx";
 import {
@@ -95,25 +94,20 @@ const AREA_ICONS = {
   Other: IconDots,
 } satisfies Record<(typeof AREAS)[number], Icon>;
 
-const SYSTEM_LOGOS = new Map<string, GlassIcon>([
-  ["macOS", AppleLogoIcon],
-  ["Windows", WindowsIcon],
-  ["Linux", LinuxIcon],
+const SYSTEM_LOGOS = new Map<string, Os>([
+  ["macOS", "apple"],
+  ["Windows", "windows"],
+  ["Linux", "linux"],
 ]);
 
-/// The detected system's own logo in its brand colours.
+/// The detected system's own logo.
 function SystemLogo({ os }: { os: string }) {
-  const dark = useIsDark();
-  const Logo = SYSTEM_LOGOS.get(os);
-  if (!Logo) return <IconDeviceDesktop size={14} className="shrink-0" />;
+  const logo = SYSTEM_LOGOS.get(os);
+  if (!logo) return <IconDeviceDesktop size={14} className="shrink-0" />;
   return (
-    <Logo
-      size={14}
-      theme={dark ? "dark" : "light"}
-      tone="brand"
-      effects={false}
-      className="shrink-0"
-    />
+    <span className="flex shrink-0 text-foreground">
+      <OsLogo os={logo} size={14} />
+    </span>
   );
 }
 

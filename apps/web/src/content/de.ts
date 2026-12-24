@@ -339,7 +339,6 @@ export const de: Dictionary = {
         interface: "Oberfläche",
         symbols: "Symbole",
         world: "Welt",
-        brands: "Marken",
       },
       size: "Größe",
       surface: "Untergrund",
