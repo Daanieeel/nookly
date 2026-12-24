@@ -23,6 +23,7 @@ pub mod log;
 pub mod pairing;
 pub mod recovery;
 pub mod sigchain;
+mod timing;
 pub mod types;
 pub mod wrap;
 
@@ -35,6 +36,7 @@ pub use kdf::SecretKey;
 pub use keyring::{Directory, KeyRing};
 pub use keys::{DeviceSigner, Identity, WrapKeyPair};
 pub use recovery::{RecoveryError, RecoveryKey};
+pub use timing::{Delivery, LIVE_WINDOW_MS, PENDING_MS};
 pub use types::{Class, Clock, Id16, KeyDomain, Op, RowFamily};
 
 /// Envelope, log and statement format version.

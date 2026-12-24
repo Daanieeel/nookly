@@ -12,8 +12,10 @@ use nookly_crypto::envelope::{
 use nookly_crypto::log::{
     EpochLimits, LogEntry, LogOp, LogState, RemoveReason, Role, Rotation, GENESIS_PREV_HASH,
 };
-use nookly_crypto::SecretKey;
-use nookly_crypto::{open_cell, seal_cell, CellBody, Class, Clock, Op, OpenContext, OpenError};
+use nookly_crypto::{
+    open_cell, seal_cell, CellBody, Class, Clock, Delivery, Id16, Op, OpenContext, OpenError,
+    SecretKey,
+};
 
 fn open_at(
     fx: &Fixture,
@@ -120,6 +122,22 @@ fn row_families_keep_self_comment_and_overlay_apart() {
     );
 }
 
+/// Applies an entry as history: the fixture directory says which account a device belongs to.
+fn apply(
+    fx: &Fixture,
+    state: &mut LogState,
+    entry: &LogEntry,
+) -> Result<(), nookly_crypto::log::LogError> {
+    let accounts = |device: &Id16, _: u64| fx.directory.get(device).map(|d| d.account);
+    state.apply(
+        entry,
+        &accounts,
+        Delivery::Catchup {
+            now_ms: u64::MAX / 2,
+        },
+    )
+}
+
 fn log_with(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
     let create = LogEntry {
         dataset: fx.dataset,
@@ -129,17 +147,18 @@ fn log_with(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
             identity: [1; 32],
             limits,
         },
-        subject: Some(fx.account),
+        // The owner is the other account, the cells under test are the editor's.
+        subject: Some(fx.other_account),
         epoch: 0,
         role: None,
-        signers: vec![fx.device],
+        signers: vec![fx.foreign_device],
         time: 1_765_000_000_000,
     };
     let add = LogEntry {
         seq: 1,
         prev_hash: create.hash(),
         op: LogOp::Add { identity: [2; 32] },
-        subject: Some(fx.other_account),
+        subject: Some(fx.account),
         role: Some(Role::Editor),
         ..create.clone()
     };
@@ -151,7 +170,7 @@ fn log_with(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
             from: 0,
             to: 1,
             kcv: [0; 16],
-            members: vec![[1; 32]],
+            members: vec![[1; 32], [2; 32]],
             grants: vec![],
         }),
         subject: None,
@@ -161,7 +180,7 @@ fn log_with(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
     };
     let mut state = LogState::new(fx.dataset);
     for e in [&create, &add, &rotate] {
-        state.apply(e).unwrap();
+        apply(fx, &mut state, e).unwrap();
     }
     (state, vec![create, add, rotate])
 }
@@ -273,7 +292,7 @@ fn a_change_by_a_member_the_log_already_removed_needs_adoption() {
         epoch: 1,
         ..entries[0].clone()
     };
-    log.apply(&remove).unwrap();
+    apply(&fx, &mut log, &remove).unwrap();
     let mut before = fx.upsert();
     (before.log_seq, before.log_hash) = (2, entries[2].log_hash());
     assert!(open_with_log(&fx, &fx.seal(&before, "before"), &log).is_ok());

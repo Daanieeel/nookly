@@ -15,8 +15,9 @@ use crate::cbor::{self, Value};
 use crate::fields::{self, Fields};
 use crate::kdf::labels;
 use crate::keys::{signed_message, verify_signature, DeviceSigner};
+use crate::timing::{check_time, TimeProblem};
 use crate::types::{Id16, KeyDomain};
-use crate::{SUITE, VERSION};
+use crate::{Delivery, PENDING_MS, SUITE, VERSION};
 
 /// Largest signed log entry or ack (plan limit).
 pub const MAX_LOG_ENTRY_LEN: usize = 4096;
@@ -340,6 +341,22 @@ pub enum LogError {
     Downgrade,
     #[error("entry is not allowed in this state")]
     State,
+    /// The signer may not sign this op, or is not allowed to at all (FINDINGS E4).
+    #[error("signer may not sign this entry")]
+    Permission,
+    /// Held: the entry's `time` is too far from the receiver's clock (FINDINGS E4, E11).
+    #[error("entry time is too far from the receiver's clock")]
+    Clock,
+    /// The entry's `time` is lower than the previous entry's.
+    #[error("entry time goes back")]
+    Time,
+    /// `rotate.members` is not exactly the member set of the log (FINDINGS E5).
+    #[error("rotation members are not the member set")]
+    Members,
+    /// An owner removal, an owner demotion or a Space delete that waits 24 hours needs the
+    /// pending rules, which are not switched on yet (FINDINGS S2).
+    #[error("pending entries are not supported yet")]
+    PendingUnsupported,
 }
 
 mod lk {
@@ -372,8 +389,11 @@ impl LogEntry {
         };
         let genesis_ok = (self.seq == 0) == matches!(self.op, LogOp::Create { .. })
             && (self.seq != 0 || (self.prev_hash == GENESIS_PREV_HASH && self.epoch == 0));
+        // Owners arrive only through `transfer` (FINDINGS E4).
+        let role_ok = self.role != Some(Role::Owner);
         self.subject.is_some() == self.op.needs_subject()
             && self.role.is_some() == self.op.needs_role()
+            && role_ok
             && self.signers.len() == self.op.signer_count()
             && rotation_ok
             && genesis_ok
@@ -552,18 +572,444 @@ pub enum LogRef {
     Fork,
 }
 
+/// Whether owner removal, owner demotion and Space delete may wait 24 hours (FINDINGS S2).
+/// Off until the audit approved `docs/development/log-pending-rules.md`: the crate then
+/// refuses these entries with [`LogError::PendingUnsupported`], so a server that accepts them
+/// cannot get them applied by clients.
+pub const PENDING_RULES: bool = false;
+/// At most this many members in a Space, owners included (plan limit).
+pub const MAX_MEMBERS: usize = 10;
+/// At most this many owners (plan limit).
+pub const MAX_OWNERS: usize = 5;
+
+/// The rules versions this client knows, with the hash `rules` entries carry:
+/// SHA-256 over `"nookly/rules/v1"` and the RFC 8785 canonical JSON of
+/// `packages/shared/src/generated/rules.json` (FINDINGS E4). A test recomputes it from the
+/// committed file.
+pub const KNOWN_RULES: &[(u32, [u8; 32])] = &[(
+    1,
+    [
+        0x63, 0x16, 0xcb, 0xd9, 0x07, 0x62, 0xab, 0x6f, 0xf3, 0x86, 0xbd, 0xdd, 0xd3, 0x06, 0x3f,
+        0x5a, 0xbf, 0x7a, 0xa6, 0x5d, 0xe5, 0x76, 0xb3, 0x56, 0xa7, 0x13, 0x0e, 0xac, 0xa6, 0x59,
+        0xa1, 0x5f,
+    ],
+)];
+
+/// Whether this client knows the rules the log last set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RulesStatus {
+    /// No `rules` entry yet.
+    Unset,
+    Known,
+    /// A version or hash this client does not know: park what depends on it as `unknown`,
+    /// ask for an update. Never hostile.
+    NewerClientNeeded,
+}
+
+/// A member as the log sees it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Member {
+    pub role: Role,
+    /// The identity fingerprint the owner approved (`create` and `add`).
+    pub identity: [u8; 32],
+}
+
+/// What a pending entry does once its 24 hours are over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingKind {
+    RemoveOwner { subject: Id16 },
+    DemoteOwner { subject: Id16, to: Role },
+    SpaceDelete,
+}
+
+impl PendingKind {
+    fn subject(&self) -> Option<&Id16> {
+        match self {
+            PendingKind::RemoveOwner { subject } | PendingKind::DemoteOwner { subject, .. } => {
+                Some(subject)
+            }
+            PendingKind::SpaceDelete => None,
+        }
+    }
+}
+
+/// An owner removal, owner demotion or Space delete that waits (FINDINGS 13, E4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pending {
+    pub seq: u64,
+    pub kind: PendingKind,
+    /// The account that signed it.
+    pub signer: Id16,
+    /// The signer's `time` of the entry.
+    pub time: u64,
+}
+
+impl Pending {
+    /// When it takes effect: `time` plus 24 hours (log time, never the receiver's clock).
+    pub fn effective_ms(&self) -> u64 {
+        self.time.saturating_add(PENDING_MS)
+    }
+}
+
+/// A removal: the `seq` of the entry that made it final and the time from which the removed
+/// account's cells are void. An immediate removal is effective at its entry's `time`, a
+/// pending one at `time + 24 h` (cells it signed before stay valid).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Removal {
+    pub seq: u64,
+    pub effective_ms: u64,
+}
+
+/// Everything the entries add up to, apart from the pinned hashes. Cloned per entry, so a
+/// refused entry changes nothing.
+#[derive(Debug, Clone)]
+struct Core {
+    epoch: u32,
+    limits: BTreeMap<u32, EpochLimits>,
+    members: BTreeMap<Id16, Member>,
+    removed: HashMap<Id16, Removal>,
+    pending: Vec<Pending>,
+    deleted: bool,
+    last_time: Option<u64>,
+    rules: Option<(u32, [u8; 32])>,
+}
+
 /// What a receiver keeps of one dataset's membership log: the hash of every entry it verified
-/// (pinned, never replaced), the epoch limits and the removals. The log is the version
-/// authority (FINDINGS T22). Feed it entries in order after checking their signatures and
-/// whether the signers may sign them.
+/// (pinned, never replaced), the epoch limits, the members, the pending entries and the
+/// removals. The log is the version authority (FINDINGS T22) and decides who may sign what
+/// (FINDINGS E4): [`LogState::apply`] is the one implementation, TypeScript and the phone
+/// only call it.
 #[derive(Debug, Clone)]
 pub struct LogState {
     dataset: Id16,
     hashes: BTreeMap<u64, [u8; 32]>,
-    epoch: u32,
-    limits: BTreeMap<u32, EpochLimits>,
-    removed: HashMap<Id16, u64>,
+    core: Core,
     fork: Option<u64>,
+    pending_rules: bool,
+}
+
+/// Maps a signer device to its account at a time, or `None` when that device may not sign
+/// log entries then (unknown, revoked, not a `manage` device). Built from the sigchains, see
+/// [`crate::sigchain::ChainState::log_signer`].
+pub type SignerAccounts<'a> = &'a dyn Fn(&Id16, u64) -> Option<Id16>;
+
+impl Core {
+    fn new() -> Core {
+        Core {
+            epoch: 0,
+            limits: BTreeMap::new(),
+            members: BTreeMap::new(),
+            removed: HashMap::new(),
+            pending: Vec::new(),
+            deleted: false,
+            last_time: None,
+            rules: None,
+        }
+    }
+
+    fn is_owner(&self, account: &Id16) -> bool {
+        self.members
+            .get(account)
+            .is_some_and(|m| m.role == Role::Owner)
+    }
+
+    /// Owners that are the subject of a pending removal or demotion.
+    fn frozen(&self, account: &Id16) -> bool {
+        self.pending
+            .iter()
+            .any(|p| p.kind.subject() == Some(account))
+    }
+
+    fn owners(&self) -> impl Iterator<Item = &Id16> {
+        self.members
+            .iter()
+            .filter(|(_, m)| m.role == Role::Owner)
+            .map(|(a, _)| a)
+    }
+
+    /// Owners that stay owners when every pending entry has taken effect, apart from
+    /// `without`.
+    fn lasting_owners(&self, without: Option<&Id16>) -> usize {
+        self.owners()
+            .filter(|a| Some(*a) != without && !self.frozen(a))
+            .count()
+    }
+
+    fn require_owner(&self, account: &Id16) -> Result<(), LogError> {
+        if self.is_owner(account) && !self.frozen(account) {
+            Ok(())
+        } else {
+            Err(LogError::Permission)
+        }
+    }
+
+    fn require_live_space(&self) -> Result<(), LogError> {
+        if self.deleted {
+            Err(LogError::State)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Lets every pending entry whose 24 hours are over by `upto` take effect, in log order.
+    /// A pending entry whose signer is no longer an owner then is dropped.
+    fn settle(&mut self, seq: u64, upto: u64) {
+        let (due, waiting): (Vec<Pending>, Vec<Pending>) = std::mem::take(&mut self.pending)
+            .into_iter()
+            .partition(|p| p.effective_ms() <= upto);
+        self.pending = waiting;
+        for p in due {
+            if !self.is_owner(&p.signer) {
+                continue;
+            }
+            match p.kind {
+                PendingKind::RemoveOwner { subject } => {
+                    if self.members.remove(&subject).is_some() {
+                        self.removed.insert(
+                            subject,
+                            Removal {
+                                seq,
+                                effective_ms: p.effective_ms(),
+                            },
+                        );
+                    }
+                }
+                PendingKind::DemoteOwner { subject, to } => {
+                    if let Some(member) = self.members.get_mut(&subject) {
+                        member.role = to;
+                    }
+                }
+                PendingKind::SpaceDelete => self.deleted = true,
+            }
+        }
+    }
+
+    fn remove_member(&mut self, subject: &Id16, seq: u64, time: u64) {
+        self.members.remove(subject);
+        self.pending.retain(|p| p.kind.subject() != Some(subject));
+        self.removed.insert(
+            *subject,
+            Removal {
+                seq,
+                effective_ms: time,
+            },
+        );
+    }
+
+    fn set_role(&mut self, subject: &Id16, role: Role) -> Result<(), LogError> {
+        self.members.get_mut(subject).ok_or(LogError::State)?.role = role;
+        Ok(())
+    }
+
+    fn add_pending(
+        &mut self,
+        entry: &LogEntry,
+        signer: Id16,
+        kind: PendingKind,
+        enabled: bool,
+    ) -> Result<(), LogError> {
+        if !enabled {
+            return Err(LogError::PendingUnsupported);
+        }
+        if self
+            .pending
+            .iter()
+            .any(|p| p.kind.subject() == kind.subject())
+        {
+            return Err(LogError::State);
+        }
+        self.pending.push(Pending {
+            seq: entry.seq,
+            kind,
+            signer,
+            time: entry.time,
+        });
+        Ok(())
+    }
+
+    /// The effect of one entry. `signers` are the accounts of the signer devices, in order.
+    fn apply_op(
+        &mut self,
+        entry: &LogEntry,
+        signers: &[Id16],
+        pending_enabled: bool,
+    ) -> Result<(), LogError> {
+        let signer = signers[0];
+        let expected_epoch = match &entry.op {
+            LogOp::Create { .. } => 0,
+            LogOp::Rotate(r) => r.to,
+            _ => self.epoch,
+        };
+        if entry.epoch != expected_epoch {
+            return Err(LogError::State);
+        }
+        if !matches!(entry.op, LogOp::Create { .. }) && self.members.is_empty() {
+            return Err(LogError::State);
+        }
+        match &entry.op {
+            LogOp::Create { identity, limits } => {
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if signer != subject {
+                    return Err(LogError::Permission);
+                }
+                self.limits.insert(0, *limits);
+                self.members.insert(
+                    subject,
+                    Member {
+                        role: Role::Owner,
+                        identity: *identity,
+                    },
+                );
+            }
+            LogOp::Add { identity } => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if self.members.contains_key(&subject) || self.members.len() >= MAX_MEMBERS {
+                    return Err(LogError::State);
+                }
+                self.members.insert(
+                    subject,
+                    Member {
+                        role: entry.role.ok_or(LogError::Malformed)?,
+                        identity: *identity,
+                    },
+                );
+                self.removed.remove(&subject);
+            }
+            LogOp::Remove { .. } => {
+                self.require_owner(&signer)?;
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if subject == signer || !self.members.contains_key(&subject) {
+                    return Err(LogError::State);
+                }
+                if self.is_owner(&subject) {
+                    let kind = PendingKind::RemoveOwner { subject };
+                    self.add_pending(entry, signer, kind, pending_enabled)?;
+                } else {
+                    self.remove_member(&subject, entry.seq, entry.time);
+                }
+            }
+            LogOp::Leave => {
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if signer != subject {
+                    return Err(LogError::Permission);
+                }
+                if !self.members.contains_key(&subject) {
+                    return Err(LogError::State);
+                }
+                if self.is_owner(&subject) && self.lasting_owners(Some(&subject)) == 0 {
+                    return Err(LogError::State);
+                }
+                self.remove_member(&subject, entry.seq, entry.time);
+            }
+            LogOp::Role => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                let role = entry.role.ok_or(LogError::Malformed)?;
+                let member = *self.members.get(&subject).ok_or(LogError::State)?;
+                if member.role == role {
+                    return Err(LogError::State);
+                }
+                if member.role != Role::Owner {
+                    self.set_role(&subject, role)?;
+                } else if subject == signer {
+                    if self.lasting_owners(Some(&subject)) == 0 {
+                        return Err(LogError::State);
+                    }
+                    self.set_role(&subject, role)?;
+                } else {
+                    let kind = PendingKind::DemoteOwner { subject, to: role };
+                    self.add_pending(entry, signer, kind, pending_enabled)?;
+                }
+            }
+            LogOp::Transfer => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if signers[1] != subject {
+                    return Err(LogError::Permission);
+                }
+                let editor = self
+                    .members
+                    .get(&subject)
+                    .is_some_and(|m| m.role == Role::Editor);
+                if subject == signer || !editor || self.owners().count() >= MAX_OWNERS {
+                    return Err(LogError::State);
+                }
+                self.set_role(&subject, Role::Owner)?;
+            }
+            LogOp::Rotate(r) => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                let prev = self.limits.get(&self.epoch).ok_or(LogError::State)?;
+                if r.from != self.epoch {
+                    return Err(LogError::State);
+                }
+                let l = &r.limits;
+                if l.cell_suite < prev.cell_suite
+                    || l.max_v < prev.max_v
+                    || l.rules_version < prev.rules_version
+                {
+                    return Err(LogError::Downgrade);
+                }
+                let mut identities: Vec<[u8; 32]> =
+                    self.members.values().map(|m| m.identity).collect();
+                identities.sort();
+                if identities != r.members {
+                    return Err(LogError::Members);
+                }
+                self.limits.insert(r.to, *l);
+                self.epoch = r.to;
+            }
+            LogOp::SpaceDelete => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                if self.members.len() > 1 {
+                    let kind = PendingKind::SpaceDelete;
+                    self.add_pending(entry, signer, kind, pending_enabled)?;
+                } else {
+                    self.deleted = true;
+                }
+            }
+            LogOp::SpaceRestore => {
+                self.require_owner(&signer)?;
+                if !self.deleted {
+                    return Err(LogError::State);
+                }
+                self.deleted = false;
+            }
+            LogOp::Rules { version, hash } => {
+                self.require_owner(&signer)?;
+                self.require_live_space()?;
+                if self.rules.is_some_and(|(v, _)| *version < v) {
+                    return Err(LogError::Downgrade);
+                }
+                let cap = self.limits.get(&self.epoch).map_or(0, |l| l.rules_version);
+                if *version > cap {
+                    return Err(LogError::State);
+                }
+                self.rules = Some((*version, *hash));
+            }
+            LogOp::Cancel { target_seq } => {
+                // A frozen owner may cancel: that is how it gets out of it.
+                if !self.is_owner(&signer) {
+                    return Err(LogError::Permission);
+                }
+                let at = self
+                    .pending
+                    .iter()
+                    .position(|p| p.seq == *target_seq)
+                    .ok_or(LogError::State)?;
+                if self.pending[at].signer == signer {
+                    return Err(LogError::Permission);
+                }
+                self.pending.remove(at);
+            }
+        }
+        Ok(())
+    }
 }
 
 impl LogState {
@@ -571,11 +1017,21 @@ impl LogState {
         LogState {
             dataset,
             hashes: BTreeMap::new(),
-            epoch: 0,
-            limits: BTreeMap::new(),
-            removed: HashMap::new(),
+            core: Core::new(),
             fork: None,
+            pending_rules: PENDING_RULES,
         }
+    }
+
+    /// Switches the pending rules on or off for this state. Only tests and the audited
+    /// switch ([`PENDING_RULES`]) should do this.
+    pub fn with_pending_rules(mut self, on: bool) -> LogState {
+        self.pending_rules = on;
+        self
+    }
+
+    pub fn pending_rules(&self) -> bool {
+        self.pending_rules
     }
 
     /// `(seq, hash)` of the newest entry.
@@ -584,7 +1040,7 @@ impl LogState {
     }
 
     pub fn epoch(&self) -> u32 {
-        self.epoch
+        self.core.epoch
     }
 
     /// The first `seq` at which a second branch showed up. While set, membership operations
@@ -595,17 +1051,61 @@ impl LogState {
 
     /// The limits of an epoch, or `None` for one the log has not reached.
     pub fn limits_at(&self, epoch: u32) -> Option<&EpochLimits> {
-        self.limits.get(&epoch)
+        self.core.limits.get(&epoch)
     }
 
     /// The newest limits: the highest `v` and `rules_version` allowed in the dataset.
     pub fn newest_limits(&self) -> Option<&EpochLimits> {
-        self.limits.values().next_back()
+        self.core.limits.values().next_back()
     }
 
-    /// The `seq` at which `account` was removed or left, if it is not a member now.
+    /// The `seq` of the entry that made the removal or leave of `account` final, if it is
+    /// not a member now. An owner removal that waits counts from the entry that let it take
+    /// effect (see [`LogState::removal_at`] for "as of a time").
     pub fn removed_at(&self, account: &Id16) -> Option<u64> {
-        self.removed.get(account).copied()
+        self.core.removed.get(account).map(|r| r.seq)
+    }
+
+    /// The members as of the head entry (pending entries counted as not yet taken effect).
+    pub fn members(&self) -> &BTreeMap<Id16, Member> {
+        &self.core.members
+    }
+
+    /// Pending entries that have not taken effect yet, oldest first.
+    pub fn pending(&self) -> &[Pending] {
+        &self.core.pending
+    }
+
+    /// The state with every pending entry whose 24 hours are over by `at_ms` taken effect.
+    fn settled(&self, at_ms: u64) -> Core {
+        let mut core = self.core.clone();
+        let seq = self.head().map_or(0, |(seq, _)| seq);
+        core.settle(seq, at_ms);
+        core
+    }
+
+    /// The role of `account` as of `at_ms`: pending entries count once their 24 hours are over.
+    pub fn role_at(&self, account: &Id16, at_ms: u64) -> Option<Role> {
+        self.settled(at_ms).members.get(account).map(|m| m.role)
+    }
+
+    /// The removal of `account` as of `at_ms`, with the time its cells are void from.
+    pub fn removal_at(&self, account: &Id16, at_ms: u64) -> Option<Removal> {
+        self.settled(at_ms).removed.get(account).copied()
+    }
+
+    /// Whether the Space is deleted as of `at_ms`.
+    pub fn deleted_at(&self, at_ms: u64) -> bool {
+        self.settled(at_ms).deleted
+    }
+
+    /// Whether this client knows the rules the log last set.
+    pub fn rules_status(&self) -> RulesStatus {
+        match self.core.rules {
+            None => RulesStatus::Unset,
+            Some((version, hash)) if KNOWN_RULES.contains(&(version, hash)) => RulesStatus::Known,
+            Some(_) => RulesStatus::NewerClientNeeded,
+        }
     }
 
     pub fn check_ref(&self, log_seq: u64, log_hash: &[u8; 16]) -> LogRef {
@@ -616,9 +1116,20 @@ impl LogState {
         }
     }
 
-    /// Takes the next entry. An entry already known is fine, a different one at a known `seq`
-    /// (or a successor of another head) is a [`LogError::Fork`].
-    pub fn apply(&mut self, entry: &LogEntry) -> Result<(), LogError> {
+    /// Takes the next entry, whose signatures the caller checked. An entry already known is
+    /// fine, a different one at a known `seq` (or a successor of another head) is a
+    /// [`LogError::Fork`]. A refused entry changes nothing.
+    ///
+    /// `accounts` tells which account a signer device belongs to (and whether it may sign
+    /// log entries at that time). `delivery` carries the receiver's own clock (FINDINGS E4):
+    /// it can only make a receiver hold an entry, what an accepted entry does depends on the
+    /// log alone.
+    pub fn apply(
+        &mut self,
+        entry: &LogEntry,
+        accounts: SignerAccounts<'_>,
+        delivery: Delivery,
+    ) -> Result<(), LogError> {
         if entry.dataset != self.dataset {
             return Err(LogError::Chain);
         }
@@ -638,7 +1149,23 @@ impl LogState {
             }
             _ => return Err(LogError::Chain),
         }
-        self.apply_op(entry)?;
+        if !entry.is_well_formed() {
+            return Err(LogError::Malformed);
+        }
+        check_time(entry.time, self.core.last_time, delivery).map_err(|problem| match problem {
+            TimeProblem::Hold => LogError::Clock,
+            TimeProblem::Backwards => LogError::Time,
+        })?;
+        let signers = entry
+            .signers
+            .iter()
+            .map(|device| accounts(device, entry.time).ok_or(LogError::Permission))
+            .collect::<Result<Vec<Id16>, LogError>>()?;
+        let mut core = self.core.clone();
+        core.settle(entry.seq, entry.time);
+        core.apply_op(entry, &signers, self.pending_rules)?;
+        core.last_time = Some(entry.time);
+        self.core = core;
         self.hashes.insert(entry.seq, hash);
         Ok(())
     }
@@ -646,49 +1173,6 @@ impl LogState {
     fn mark_fork(&mut self, seq: u64) -> LogError {
         self.fork.get_or_insert(seq);
         LogError::Fork(seq)
-    }
-
-    fn apply_op(&mut self, entry: &LogEntry) -> Result<(), LogError> {
-        let expected_epoch = match &entry.op {
-            LogOp::Create { .. } => 0,
-            LogOp::Rotate(r) => r.to,
-            _ => self.epoch,
-        };
-        if entry.epoch != expected_epoch {
-            return Err(LogError::State);
-        }
-        match &entry.op {
-            LogOp::Create { limits, .. } => {
-                self.limits.insert(0, *limits);
-            }
-            LogOp::Rotate(r) => {
-                let prev = self.limits.get(&self.epoch).ok_or(LogError::State)?;
-                if r.from != self.epoch {
-                    return Err(LogError::State);
-                }
-                let l = &r.limits;
-                if l.cell_suite < prev.cell_suite
-                    || l.max_v < prev.max_v
-                    || l.rules_version < prev.rules_version
-                {
-                    return Err(LogError::Downgrade);
-                }
-                self.limits.insert(r.to, *l);
-                self.epoch = r.to;
-            }
-            LogOp::Remove { .. } | LogOp::Leave => {
-                if let Some(subject) = entry.subject {
-                    self.removed.insert(subject, entry.seq);
-                }
-            }
-            LogOp::Add { .. } => {
-                if let Some(subject) = entry.subject {
-                    self.removed.remove(&subject);
-                }
-            }
-            _ => {}
-        }
-        Ok(())
     }
 }
 
@@ -755,6 +1239,9 @@ impl KeyAck {
         Ok(ack)
     }
 }
+
+#[cfg(test)]
+mod rights_tests;
 
 #[cfg(test)]
 mod tests {
@@ -902,117 +1389,5 @@ mod tests {
         let at = tampered.iter().position(|b| *b == 1).unwrap();
         tampered[at + 1] ^= 1;
         assert!(KeyAck::verify(&tampered, &key.public()).is_err());
-    }
-
-    #[test]
-    fn state_pins_the_log_and_flags_forks() {
-        let first = create([3; 16], [2; 16]);
-        let second = next(
-            &first,
-            LogOp::Add { identity: [8; 32] },
-            Some([9; 16]),
-            Some(Role::Editor),
-            0,
-        );
-        let mut state = LogState::new([1; 16]);
-        state.apply(&first).unwrap();
-        state.apply(&second).unwrap();
-        state.apply(&second).unwrap(); // idempotent
-        assert_eq!(state.head(), Some((1, second.hash())));
-        assert_eq!(state.check_ref(1, &second.log_hash()), LogRef::Known);
-        assert_eq!(state.check_ref(1, &[0; 16]), LogRef::Fork);
-        assert_eq!(state.check_ref(2, &[0; 16]), LogRef::Ahead);
-
-        // A second entry at a pinned seq is a fork; the pinned head stays.
-        let other = next(
-            &first,
-            LogOp::Add { identity: [8; 32] },
-            Some([10; 16]),
-            Some(Role::Viewer),
-            0,
-        );
-        assert_eq!(state.apply(&other), Err(LogError::Fork(1)));
-        assert_eq!(state.fork(), Some(1));
-        assert_eq!(state.head(), Some((1, second.hash())));
-        // A successor of the other branch is a fork too, a gap is not.
-        let third_on_other = next(&other, LogOp::Leave, Some([10; 16]), None, 0);
-        assert_eq!(state.apply(&third_on_other), Err(LogError::Fork(2)));
-        let gap = LogEntry {
-            seq: 5,
-            ..second.clone()
-        };
-        assert_eq!(state.apply(&gap), Err(LogError::Chain));
-    }
-
-    #[test]
-    fn state_never_lets_suite_or_limits_go_down() {
-        let first = create([3; 16], [2; 16]);
-        let up = EpochLimits {
-            cell_suite: 2,
-            max_v: 2,
-            rules_version: 3,
-        };
-        let r1 = next(&first, rotation(0, up), None, None, 1);
-        let mut state = LogState::new([1; 16]);
-        state.apply(&first).unwrap();
-        state.apply(&r1).unwrap();
-        assert_eq!(state.epoch(), 1);
-        assert_eq!(state.limits_at(0), Some(&LIMITS));
-        assert_eq!(state.limits_at(1), Some(&up));
-        assert_eq!(state.newest_limits(), Some(&up));
-        for down in [
-            EpochLimits {
-                cell_suite: 1,
-                ..up
-            },
-            EpochLimits { max_v: 1, ..up },
-            EpochLimits {
-                rules_version: 2,
-                ..up
-            },
-        ] {
-            let r2 = next(&r1, rotation(1, down), None, None, 2);
-            assert_eq!(state.clone().apply(&r2), Err(LogError::Downgrade));
-        }
-        // A rotation from another epoch than the current one.
-        let wrong_from = next(&r1, rotation(0, up), None, None, 1);
-        assert_eq!(state.clone().apply(&wrong_from), Err(LogError::State));
-    }
-
-    #[test]
-    fn state_remembers_removals_until_a_new_add() {
-        let first = create([3; 16], [2; 16]);
-        let add = next(
-            &first,
-            LogOp::Add { identity: [8; 32] },
-            Some([9; 16]),
-            Some(Role::Editor),
-            0,
-        );
-        let remove = next(
-            &add,
-            LogOp::Remove {
-                reason: RemoveReason::Removed,
-            },
-            Some([9; 16]),
-            None,
-            0,
-        );
-        let again = next(
-            &remove,
-            LogOp::Add { identity: [8; 32] },
-            Some([9; 16]),
-            Some(Role::Viewer),
-            0,
-        );
-        let mut state = LogState::new([1; 16]);
-        for e in [&first, &add] {
-            state.apply(e).unwrap();
-        }
-        assert_eq!(state.removed_at(&[9; 16]), None);
-        state.apply(&remove).unwrap();
-        assert_eq!(state.removed_at(&[9; 16]), Some(2));
-        state.apply(&again).unwrap();
-        assert_eq!(state.removed_at(&[9; 16]), None);
     }
 }

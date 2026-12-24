@@ -17,7 +17,9 @@ use crate::fields::{self, Fields};
 use crate::kdf::labels;
 use crate::keyring::Directory;
 use crate::keys::{sign_multi, signed_message, split_multi, verify_signature, DeviceSigner};
+use crate::timing::{check_time, TimeProblem};
 use crate::types::{Clock, Id16};
+use crate::Delivery;
 use crate::{SUITE, VERSION};
 
 /// Largest signed sigchain entry (plan limit for log entries).
@@ -90,13 +92,13 @@ pub struct DeviceCert {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChainOp {
-    /// Entry 0, signed by the root it introduces. `signed_by_old_key` is false for "start
-    /// over": a new chain nobody vouched for, which clients show as "verify in person".
+    /// Entry 0, signed by the root it introduces. Whether it is a "start over" is not in the
+    /// entry: it is the client's own fact that it pinned another genesis for this account id
+    /// (FINDINGS R1, [`ChainState::is_start_over`]).
     Genesis {
         root_public: [u8; 32],
         identity_wrap: [u8; 32],
         identity_sign: [u8; 32],
-        signed_by_old_key: bool,
     },
     DeviceAdd(DeviceCert),
     /// A pre E2EE device id of the account that may appear in clocks (FINDINGS 21). No keys.
@@ -151,12 +153,10 @@ impl ChainOp {
                 root_public,
                 identity_wrap,
                 identity_sign,
-                signed_by_old_key,
             } => vec![
                 fields::bytes(1, root_public),
                 fields::bytes(2, identity_wrap),
                 fields::bytes(3, identity_sign),
-                fields::uint(4, u64::from(*signed_by_old_key)),
             ],
             ChainOp::DeviceAdd(c) => vec![
                 fields::bytes(1, &c.device),
@@ -205,11 +205,6 @@ impl ChainOp {
                 root_public: f.fixed(1)?,
                 identity_wrap: f.fixed(2)?,
                 identity_sign: f.fixed(3)?,
-                signed_by_old_key: match f.uint(4)? {
-                    0 => false,
-                    1 => true,
-                    _ => return None,
-                },
             },
             (2, Some(f)) => ChainOp::DeviceAdd(DeviceCert {
                 device: f.fixed(1)?,
@@ -301,6 +296,12 @@ pub enum ChainError {
     State,
     #[error("the account is closed")]
     Closed,
+    /// Held: the entry's `time` is too far from the receiver's clock (FINDINGS E4, E11).
+    #[error("entry time is too far from the receiver's clock")]
+    Clock,
+    /// The entry's `time` is lower than the previous entry's.
+    #[error("entry time goes back")]
+    Time,
 }
 
 mod ck {
@@ -472,7 +473,6 @@ pub struct ChainState {
     wraps: Vec<[u8; 32]>,
     closed: bool,
     e2ee_on: bool,
-    start_over: bool,
 }
 
 impl ChainState {
@@ -498,7 +498,6 @@ impl ChainState {
             wraps: Vec::new(),
             closed: false,
             e2ee_on: false,
-            start_over: false,
         };
         state.fold(&entry)?;
         state.entries.push(entry);
@@ -525,10 +524,29 @@ impl ChainState {
         )
     }
 
-    /// The chain began without a signature of an older key: clients show "verify in person"
-    /// and turn off auto approval.
-    pub fn is_start_over(&self) -> bool {
-        self.start_over
+    /// The hash of the genesis entry: what a client pins for the account id.
+    pub fn genesis_hash(&self) -> [u8; 32] {
+        self.entries[0].hash()
+    }
+
+    /// Whether this chain is a "start over" for a client (FINDINGS R1): the client had pinned
+    /// another genesis for this account id and now sees this one (a fork at seq 0). With no
+    /// pin it is first contact and nothing is a start over. Clients then show "verify in
+    /// person" and turn off auto approval. The pin lives in the client; no flag in the entry
+    /// can say it, because the chain's author could set it either way.
+    pub fn is_start_over(&self, pinned_genesis: Option<&[u8; 32]>) -> bool {
+        pinned_genesis.is_some_and(|pinned| *pinned != self.genesis_hash())
+    }
+
+    /// The account a `device` signs log entries for at `at_ms`, or `None` when it may not
+    /// (FINDINGS E4): only a `manage` device that is not revoked at that time and whose
+    /// `not_after` is not over. Feed it to [`crate::log::LogState::apply`].
+    pub fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16> {
+        let info = self.devices.get(device)?;
+        let cert = info.cert.as_ref()?;
+        let cut = info.revoked_from.is_some_and(|cut| at_ms >= cut.millis);
+        let expired = cert.not_after != 0 && at_ms > cert.not_after;
+        (cert.scope == DeviceScope::Manage && !cut && !expired).then_some(self.account)
     }
 
     pub fn is_closed(&self) -> bool {
@@ -565,7 +583,11 @@ impl ChainState {
     }
 
     /// Takes the next signed entry.
-    pub fn apply(&mut self, signed: &[u8]) -> Result<SigchainEntry, ChainError> {
+    pub fn apply(
+        &mut self,
+        signed: &[u8],
+        delivery: Delivery,
+    ) -> Result<SigchainEntry, ChainError> {
         let (entry, body, sigs) = SigchainEntry::decode(signed)?;
         if entry.account != self.account {
             return Err(ChainError::Chain);
@@ -587,6 +609,14 @@ impl ChainState {
         if self.closed {
             return Err(ChainError::Closed);
         }
+        // The time rule (FINDINGS E4, E11): a revoke without `trusted_until` cuts at this
+        // `time`, so it is held when it is far from the receiver's clock and never goes back.
+        check_time(entry.time, self.entries.last().map(|e| e.time), delivery).map_err(
+            |problem| match problem {
+                TimeProblem::Hold => ChainError::Clock,
+                TimeProblem::Backwards => ChainError::Time,
+            },
+        )?;
         let msg = signed_message(labels::SIG_SIGCHAIN, &body, &[]);
         for (i, (sig, signer)) in sigs.iter().zip(&entry.signers).enumerate() {
             let key = self
@@ -637,12 +667,10 @@ impl ChainState {
                 root_public,
                 identity_wrap,
                 identity_sign,
-                signed_by_old_key,
             } => {
                 self.root = *root_public;
                 self.identity_wrap = *identity_wrap;
                 self.identity_sign = *identity_sign;
-                self.start_over = !signed_by_old_key;
             }
             ChainOp::DeviceAdd(cert) => {
                 if self.devices.contains_key(&cert.device) {
@@ -733,7 +761,6 @@ impl ChainState {
             identity_generation: 0,
             closed: false,
             e2ee_on: false,
-            start_over: false,
             ..self.clone()
         };
         let mut skipped = Vec::new();
@@ -832,7 +859,6 @@ mod tests {
                 root_public: acc.root.public(),
                 identity_wrap: [3; 32],
                 identity_sign: acc.identity.public(),
-                signed_by_old_key: true,
             },
             vec![ChainSigner::Root],
         );
@@ -844,7 +870,9 @@ mod tests {
             ChainOp::DeviceAdd(cert(acc.manage_id, &acc.manage, DeviceScope::Manage)),
             vec![ChainSigner::Root],
         );
-        state.apply(&add.sign(&[&acc.root]).unwrap()).unwrap();
+        state
+            .apply(&add.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
         (acc, state, add)
     }
 
@@ -878,7 +906,7 @@ mod tests {
             vec![ChainSigner::Device(acc.manage_id)],
         );
         state
-            .apply(&add_data.sign(&[&acc.manage]).unwrap())
+            .apply(&add_data.sign(&[&acc.manage]).unwrap(), HISTORY)
             .unwrap();
         assert!(!state.is_manage(&data_id));
         // It tries to make itself a manage device: nothing in the chain lets it sign.
@@ -890,7 +918,7 @@ mod tests {
             vec![ChainSigner::Device(data_id)],
         );
         assert_eq!(
-            state.apply(&escalate.sign(&[&data_key]).unwrap()),
+            state.apply(&escalate.sign(&[&data_key]).unwrap(), HISTORY),
             Err(ChainError::Permission)
         );
         // And it cannot sign with the manage device's id and its own key either.
@@ -902,7 +930,7 @@ mod tests {
             vec![ChainSigner::Device(acc.manage_id)],
         );
         assert_eq!(
-            state.apply(&forged.sign(&[&data_key]).unwrap()),
+            state.apply(&forged.sign(&[&data_key]).unwrap(), HISTORY),
             Err(ChainError::Signature(0))
         );
     }
@@ -918,7 +946,7 @@ mod tests {
             vec![ChainSigner::Root],
         );
         assert_eq!(
-            state.apply(&other.sign(&[&acc.root]).unwrap()),
+            state.apply(&other.sign(&[&acc.root]).unwrap(), HISTORY),
             Err(ChainError::Fork(1))
         );
         let next = entry(
@@ -933,12 +961,12 @@ mod tests {
             ..next.clone()
         };
         assert_eq!(
-            state.apply(&wrong_prev.sign(&[&acc.root]).unwrap()),
+            state.apply(&wrong_prev.sign(&[&acc.root]).unwrap(), HISTORY),
             Err(ChainError::Fork(2))
         );
         let gap = SigchainEntry { seq: 9, ..next };
         assert_eq!(
-            state.apply(&gap.sign(&[&acc.root]).unwrap()),
+            state.apply(&gap.sign(&[&acc.root]).unwrap(), HISTORY),
             Err(ChainError::Chain)
         );
     }
@@ -953,7 +981,9 @@ mod tests {
             ChainOp::E2eeOn,
             vec![ChainSigner::Device(acc.manage_id)],
         );
-        state.apply(&on.sign(&[&acc.manage]).unwrap()).unwrap();
+        state
+            .apply(&on.sign(&[&acc.manage]).unwrap(), HISTORY)
+            .unwrap();
         assert!(state.e2ee_on());
         let closed = entry(
             acc.id,
@@ -962,7 +992,9 @@ mod tests {
             ChainOp::AccountClosed,
             vec![ChainSigner::Root],
         );
-        state.apply(&closed.sign(&[&acc.root]).unwrap()).unwrap();
+        state
+            .apply(&closed.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
         assert!(state.is_closed() && state.e2ee_on());
         let later = entry(
             acc.id,
@@ -972,7 +1004,7 @@ mod tests {
             vec![ChainSigner::Root],
         );
         assert_eq!(
-            state.apply(&later.sign(&[&acc.root]).unwrap()),
+            state.apply(&later.sign(&[&acc.root]).unwrap(), HISTORY),
             Err(ChainError::Closed)
         );
     }
@@ -1004,11 +1036,11 @@ mod tests {
         assert_eq!(
             state
                 .clone()
-                .apply(&rotate.sign(&[&acc.root, &outsider]).unwrap()),
+                .apply(&rotate.sign(&[&acc.root, &outsider]).unwrap(), HISTORY),
             Err(ChainError::Signature(1))
         );
         state
-            .apply(&rotate.sign(&[&acc.root, &acc.manage]).unwrap())
+            .apply(&rotate.sign(&[&acc.root, &acc.manage]).unwrap(), HISTORY)
             .unwrap();
         assert_eq!(state.root_public(), &new_root.public());
         // The old root no longer signs.
@@ -1020,10 +1052,14 @@ mod tests {
             vec![ChainSigner::Root],
         );
         assert_eq!(
-            state.clone().apply(&next.sign(&[&acc.root]).unwrap()),
+            state
+                .clone()
+                .apply(&next.sign(&[&acc.root]).unwrap(), HISTORY),
             Err(ChainError::Signature(0))
         );
-        state.apply(&next.sign(&[&new_root]).unwrap()).unwrap();
+        state
+            .apply(&next.sign(&[&new_root]).unwrap(), HISTORY)
+            .unwrap();
     }
 
     #[test]
@@ -1044,14 +1080,13 @@ mod tests {
         assert_eq!(
             state
                 .clone()
-                .apply(&rotate.sign(&[&new_identity, &acc.root]).unwrap()),
+                .apply(&rotate.sign(&[&new_identity, &acc.root]).unwrap(), HISTORY),
             Err(ChainError::Signature(0))
         );
         state
-            .apply(&rotate.sign(&[&acc.identity, &acc.root]).unwrap())
+            .apply(&rotate.sign(&[&acc.identity, &acc.root]).unwrap(), HISTORY)
             .unwrap();
         assert_eq!(state.identity_keys(), ([8; 32], new_identity.public(), 1));
-        assert!(!state.is_start_over());
     }
 
     #[test]
@@ -1066,7 +1101,9 @@ mod tests {
             ChainOp::DeviceAdd(cert(id2, &key2, DeviceScope::Manage)),
             vec![ChainSigner::Device(acc.manage_id)],
         );
-        state.apply(&add2.sign(&[&acc.manage]).unwrap()).unwrap();
+        state
+            .apply(&add2.sign(&[&acc.manage]).unwrap(), HISTORY)
+            .unwrap();
         // After the theft (time 5_000): the thief's device adds its own device and revokes the
         // legitimate first device.
         let (thief_key, thief_id) = (DeviceSigner::generate(&mut OsRng), [3u8; 16]);
@@ -1077,7 +1114,9 @@ mod tests {
             ChainOp::DeviceAdd(cert(thief_id, &thief_key, DeviceScope::Manage)),
             vec![ChainSigner::Device(id2)],
         );
-        state.apply(&add_thief.sign(&[&key2]).unwrap()).unwrap();
+        state
+            .apply(&add_thief.sign(&[&key2]).unwrap(), HISTORY)
+            .unwrap();
         let revoke_first = entry(
             acc.id,
             Some(&add_thief),
@@ -1089,7 +1128,7 @@ mod tests {
             vec![ChainSigner::Device(thief_id)],
         );
         state
-            .apply(&revoke_first.sign(&[&thief_key]).unwrap())
+            .apply(&revoke_first.sign(&[&thief_key]).unwrap(), HISTORY)
             .unwrap();
         assert!(!state.is_manage(&acc.manage_id));
 
@@ -1118,7 +1157,9 @@ mod tests {
             op,
             vec![ChainSigner::Root],
         );
-        state.apply(&revoke.sign(&[&acc.root]).unwrap()).unwrap();
+        state
+            .apply(&revoke.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
 
         // The thief's add and its revoke of the first device are void, the first device is
         // back, the thief's device is gone, and the second device is cut at the clock.
@@ -1145,7 +1186,9 @@ mod tests {
             ChainOp::LegacyDevice { device: [9; 16] },
             vec![ChainSigner::Root],
         );
-        state.apply(&legacy.sign(&[&acc.root]).unwrap()).unwrap();
+        state
+            .apply(&legacy.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
         let revoke = entry(
             acc.id,
             Some(&legacy),
@@ -1156,7 +1199,9 @@ mod tests {
             },
             vec![ChainSigner::Root],
         );
-        state.apply(&revoke.sign(&[&acc.root]).unwrap()).unwrap();
+        state
+            .apply(&revoke.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
         let mut dir = Directory::new();
         state.add_to_directory(&mut dir);
         let cut = dir.get(&acc.manage_id).unwrap().revoked_from.unwrap();
@@ -1175,15 +1220,17 @@ mod tests {
             vec![ChainSigner::Device(acc.manage_id)],
         );
         assert_eq!(
-            state.apply(&more.sign(&[&acc.manage]).unwrap()),
+            state.apply(&more.sign(&[&acc.manage]).unwrap(), HISTORY),
             Err(ChainError::Permission)
         );
     }
 
-    #[test]
-    fn start_over_is_marked() {
-        let root = DeviceSigner::generate(&mut OsRng);
-        let genesis = entry(
+    const HISTORY: Delivery = Delivery::Catchup {
+        now_ms: u64::MAX / 2,
+    };
+
+    fn genesis_for(root: &DeviceSigner) -> SigchainEntry {
+        entry(
             [7; 16],
             None,
             1,
@@ -1191,14 +1238,171 @@ mod tests {
                 root_public: root.public(),
                 identity_wrap: [1; 32],
                 identity_sign: [2; 32],
-                signed_by_old_key: false,
             },
             vec![ChainSigner::Root],
-        );
+        )
+    }
+
+    #[test]
+    fn start_over_is_a_pinned_genesis_that_changed_not_a_flag() {
+        let root = DeviceSigner::generate(&mut OsRng);
+        let genesis = genesis_for(&root);
         let state = ChainState::from_genesis(&genesis.sign(&[&root]).unwrap()).unwrap();
-        assert!(state.is_start_over());
+        assert_eq!(state.genesis_hash(), genesis.hash());
+        // No pin: first contact, nothing to compare.
+        assert!(!state.is_start_over(None));
+        // The pinned genesis is this one.
+        assert!(!state.is_start_over(Some(&genesis.hash())));
+        // The client pinned another genesis for this account id: a fork at seq 0.
+        assert!(state.is_start_over(Some(&[9; 32])));
         // A genesis signed by another key than its own root is refused.
         let other = DeviceSigner::generate(&mut OsRng);
         assert!(ChainState::from_genesis(&genesis.sign(&[&other]).unwrap()).is_err());
+    }
+
+    #[test]
+    fn a_genesis_with_the_old_flag_is_malformed() {
+        // Key 4 of the genesis body (`signed_by_old_key`) is gone: an attacker cannot set it.
+        let root = DeviceSigner::generate(&mut OsRng);
+        let genesis = genesis_for(&root);
+        let Value::Map(mut body) = cbor::decode(&genesis.body()).unwrap() else {
+            panic!("body is a map")
+        };
+        let at = body
+            .iter()
+            .position(|(k, _)| *k == Value::Uint(ck::BODY))
+            .unwrap();
+        let Value::Map(inner) = &mut body[at].1 else {
+            panic!("genesis body is a map")
+        };
+        inner.push(fields::uint(4, 1));
+        let forged = cbor::encode(&Value::Map(body));
+        let signed = sign_multi(labels::SIG_SIGCHAIN, forged, &[&root]);
+        assert_eq!(
+            ChainState::from_genesis(&signed).unwrap_err(),
+            ChainError::Malformed
+        );
+    }
+
+    #[test]
+    fn a_seq_zero_with_another_hash_is_a_fork() {
+        let (acc, mut state, _) = start();
+        let other = genesis_for(&acc.root);
+        assert_eq!(
+            state.apply(&other.sign(&[&acc.root]).unwrap(), HISTORY),
+            Err(ChainError::Fork(0))
+        );
+    }
+
+    #[test]
+    fn a_revoke_cuts_at_the_signers_time_under_the_time_rule() {
+        let (acc, mut state, add) = start();
+        let revoke = |time: u64| {
+            entry(
+                acc.id,
+                Some(&add),
+                time,
+                ChainOp::DeviceRevoke {
+                    device: acc.manage_id,
+                    trusted_until: None,
+                },
+                vec![ChainSigner::Root],
+            )
+        };
+        let signed = |time: u64| revoke(time).sign(&[&acc.root]).unwrap();
+        let hour = crate::LIVE_WINDOW_MS;
+        let now = 10 * hour;
+        let live = Delivery::Live { now_ms: now };
+        // Too far behind or ahead of the receiver's clock: held, nothing changes.
+        assert_eq!(
+            state.clone().apply(&signed(now - hour - 1), live),
+            Err(ChainError::Clock)
+        );
+        assert_eq!(
+            state.clone().apply(&signed(now + hour + 1), live),
+            Err(ChainError::Clock)
+        );
+        // History trusts the past, but not the future.
+        state
+            .clone()
+            .apply(&signed(now - 5 * hour), Delivery::Catchup { now_ms: now })
+            .unwrap();
+        assert_eq!(
+            state
+                .clone()
+                .apply(&signed(now + hour + 1), Delivery::Catchup { now_ms: now }),
+            Err(ChainError::Clock)
+        );
+        // Inside the window the cut is exactly the signer's time.
+        state.apply(&signed(now - hour), live).unwrap();
+        let mut directory = Directory::new();
+        state.add_to_directory(&mut directory);
+        let cut = directory.get(&acc.manage_id).unwrap().revoked_from.unwrap();
+        assert_eq!(cut.millis, now - hour);
+    }
+
+    #[test]
+    fn sigchain_time_never_goes_back() {
+        let (acc, mut state, add) = start();
+        let earlier = entry(
+            acc.id,
+            Some(&add),
+            add.time - 1,
+            ChainOp::E2eeOn,
+            vec![ChainSigner::Root],
+        );
+        assert_eq!(
+            state.apply(&earlier.sign(&[&acc.root]).unwrap(), HISTORY),
+            Err(ChainError::Time)
+        );
+        let same = ChainState::apply(
+            &mut state,
+            &entry(
+                acc.id,
+                Some(&add),
+                add.time,
+                ChainOp::E2eeOn,
+                vec![ChainSigner::Root],
+            )
+            .sign(&[&acc.root])
+            .unwrap(),
+            HISTORY,
+        );
+        assert!(same.is_ok());
+    }
+
+    #[test]
+    fn only_manage_devices_with_time_left_sign_log_entries() {
+        let (acc, mut state, add) = start();
+        assert_eq!(state.log_signer(&acc.manage_id, 5_000), Some(acc.id));
+        assert_eq!(state.log_signer(&[99; 16], 5_000), None);
+        let data = DeviceSigner::generate(&mut OsRng);
+        let add_data = entry(
+            acc.id,
+            Some(&add),
+            3_000,
+            ChainOp::DeviceAdd(cert([2; 16], &data, DeviceScope::Data)),
+            vec![ChainSigner::Root],
+        );
+        state
+            .apply(&add_data.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
+        assert_eq!(state.log_signer(&[2; 16], 5_000), None);
+        let revoke = entry(
+            acc.id,
+            Some(&add_data),
+            4_000,
+            ChainOp::DeviceRevoke {
+                device: acc.manage_id,
+                trusted_until: None,
+            },
+            vec![ChainSigner::Root],
+        );
+        state
+            .apply(&revoke.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
+        // Before the cut it signed, from the cut on it does not.
+        assert_eq!(state.log_signer(&acc.manage_id, 3_999), Some(acc.id));
+        assert_eq!(state.log_signer(&acc.manage_id, 4_000), None);
     }
 }

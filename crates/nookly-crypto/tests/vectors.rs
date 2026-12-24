@@ -34,8 +34,8 @@ use nookly_crypto::wrap::{
     WrapContext, WrapPurpose,
 };
 use nookly_crypto::{
-    hex, open_cell, CellBody, Clock, Directory, Id16, KeyDomain, KeyRing, Op, OpenContext,
-    OpenError, RecoveryKey,
+    hex, open_cell, CellBody, Clock, Delivery, Directory, Id16, KeyDomain, KeyRing, Op,
+    OpenContext, OpenError, RecoveryKey,
 };
 use serde_json::{json, Map, Value as Json};
 
@@ -73,7 +73,7 @@ impl Ctx {
         let log = self.log.as_ref().map(|(_, entries)| {
             entries
                 .iter()
-                .map(|e| h(&e.sign(&[&fx.signer]).unwrap()))
+                .map(|e| h(&e.sign(&[&fx.foreign_signer]).unwrap()))
                 .collect::<Vec<_>>()
         });
         json!({
@@ -93,6 +93,29 @@ const LIMITS: EpochLimits = EpochLimits {
     rules_version: 1,
 };
 
+/// The identities of the fixture log's two members, sorted (a rotate lists exactly these).
+fn both_identities() -> Vec<[u8; 32]> {
+    let mut all = vec![bytes32("owner identity"), bytes32("editor identity")];
+    all.sort();
+    all
+}
+
+/// Applies an entry as history: the fixture directory says which account a device belongs to.
+fn apply_log(
+    fx: &Fixture,
+    state: &mut LogState,
+    entry: &LogEntry,
+) -> Result<(), nookly_crypto::log::LogError> {
+    let accounts = |device: &Id16, _: u64| fx.directory.get(device).map(|d| d.account);
+    state.apply(
+        entry,
+        &accounts,
+        Delivery::Catchup {
+            now_ms: u64::MAX / 2,
+        },
+    )
+}
+
 fn fixture_log(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
     let create = LogEntry {
         dataset: fx.dataset,
@@ -102,10 +125,12 @@ fn fixture_log(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
             identity: bytes32("owner identity"),
             limits,
         },
-        subject: Some(fx.account),
+        // The owner is the other account (its device signs the log); the cells under test
+        // belong to the editor, `fx.account`.
+        subject: Some(fx.other_account),
         epoch: 0,
         role: None,
-        signers: vec![fx.device],
+        signers: vec![fx.foreign_device],
         time: 1_764_999_000_000,
     };
     let add = LogEntry {
@@ -114,7 +139,7 @@ fn fixture_log(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
         op: LogOp::Add {
             identity: bytes32("editor identity"),
         },
-        subject: Some(fx.other_account),
+        subject: Some(fx.account),
         role: Some(Role::Editor),
         ..create.clone()
     };
@@ -140,14 +165,14 @@ fn fixture_log(fx: &Fixture, limits: EpochLimits) -> (LogState, Vec<LogEntry>) {
             from: 0,
             to: 1,
             kcv: kdf::kcv(&fx.srk1, &fx.dataset, 1),
-            members: vec![bytes32("owner identity")],
+            members: both_identities(),
             grants: vec![],
         }),
         ..rotate
     };
     let mut state = LogState::new(fx.dataset);
     for e in [&create, &add, &rotate] {
-        state.apply(e).unwrap();
+        apply_log(fx, &mut state, e).unwrap();
     }
     (state, vec![create, add, rotate])
 }
@@ -467,7 +492,7 @@ fn cells(fx: &Fixture) -> Json {
         ..entries[0].clone()
     };
     let (mut removed_log, mut removed_entries) = fixture_log(fx, LIMITS);
-    removed_log.apply(&remove).unwrap();
+    apply_log(fx, &mut removed_log, &remove).unwrap();
     removed_entries.push(remove.clone());
     let mut late = fx.upsert();
     (late.log_seq, late.log_hash) = (3, remove.log_hash());
@@ -971,9 +996,9 @@ fn log_vectors(fx: &Fixture) -> Json {
     let (_, entries) = fixture_log(fx, LIMITS);
     let signed: Vec<Vec<u8>> = entries
         .iter()
-        .map(|e| e.sign(&[&fx.signer]).unwrap())
+        .map(|e| e.sign(&[&fx.foreign_signer]).unwrap())
         .collect();
-    let keys = |d: &Id16| (d == &fx.device).then(|| fx.signer.public());
+    let keys = |d: &Id16| (d == &fx.foreign_device).then(|| fx.foreign_signer.public());
     let entry_json = |e: &LogEntry, signed: &[u8]| json!({"seq": e.seq, "signed": h(signed), "body": h(&e.body()), "hash": h(&e.hash()), "log_hash": h(&e.log_hash())});
     let ack = KeyAck {
         dataset: fx.dataset,
@@ -987,8 +1012,8 @@ fn log_vectors(fx: &Fixture) -> Json {
     let n = bad_sig.len();
     bad_sig[n - 1] ^= 1;
     let mut state = LogState::new(fx.dataset);
-    state.apply(&entries[0]).unwrap();
-    state.apply(&entries[1]).unwrap();
+    apply_log(fx, &mut state, &entries[0]).unwrap();
+    apply_log(fx, &mut state, &entries[1]).unwrap();
     let other_branch = LogEntry {
         subject: Some(id16("someone else")),
         ..entries[1].clone()
@@ -1006,7 +1031,7 @@ fn log_vectors(fx: &Fixture) -> Json {
             from,
             to: from + 1,
             kcv: [4; 16],
-            members: vec![[7; 32]],
+            members: both_identities(),
             grants: vec![Grant {
                 guest: [5; 16],
                 kd: KeyDomain::Share([6; 16]),
@@ -1029,24 +1054,28 @@ fn log_vectors(fx: &Fixture) -> Json {
     );
     let mut sequence = LogState::new(fx.dataset);
     for e in [&entries[0], &entries[1], &r1] {
-        sequence.apply(e).unwrap();
+        apply_log(fx, &mut sequence, e).unwrap();
     }
     json!({
-        "signer": {"device": h(&fx.device), "public": h(&fx.signer.public())},
+        "signer": {"device": h(&fx.foreign_device), "public": h(&fx.foreign_signer.public())},
         "entries": entries.iter().zip(&signed).map(|(e, s)| entry_json(e, s)).collect::<Vec<_>>(),
         "downgrade_check": {
-            "entries": [h(&entries[0].sign(&[&fx.signer]).unwrap()), h(&entries[1].sign(&[&fx.signer]).unwrap()), h(&r1.sign(&[&fx.signer]).unwrap())],
-            "then_rotate_to_lower_suite": {"signed": h(&down.sign(&[&fx.signer]).unwrap()), "error": error_name(&sequence.clone().apply(&down).unwrap_err())},
+            "entries": [h(&entries[0].sign(&[&fx.foreign_signer]).unwrap()), h(&entries[1].sign(&[&fx.foreign_signer]).unwrap()), h(&r1.sign(&[&fx.foreign_signer]).unwrap())],
+            "then_rotate_to_lower_suite": {"signed": h(&down.sign(&[&fx.foreign_signer]).unwrap()), "error": error_name(&apply_log(fx, &mut sequence.clone(), &down).unwrap_err())},
         },
         "key_ack": {"signed": h(&ack_signed), "verifies": KeyAck::verify(&ack_signed, &fx.signer.public()).is_ok()},
         "negative": [
             {"name": "wrong-signature", "signed": h(&bad_sig), "error": error_name(&LogEntry::verify(&bad_sig, keys).unwrap_err())},
             {"name": "unknown-signer", "signed": h(&signed[0]), "error": error_name(&LogEntry::verify(&signed[0], |_| None).unwrap_err())},
-            {"name": "second-entry-at-pinned-seq", "signed": h(&other_branch.sign(&[&fx.signer]).unwrap()), "error": error_name(&state.clone().apply(&other_branch).unwrap_err())},
+            {"name": "second-entry-at-pinned-seq", "signed": h(&other_branch.sign(&[&fx.foreign_signer]).unwrap()), "error": error_name(&apply_log(fx, &mut state.clone(), &other_branch).unwrap_err())},
             {"name": "key-ack-by-another-key", "signed": h(&ack_signed), "verifies": KeyAck::verify(&ack_signed, &fx.second_signer.public()).is_ok()},
         ],
     })
 }
+
+const HISTORY: Delivery = Delivery::Catchup {
+    now_ms: u64::MAX / 2,
+};
 
 fn sigchain_vectors(fx: &Fixture) -> Json {
     let root = DeviceSigner::from_seed(&bytes32("chain root"));
@@ -1089,7 +1118,6 @@ fn sigchain_vectors(fx: &Fixture) -> Json {
             root_public: root.public(),
             identity_wrap: bytes32("chain identity wrap"),
             identity_sign: identity.public(),
-            signed_by_old_key: true,
         },
         vec![ChainSigner::Root],
     );
@@ -1136,17 +1164,20 @@ fn sigchain_vectors(fx: &Fixture) -> Json {
     );
 
     let mut state = ChainState::from_genesis(&genesis.sign(&[&root]).unwrap()).unwrap();
-    state.apply(&add.sign(&[&root]).unwrap()).unwrap();
+    state.apply(&add.sign(&[&root]).unwrap(), HISTORY).unwrap();
     let signed = |e: &SigchainEntry, keys: &[&DeviceSigner]| h(&e.sign(keys).unwrap());
     let mut thief_state = state.clone();
     thief_state
-        .apply(&add_thief.sign(&[&manage]).unwrap())
+        .apply(&add_thief.sign(&[&manage]).unwrap(), HISTORY)
         .unwrap();
-    thief_state.apply(&revoke.sign(&[&root]).unwrap()).unwrap();
+    thief_state
+        .apply(&revoke.sign(&[&root]).unwrap(), HISTORY)
+        .unwrap();
     let mut directory = Directory::new();
     thief_state.add_to_directory(&mut directory);
 
-    let outcome = |state: &ChainState, signed: Vec<u8>| match state.clone().apply(&signed) {
+    let outcome = |state: &ChainState, signed: Vec<u8>| match state.clone().apply(&signed, HISTORY)
+    {
         Ok(_) => json!({"ok": true}),
         Err(e) => json!({"ok": false, "error": error_name(&e)}),
     };
@@ -1170,7 +1201,7 @@ fn sigchain_vectors(fx: &Fixture) -> Json {
     );
     let mut with_data = state.clone();
     with_data
-        .apply(&add_data.sign(&[&manage]).unwrap())
+        .apply(&add_data.sign(&[&manage]).unwrap(), HISTORY)
         .unwrap();
     let escalate = entry(
         Some(&add_data),
@@ -1188,7 +1219,7 @@ fn sigchain_vectors(fx: &Fixture) -> Json {
     let after_closed = {
         let mut closed_state = state.clone();
         closed_state
-            .apply(&closed.sign(&[&manage]).unwrap())
+            .apply(&closed.sign(&[&manage]).unwrap(), HISTORY)
             .unwrap();
         let next = entry(
             Some(&closed),
