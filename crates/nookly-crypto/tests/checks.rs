@@ -544,7 +544,7 @@ fn a_removed_signer_cannot_backdate_log_seq_past_the_removal() {
         epoch: 1,
         ..entries[0].clone()
     };
-    log.apply(&remove).unwrap();
+    apply(&fx, &mut log, &remove).unwrap();
     // The removed member claims it still saw entry 2.
     let mut backdated = fx.upsert();
     (backdated.log_seq, backdated.log_hash) = (2, entries[2].log_hash());
