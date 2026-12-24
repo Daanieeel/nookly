@@ -226,7 +226,8 @@ opt-level = 3
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# No `panic = "abort"`: the crypto crate catches a panic inside one synced cell, which needs
+# unwinding. Every other panic still ends the app, from the panic hook (`panic_hook.rs`).
 strip = true
 
 # A second launch (a `nookly://` link clicked while Nookly runs) hands its link to the running

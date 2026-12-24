@@ -469,7 +469,7 @@ Where the implementation follows `FINDINGS.md` or the spike 5 proposals over the
 24. **Verify before blaming** (E3): `ForeignClock` is decided after the signature, `UnknownSigner` stays before it and parks, and every result carries `attributed`, true only after a verified signature and a matching dataset.
 25. **A removed signer is decided by arrival, not by the claimed `log_seq`** (R2).
 26. **Failure text is the variant name only** (R3).
-27. **Panics unwind** (E2): the per cell catch in the batch API needs it, so the desktop release profile does not abort on panic.
+27. **Panics unwind** (E2): the per cell catch in the batch API needs it, so the desktop release profile does not abort on panic. The desktop app still ends on every other panic, from its panic hook (`panic_hook.rs`): it lets a panic through only while `batch::panic_is_caught()` is true. An app that lives on after a panic could stop saving without anybody noticing.
 28. **Not frozen or kept as is**: mailbox `kind` values (E8), exactly 80 byte wraps with the server's 256 cap (E7), four letter recovery words (E10), the maximum clock of year 2286, which a later `v` can lift (E12), and device names of 64 bytes with the checks above (E9).
 
 ## Closed and open questions

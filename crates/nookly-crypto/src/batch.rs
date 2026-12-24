@@ -13,6 +13,7 @@
 //! ([`OpenedCell::to_cbor`]), status 1 with the CBOR map `{1: reason, 2: error name, 3: attributed 0 or 1}` (reason is `decrypt`, `scope`, `role`,
 //! `unknown`, `clock`, `fork`, `revoked` or `key`; the name is the variant only, R3).
 
+use std::cell::Cell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::cbor::{self, Value};
@@ -38,8 +39,35 @@ pub fn open_cells(envelopes: &[&[u8]], ctx: &OpenContext<'_>) -> Vec<OpenResult>
     envelopes.iter().map(|env| open_guarded(env, ctx)).collect()
 }
 
+thread_local! {
+    static OPENING_CELL: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Marks this thread as inside [`open_guarded`]. Cleared on drop, also by a panic.
+struct Opening(bool);
+
+impl Opening {
+    fn start() -> Self {
+        Self(OPENING_CELL.replace(true))
+    }
+}
+
+impl Drop for Opening {
+    fn drop(&mut self) {
+        OPENING_CELL.set(self.0);
+    }
+}
+
+/// Whether a panic on this thread right now is one [`open_guarded`] catches. For a host whose
+/// panic hook ends the process: it must let these through, or one bad cell closes the app on
+/// every start (E2).
+pub fn panic_is_caught() -> bool {
+    OPENING_CELL.try_with(Cell::get).unwrap_or(false)
+}
+
 /// One cell with a panic caught: a bug becomes that cell's `Internal` error, unattributed.
 pub fn open_guarded(envelope: &[u8], ctx: &OpenContext<'_>) -> OpenResult {
+    let _opening = Opening::start();
     catch_unwind(AssertUnwindSafe(|| open_cell_attributed(envelope, ctx))).unwrap_or(OpenResult {
         result: Err(OpenError::Internal),
         attributed: false,

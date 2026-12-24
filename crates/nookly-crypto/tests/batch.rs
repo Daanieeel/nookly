@@ -163,6 +163,10 @@ impl nookly_crypto::RoleCheck for PanicsOnBlocks {
         content: &nookly_crypto::CellContent,
         _: &nookly_crypto::Id16,
     ) -> Result<(), nookly_crypto::RoleViolation> {
+        assert!(
+            nookly_crypto::batch::panic_is_caught(),
+            "a host's panic hook must know this panic is caught"
+        );
         assert_ne!(content.table, "blocks", "a bug in the role check");
         Ok(())
     }
@@ -180,7 +184,12 @@ fn a_panicking_cell_becomes_an_error_for_that_cell_only() {
         ..fx.context(&fx.keys)
     };
     let input = frame_envelopes(&[&label, &blocks, &label]);
+    assert!(!nookly_crypto::batch::panic_is_caught());
     let out = open_cells_framed(&input, &ctx).unwrap();
+    assert!(
+        !nookly_crypto::batch::panic_is_caught(),
+        "cleared after a cell that panicked"
+    );
     let records = records(&out);
     let statuses: Vec<u8> = records.iter().map(|(s, _)| *s).collect();
     assert_eq!(statuses, [0, 1, 0]);
