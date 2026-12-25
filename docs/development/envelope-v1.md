@@ -252,25 +252,25 @@ A log entry is a multi signed entry with the domain `nookly/log/v1`. At most 409
 
 ### Body map
 
-| Key | Name        | Notes                                                                                      |
-| --- | ----------- | ------------------------------------------------------------------------------------------ |
-| 1   | `v`         | 1                                                                                          |
-| 2   | `suite`     | 1                                                                                          |
-| 3   | `dataset`   | bstr 16                                                                                    |
-| 4   | `seq`       | uint, from 0                                                                               |
-| 5   | `prev_hash` | bstr 32                                                                                    |
-| 6   | `op`        | uint, below                                                                                |
-| 7   | `subject`   | bstr 16, empty when the op has none                                                        |
-| 8   | `epoch`     | the epoch after this entry                                                                 |
-| 9   | `role`      | uint, only for add and role: 1 owner, 2 editor, 3 commenter, 4 viewer                      |
-| 10  | `signers`   | array of device ids, in signature order                                                    |
-| 11  | `body`      | op specific map, absent when the op has none                                               |
-| 12  | `time`      | uint, the signer's own time in milliseconds, for display and the owner's 1 hour check (T5) |
+| Key | Name        | Notes                                                                 |
+| --- | ----------- | --------------------------------------------------------------------- |
+| 1   | `v`         | 1                                                                     |
+| 2   | `suite`     | 1                                                                     |
+| 3   | `dataset`   | bstr 16                                                               |
+| 4   | `seq`       | uint, from 0                                                          |
+| 5   | `prev_hash` | bstr 32                                                               |
+| 6   | `op`        | uint, below                                                           |
+| 7   | `subject`   | bstr 16, empty when the op has none                                   |
+| 8   | `epoch`     | the epoch after this entry                                            |
+| 9   | `role`      | uint, only for add and role: 1 owner, 2 editor, 3 commenter, 4 viewer |
+| 10  | `signers`   | array of device ids, in signature order                               |
+| 11  | `body`      | op specific map, absent when the op has none                          |
+| 12  | `time`      | uint, the signer's own time in milliseconds (the time rule below, T5) |
 
 | Op            | Code | Subject | Role | Signers | `body` map                                                                                                                                                                       |
 | ------------- | ---- | ------- | ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | add           | 1    | yes     | yes  | 1       | 1 `identity` bstr 32 (fingerprint)                                                                                                                                               |
-| remove        | 2    | yes     | no   | 1       | 1 `reason`: 1 removed, 2 account_deleted                                                                                                                                         |
+| remove        | 2    | yes     | no   | 1       | 1 `reason`: 1 removed, 2 account_deleted; 2 `evidence` (bstr 32, SHA-256 of the account's `account_closed` sigchain entry), required for reason 2, absent otherwise              |
 | role          | 3    | yes     | yes  | 1       | none                                                                                                                                                                             |
 | transfer      | 4    | yes     | no   | 2       | none                                                                                                                                                                             |
 | rotate        | 5    | no      | no   | 1       | 1 `from`, 2 `to`, 3 `kcv` (16), 4 `members` (array of 32 byte fingerprints), 5 `grants` (array of `[guest (16), kd, kcv_kd (16)]`), 6 `cell_suite`, 7 `max_v`, 8 `rules_version` |
@@ -280,42 +280,48 @@ A log entry is a multi signed entry with the domain `nookly/log/v1`. At most 409
 | rules         | 9    | no      | no   | 1       | 1 `version`, 2 `hash` (32)                                                                                                                                                       |
 | cancel        | 10   | no      | no   | 1       | 1 `target_seq`                                                                                                                                                                   |
 | create        | 11   | yes     | no   | 1       | 1 `identity` (32), 2 `cell_suite`, 3 `max_v`, 4 `rules_version`                                                                                                                  |
+| ack           | 12   | no      | no   | 1       | 1 `target_seq`                                                                                                                                                                   |
+| identity      | 13   | yes     | no   | 1       | 1 `identity` (32, the new fingerprint), 2 `sigchain_hash` (32, hash of the `identity_rotate` entry)                                                                              |
 
-Well formedness: `seq` 0 is exactly `create`, with the zero `prev_hash` and epoch 0. A rotate has `to = from + 1`, `epoch = to`, a non empty `members` sorted ascending without duplicates, and `grants` sorted ascending (guest, then `kd`, then `kcv_kd`) without duplicates.
+Well formedness: `seq` 0 is exactly `create`, with the zero `prev_hash` and epoch 0. A rotate has `to = from + 1`, `epoch = to`, a non empty `members` sorted ascending without duplicates, and `grants` sorted ascending (guest, then `kd`, then `kcv_kd`) without duplicates. A `remove` has `evidence` exactly when its reason is 2.
 
 `LogEntry::verify(signed, signer_keys)` checks size, structure, that the signature count equals `signers`, and every signature (`Signature(i)`). Whether a signer may sign the op is `LogState::apply`'s check (below). A `role` or `add` entry with role owner is malformed: owners arrive only through `transfer`.
 
 ### `LogState`
 
-What a receiver keeps: the hash of every verified entry (pinned, never replaced), the epoch, the limits per epoch (`cell_suite`, `max_v`, `rules_version`), the members (account, role, identity fingerprint), the pending entries, the removals, the `time` of the head and the active `rules`. `apply(entry, accounts, delivery)` is the one implementation of who may sign what (FINDINGS E4); TypeScript and the phone only call it. Design and attack table: `log-pending-rules.md`.
+What a receiver keeps: the hash of every verified entry (pinned, never replaced), the epoch, the limits per epoch (`cell_suite`, `max_v`, `rules_version`), the members (account, role, identity fingerprint), the pending entries, the removals, the cooldowns, the `time` of the head and the active `rules`. `apply(entry, view, delivery)` is the one implementation of who may sign what (FINDINGS E4); TypeScript and the phone only call it. Design, attack table and what a client shows: `log-pending-rules.md`.
 
-- `accounts(device, at_ms)` gives the account of a signer device, or none when that device may not sign log entries at that time (`ChainState::log_signer`: a `manage` device, not revoked at `at_ms`, `not_after` not over). A device with no account is `Permission`.
+- `view` is a `SigchainView` built from the members' sigchains (`ChainSet`). `log_signer(device, at_ms)` gives the account of a signer device, or none when it may not sign log entries then: only a `manage` device that is not revoked at `at_ms` and whose `not_after` is not over. `data` devices sign no log entry at all, `leave` included. A device with no account is `Permission`. `closed_hash(account)` and `identity_rotation(account, hash, identity)` back the evidence of `remove` and the proof of `identity`; `voided(device, at_ms)` is for `rebuild`.
 - `delivery` is `Live { now_ms }` or `Catchup { now_ms }` with the receiver's own clock. It can only make a receiver hold an entry; what an accepted entry does depends on the log alone.
 - another dataset: `Chain`; an entry already known with the same hash is accepted again; a different entry at a known `seq`, or a successor whose `prev_hash` is not the head's hash: `Fork(seq)`, remembered (T4); a `seq` that is not head + 1: `Chain`; an entry that is not well formed: `Malformed`.
-- **Time rule** (E4, E11): `time` is never lower than the previous entry's (`Time`); never more than 1 hour ahead of `now_ms` (`Clock`, held, retried as time passes); live entries are also never more than 1 hour behind it (`Clock`). A catching up device trusts the signed past. `time + 24 h` is when a pending entry takes effect, so a backdated entry shortens the wait by at most the 1 hour window for live receivers.
+- **Time rule** (E4, E11, P1): `time` is never lower than the previous entry's (`Time`) and never more than 1 hour ahead of `now_ms` (`Clock`, held, retried as time passes), for every entry and every delivery. The live lower bound (never more than 1 hour behind `now_ms`, `Clock`) applies to `ack` only: no pending entry is ever held for being old. A catching up device trusts the signed past.
 - `epoch` must be 0 for create, `to` for rotate, else the current epoch (`State`).
 
-| Op              | Who signs (`Permission` otherwise)                      | Also needs (`State` unless noted)                                                                                                   |
-| --------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `create`        | a device of the subject                                 | seq 0                                                                                                                               |
-| `add`           | an owner                                                | subject not a member, at most 10 members                                                                                            |
-| `remove`        | an owner                                                | subject is a member, not the signer. A non owner leaves at once, an owner is pending                                                |
-| `leave`         | a device of the subject                                 | an owner needs another owner left after all pending entries                                                                         |
-| `role`          | an owner                                                | subject is a member, the role differs. Demoting another owner is pending, self demotion is at once while another owner stays        |
-| `transfer`      | `[offering owner, subject]` in that order               | subject is an editor of another account, fewer than 5 owners                                                                        |
-| `rotate`        | an owner                                                | `from` is the epoch, limits do not go down (`Downgrade`), `members` is exactly the sorted identities of the members (`Members`, E5) |
-| `space_delete`  | an owner                                                | not deleted, no pending delete. Pending when other members exist, at once for a Space of one                                        |
-| `space_restore` | an owner                                                | deleted                                                                                                                             |
-| `rules`         | an owner                                                | not below the active version (`Downgrade`), not above the epoch's `rules_version`                                                   |
-| `cancel`        | an owner that is not the account that signed the target | the target is still pending, judged with the cancel's own `time`                                                                    |
+| Op              | Who signs (`Permission` otherwise)                         | Also needs (`State` unless noted)                                                                                                          |
+| --------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `create`        | a device of the subject                                    | seq 0                                                                                                                                      |
+| `add`           | an owner                                                   | subject not a member, at most 10 members                                                                                                   |
+| `remove`        | an owner                                                   | subject is a member, not the signer. A non owner leaves at once, an owner is pending. Reason 2: the evidence matches (`Evidence`), at once |
+| `leave`         | a device of the subject                                    | an owner needs another owner left after all pending entries                                                                                |
+| `role`          | an owner                                                   | subject is a member, the role differs. Demoting another owner is pending, self demotion is at once while another owner stays               |
+| `transfer`      | `[offering owner, subject]` in that order                  | subject is an editor of another account, fewer than 5 owners                                                                               |
+| `rotate`        | an owner                                                   | `from` is the epoch, limits do not go down (`Downgrade`), `members` is exactly the sorted identities of the members (`Members`, E5)        |
+| `space_delete`  | an owner                                                   | not deleted, no pending delete. Pending when another owner exists, at once for a sole owner                                                |
+| `space_restore` | an owner                                                   | deleted                                                                                                                                    |
+| `rules`         | an owner                                                   | not below the active version (`Downgrade`), not above the epoch's `rules_version`                                                          |
+| `cancel`        | any owner, the signer and the target of the entry included | the target is still pending (not settled in log order); starts the cooldown                                                                |
+| `ack`           | an owner whose account did not sign the target             | the target is pending and has no ack yet                                                                                                   |
+| `identity`      | a device of the subject, any role, not frozen              | the subject is a member, the fingerprint is new, the sigchain backs it (`Evidence`)                                                        |
 
-A Space that is `deleted` refuses `add`, `role`, `transfer`, `rotate`, `rules` and `space_delete`. Pending means an owner removal, an owner demotion or a Space delete with other members: it takes effect at `target.time + 24 h`, settled by the next entry whose `time` reaches it (so the outcome is a function of the log), unless a `cancel` came first. An owner under a pending removal or demotion may only `cancel` or `leave`. At least one owner remains after all pending entries take effect.
+A Space that is `deleted` refuses `add`, `role`, `transfer`, `rotate`, `rules` and `space_delete`. Pending means an owner removal, an owner demotion or a Space delete while another owner exists. The wait starts with the `time` of the first `ack` of another owner and lasts 24 hours; with no ack the entry waits for good. A later entry that is not a `cancel` and whose `time` reaches `ack.time + 24 h` settles it first, so the outcome is a function of the log; a `cancel` is valid as long as the entry is not settled, whatever its own `time` says. After a `cancel`, the account that signed the cancelled entry cannot start a pending entry against the same subject for 7 days of log time (`Cooldown`). An owner under a pending removal or demotion (frozen) may only `cancel`, `leave` and `ack`. At least one owner remains after all pending entries take effect. A pending entry whose signer is no longer an owner when it would take effect is dropped.
 
-`PENDING_RULES` is the switch (FINDINGS S2): while it is off, `remove` of an owner, `role` that demotes another owner and `space_delete` with other members are refused with `PendingUnsupported` and nothing else changes. `LogState::with_pending_rules(true)` turns them on for tests.
+`PENDING_RULES` is the switch (FINDINGS S2): while it is off, `remove` of an owner, `role` that demotes another owner and `space_delete` while another owner exists are refused with `PendingUnsupported` and nothing else changes. `LogState::with_pending_rules(true)` turns them on for tests.
+
+`LogState::rebuild(entries, voids, view, now_ms)` folds all stored entries into a fresh state after the sigchain voided a device (FINDINGS T11, 15): entries `voids` names are skipped, entries that fail in the state without them are skipped as dependent (one pass in order is the fixpoint), skipped entries stay pinned (hash and `seq`), so the chain and later `prev_hash` values do not change. A skipped `rotate` keeps its epoch, because cells may be encrypted under it, with the limits of the epoch before it. The result lists every skipped entry and `keys_stale()` is true: owners write a new `rotate`. `keys_stale()` is also true after a member left or was removed until the next `rotate` ("keys not yet changed"), so the first owner device that sees an owner removal settle writes the `rotate` that completes it.
 
 The `rules` hash is `SHA-256("nookly/rules/v1" || RFC 8785 canonical JSON of packages/shared/src/generated/rules.json)` (the whole file). `KNOWN_RULES` lists the versions this client knows; `rules_status()` is `Unset`, `Known` or `NewerClientNeeded` (a hash this client does not know: park what depends on it as `unknown`, never hostile). A test recomputes the hash from the committed file, so changing `rules.json` means updating `KNOWN_RULES`.
 
-Queries: `role_at(account, at_ms)`, `removal_at(account, at_ms)` and `deleted_at(at_ms)` settle pending entries virtually, `removed_at(account)` is the `seq` of the entry that made a removal final, `pending()` lists what waits, `members()` the members at the head.
+Queries: `role_at(account, at_ms)`, `removal_at(account, at_ms)` and `deleted_at(at_ms)` settle pending entries virtually, `removed_at(account)` is the `seq` of the entry that made a removal final, `pending()` lists what waits (with `ack_time` and `effective_ms()`), `members()` the members at the head, `keys_stale()` the state above.
 
 `check_ref(log_seq, log_hash)` is `Known`, `Fork` (hash differs) or `Ahead` (the log has not reached it).
 
@@ -459,7 +465,7 @@ Contract:
 
 `packages/shared/src/generated/crypto-vectors.json` is written by `crates/nookly-crypto/tests/vectors.rs` from fixed seeds (no randomness: every secret and nonce comes from a label). A test fails when the committed file differs from what the generator writes; `NOOKLY_UPDATE_VECTORS=1 cargo test --test vectors` rewrites it after a deliberate format change. Never edit it by hand.
 
-Sections and counts (of the last regeneration; the freeze regenerates them): `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries, 4 negative and the `rights` scripts (who may sign what, pending refused or on, the time rule, the known rules hashes), `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
+Sections and counts (of the last regeneration; the freeze regenerates them): `cbor` 9 positive and 12 negative, `padding` 18, `key_schedule` (every derived key and id of the table above, 21 groups) with 6 negative, `cells` 14 positive and 40 negative (with 10 receiver contexts), `batch` 4 negative, `wraps` 2 positive and 7 negative plus 2 negative authenticated ARK wraps, `recovery` 3 reference, 4 negative parses and 2 forgiving parses, `log` 3 entries, 4 negative and the `rights` scripts (who may sign what, pending refused or on, the backdated removal, the time rule, identity and evidence, the known rules hashes) with a rebuild after a cut, `sigchain` (entries, hashes, the state after a revoke with a cut, pairing, device name) with 4 negative, `formats` negative cases for blobs (7), awareness (4) and mailbox (4).
 
 ## Decisions
 
