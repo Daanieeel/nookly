@@ -1,0 +1,74 @@
+# Temporary: runs CI's test jobs ten times to measure time and flakes. Deleted with its branch.
+name: Flake hunt
+on:
+  push:
+    branches: [tmp/flake-hunt, tmp/flake-hunt-after]
+
+jobs:
+  js:
+    name: js (${{ matrix.run }})
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nookly
+          POSTGRES_PASSWORD: nookly
+          POSTGRES_DB: nookly_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nookly" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://nookly:nookly@localhost:5432/nookly_test
+      TEST_S3_ENDPOINT: http://localhost:9000
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start MinIO
+        run: |
+          docker run -d -p 9000:9000 -e MINIO_ROOT_USER=nookly -e MINIO_ROOT_PASSWORD=nookly-dev-secret \
+            cgr.dev/chainguard/minio@sha256:2136d593beacf4461187035eca949fe49abd589d5079735025c711ca58fee0c8 server /data
+          for i in $(seq 1 30); do curl -sf http://localhost:9000/minio/health/live && break; sleep 1; done
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx turbo run typecheck test build --continue --summarize
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-${{ matrix.run }}
+          path: .turbo/runs/*.json
+          include-hidden-files: true
+
+  rust:
+    name: rust ${{ matrix.os }} (${{ matrix.run }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential curl wget file libssl-dev libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          save-if: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: cargo check
+        working-directory: apps/desktop/src-tauri
+        run: cargo check --locked
+      - name: cargo test (build)
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --locked --no-run
+      - name: cargo test
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --locked --no-fail-fast
