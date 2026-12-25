@@ -485,6 +485,7 @@ fn cells(fx: &Fixture) -> Json {
         prev_hash: entries[2].hash(),
         op: LogOp::Remove {
             reason: RemoveReason::Removed,
+            evidence: None,
         },
         subject: Some(fx.account),
         role: None,
@@ -1179,6 +1180,7 @@ fn rights_vectors(fx: &Fixture) -> Json {
         (
             LogOp::Remove {
                 reason: RemoveReason::Removed,
+                evidence: None,
             },
             Some(who),
             None,

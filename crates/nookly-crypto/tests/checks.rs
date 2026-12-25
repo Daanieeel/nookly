@@ -286,6 +286,7 @@ fn a_change_by_a_member_the_log_already_removed_needs_adoption() {
         prev_hash: entries[2].hash(),
         op: LogOp::Remove {
             reason: RemoveReason::Removed,
+            evidence: None,
         },
         subject: Some(fx.account),
         role: None,
@@ -538,6 +539,7 @@ fn a_removed_signer_cannot_backdate_log_seq_past_the_removal() {
         prev_hash: entries[2].hash(),
         op: LogOp::Remove {
             reason: RemoveReason::Removed,
+            evidence: None,
         },
         subject: Some(fx.account),
         role: None,

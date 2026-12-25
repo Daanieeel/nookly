@@ -93,8 +93,11 @@ pub enum LogOp {
     Add {
         identity: [u8; 32],
     },
+    /// `evidence` is the SHA-256 of the account's `account_closed` sigchain entry: required for
+    /// reason 2, absent otherwise (FINDINGS 6 of the pending review).
     Remove {
         reason: RemoveReason,
+        evidence: Option<[u8; 32]>,
     },
     /// `subject` gets `role`.
     Role,
@@ -114,6 +117,17 @@ pub enum LogOp {
     Cancel {
         target_seq: u64,
     },
+    /// An owner other than the signer of a pending entry has seen it: the wait of 24 hours
+    /// starts at the `time` of the first ack (FINDINGS P1).
+    Ack {
+        target_seq: u64,
+    },
+    /// The member `subject` renewed its identity keys: `identity` is the new fingerprint,
+    /// `sigchain_hash` the hash of the `identity_rotate` entry of its chain.
+    Identity {
+        identity: [u8; 32],
+        sigchain_hash: [u8; 32],
+    },
 }
 
 impl LogOp {
@@ -130,6 +144,8 @@ impl LogOp {
             LogOp::SpaceRestore => 8,
             LogOp::Rules { .. } => 9,
             LogOp::Cancel { .. } => 10,
+            LogOp::Ack { .. } => 12,
+            LogOp::Identity { .. } => 13,
         }
     }
 
@@ -142,6 +158,7 @@ impl LogOp {
                 | LogOp::Role
                 | LogOp::Transfer
                 | LogOp::Leave
+                | LogOp::Identity { .. }
         )
     }
 
@@ -168,7 +185,13 @@ impl LogOp {
                 ]
             }
             LogOp::Add { identity } => vec![fields::bytes(1, identity)],
-            LogOp::Remove { reason } => vec![fields::uint(1, *reason as u64)],
+            LogOp::Remove { reason, evidence } => {
+                let mut pairs = vec![fields::uint(1, *reason as u64)];
+                if let Some(evidence) = evidence {
+                    pairs.push(fields::bytes(2, evidence));
+                }
+                pairs
+            }
             LogOp::Rotate(r) => vec![
                 fields::uint(1, u64::from(r.from)),
                 fields::uint(2, u64::from(r.to)),
@@ -199,7 +222,13 @@ impl LogOp {
             LogOp::Rules { version, hash } => {
                 vec![fields::uint(1, u64::from(*version)), fields::bytes(2, hash)]
             }
-            LogOp::Cancel { target_seq } => vec![fields::uint(1, *target_seq)],
+            LogOp::Cancel { target_seq } | LogOp::Ack { target_seq } => {
+                vec![fields::uint(1, *target_seq)]
+            }
+            LogOp::Identity {
+                identity,
+                sigchain_hash,
+            } => vec![fields::bytes(1, identity), fields::bytes(2, sigchain_hash)],
             LogOp::Role
             | LogOp::Transfer
             | LogOp::Leave
@@ -232,6 +261,7 @@ impl LogOp {
                     2 => RemoveReason::AccountDeleted,
                     _ => return None,
                 },
+                evidence: f.opt_fixed(2)?,
             },
             (3, None) => LogOp::Role,
             (4, None) => LogOp::Transfer,
@@ -271,6 +301,13 @@ impl LogOp {
             },
             (10, Some(f)) => LogOp::Cancel {
                 target_seq: f.uint(1)?,
+            },
+            (12, Some(f)) => LogOp::Ack {
+                target_seq: f.uint(1)?,
+            },
+            (13, Some(f)) => LogOp::Identity {
+                identity: f.fixed(1)?,
+                sigchain_hash: f.fixed(2)?,
             },
             _ => return None,
         };
@@ -353,6 +390,13 @@ pub enum LogError {
     /// `rotate.members` is not exactly the member set of the log (FINDINGS E5).
     #[error("rotation members are not the member set")]
     Members,
+    /// A removal for a deleted account or an identity renewal without proof the sigchain
+    /// backs.
+    #[error("evidence does not match the sigchain")]
+    Evidence,
+    /// The same account cancelled a pending entry against this subject less than 7 days ago.
+    #[error("cooldown after a cancel")]
+    Cooldown,
     /// An owner removal, an owner demotion or a Space delete that waits 24 hours needs the
     /// pending rules, which are not switched on yet (FINDINGS S2).
     #[error("pending entries are not supported yet")]
@@ -387,6 +431,13 @@ impl LogEntry {
             }
             _ => true,
         };
+        // Evidence for reason 2 only (FINDINGS 6 of the pending review).
+        let evidence_ok = match &self.op {
+            LogOp::Remove { reason, evidence } => {
+                evidence.is_some() == (*reason == RemoveReason::AccountDeleted)
+            }
+            _ => true,
+        };
         let genesis_ok = (self.seq == 0) == matches!(self.op, LogOp::Create { .. })
             && (self.seq != 0 || (self.prev_hash == GENESIS_PREV_HASH && self.epoch == 0));
         // Owners arrive only through `transfer` (FINDINGS E4).
@@ -396,6 +447,7 @@ impl LogEntry {
             && role_ok
             && self.signers.len() == self.op.signer_count()
             && rotation_ok
+            && evidence_ok
             && genesis_ok
     }
 
@@ -573,14 +625,17 @@ pub enum LogRef {
 }
 
 /// Whether owner removal, owner demotion and Space delete may wait 24 hours (FINDINGS S2).
-/// Off until the audit approved `docs/development/log-pending-rules.md`: the crate then
-/// refuses these entries with [`LogError::PendingUnsupported`], so a server that accepts them
-/// cannot get them applied by clients.
+/// Off until the audit approved the result: the crate then refuses these entries with
+/// [`LogError::PendingUnsupported`], so a server that accepts them cannot get them applied by
+/// clients.
 pub const PENDING_RULES: bool = false;
 /// At most this many members in a Space, owners included (plan limit).
 pub const MAX_MEMBERS: usize = 10;
 /// At most this many owners (plan limit).
 pub const MAX_OWNERS: usize = 5;
+/// After a `cancel`, the account that signed the cancelled entry cannot start a pending entry
+/// against the same subject for this long, in log time (FINDINGS P1).
+pub const COOLDOWN_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 
 /// The rules versions this client knows, with the hash `rules` entries carry:
 /// SHA-256 over `"nookly/rules/v1"` and the RFC 8785 canonical JSON of
@@ -594,6 +649,46 @@ pub const KNOWN_RULES: &[(u32, [u8; 32])] = &[(
         0xa1, 0x5f,
     ],
 )];
+
+/// What the log needs to know from the members' sigchains (FINDINGS E4). Built from the
+/// chains the receiver holds, see [`crate::sigchain::ChainSet`]. A plain closure from device
+/// and time to account is a view that knows no closures and no renewals.
+pub trait SigchainView {
+    /// The account a signer device belongs to, or `None` when that device may not sign log
+    /// entries at that time: unknown, revoked, not a `manage` device (`data` devices sign no
+    /// log entries at all, FINDINGS 5 of the pending review).
+    fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16>;
+
+    /// The SHA-256 of the account's `account_closed` entry, the evidence of a `remove` with
+    /// reason `account_deleted`.
+    fn closed_hash(&self, _account: &Id16) -> Option<[u8; 32]> {
+        None
+    }
+
+    /// Whether the account's chain has an `identity_rotate` entry with this hash whose new
+    /// keys have this fingerprint.
+    fn identity_rotation(&self, _account: &Id16, _hash: &[u8; 32], _identity: &[u8; 32]) -> bool {
+        false
+    }
+
+    /// Whether entries `device` signed at `at_ms` are void, because the sigchain revoked it
+    /// with a cut at or before that time (FINDINGS T11, 15).
+    fn voided(&self, _device: &Id16, _at_ms: u64) -> bool {
+        false
+    }
+}
+
+impl<F: Fn(&Id16, u64) -> Option<Id16>> SigchainView for F {
+    fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16> {
+        self(device, at_ms)
+    }
+}
+
+/// Whether the sigchain voided a device that signed `entry`: what [`LogState::rebuild`]
+/// skips.
+pub fn signed_by_voided(entry: &LogEntry, view: &dyn SigchainView) -> bool {
+    entry.signers.iter().any(|d| view.voided(d, entry.time))
+}
 
 /// Whether this client knows the rules the log last set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -610,7 +705,8 @@ pub enum RulesStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Member {
     pub role: Role,
-    /// The identity fingerprint the owner approved (`create` and `add`).
+    /// The identity fingerprint the owner approved (`create` and `add`), replaced by an
+    /// `identity` entry of the member.
     pub identity: [u8; 32],
 }
 
@@ -633,31 +729,43 @@ impl PendingKind {
     }
 }
 
-/// An owner removal, owner demotion or Space delete that waits (FINDINGS 13, E4).
+/// An owner removal, owner demotion or Space delete that waits (FINDINGS 13, E4, P1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pending {
     pub seq: u64,
     pub kind: PendingKind,
     /// The account that signed it.
     pub signer: Id16,
-    /// The signer's `time` of the entry.
+    /// The signer's `time` of the entry. It decides nothing: the wait starts with the ack.
     pub time: u64,
+    /// The `time` of the first `ack` by another owner.
+    pub ack_time: Option<u64>,
 }
 
 impl Pending {
-    /// When it takes effect: `time` plus 24 hours (log time, never the receiver's clock).
-    pub fn effective_ms(&self) -> u64 {
-        self.time.saturating_add(PENDING_MS)
+    /// When it takes effect: the first ack's `time` plus 24 hours (log time, never the
+    /// receiver's clock). `None` while no other owner acked: the entry then waits for good.
+    pub fn effective_ms(&self) -> Option<u64> {
+        self.ack_time.map(|t| t.saturating_add(PENDING_MS))
     }
 }
 
 /// A removal: the `seq` of the entry that made it final and the time from which the removed
 /// account's cells are void. An immediate removal is effective at its entry's `time`, a
-/// pending one at `time + 24 h` (cells it signed before stay valid).
+/// pending one at `ack.time + 24 h` (cells it signed before stay valid).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Removal {
     pub seq: u64,
     pub effective_ms: u64,
+}
+
+/// A cancel keeps the account that signed the cancelled entry from starting another one
+/// against the same subject for [`COOLDOWN_MS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Cooldown {
+    signer: Id16,
+    subject: Option<Id16>,
+    until: u64,
 }
 
 /// Everything the entries add up to, apart from the pinned hashes. Cloned per entry, so a
@@ -669,7 +777,11 @@ struct Core {
     members: BTreeMap<Id16, Member>,
     removed: HashMap<Id16, Removal>,
     pending: Vec<Pending>,
+    cooldowns: Vec<Cooldown>,
     deleted: bool,
+    /// A member left or was removed and no `rotate` came since, or a rebuild skipped an entry
+    /// that changed who holds keys: the keys are not yet changed.
+    stale_keys: bool,
     last_time: Option<u64>,
     rules: Option<(u32, [u8; 32])>,
 }
@@ -688,10 +800,29 @@ pub struct LogState {
     pending_rules: bool,
 }
 
-/// Maps a signer device to its account at a time, or `None` when that device may not sign
-/// log entries then (unknown, revoked, not a `manage` device). Built from the sigchains, see
-/// [`crate::sigchain::ChainState::log_signer`].
-pub type SignerAccounts<'a> = &'a dyn Fn(&Id16, u64) -> Option<Id16>;
+/// Why [`LogState::rebuild`] skipped an entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkipReason {
+    /// Signed by a device the sigchain voided.
+    Void,
+    /// Fails in the rebuilt state because an entry it depended on is void.
+    Dependent,
+}
+
+/// An entry [`LogState::rebuild`] skipped: its hash and `seq` stay pinned, its effect is gone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Skipped {
+    pub seq: u64,
+    pub reason: SkipReason,
+}
+
+/// The result of [`LogState::rebuild`].
+#[derive(Debug, Clone)]
+pub struct Rebuilt {
+    pub state: LogState,
+    /// Every skipped entry, for the owners and the UI.
+    pub skipped: Vec<Skipped>,
+}
 
 impl Core {
     fn new() -> Core {
@@ -701,7 +832,9 @@ impl Core {
             members: BTreeMap::new(),
             removed: HashMap::new(),
             pending: Vec::new(),
+            cooldowns: Vec::new(),
             deleted: false,
+            stale_keys: false,
             last_time: None,
             rules: None,
         }
@@ -713,7 +846,8 @@ impl Core {
             .is_some_and(|m| m.role == Role::Owner)
     }
 
-    /// Owners that are the subject of a pending removal or demotion.
+    /// Owners that are the subject of a pending removal or demotion: they may only `cancel`,
+    /// `leave` and `ack`.
     fn frozen(&self, account: &Id16) -> bool {
         self.pending
             .iter()
@@ -751,12 +885,13 @@ impl Core {
         }
     }
 
-    /// Lets every pending entry whose 24 hours are over by `upto` take effect, in log order.
-    /// A pending entry whose signer is no longer an owner then is dropped.
+    /// Lets every acked pending entry whose 24 hours are over by `upto` take effect, in log
+    /// order. A pending entry whose signer is no longer an owner then is dropped. Entries
+    /// nobody acked never take effect.
     fn settle(&mut self, seq: u64, upto: u64) {
         let (due, waiting): (Vec<Pending>, Vec<Pending>) = std::mem::take(&mut self.pending)
             .into_iter()
-            .partition(|p| p.effective_ms() <= upto);
+            .partition(|p| p.effective_ms().is_some_and(|e| e <= upto));
         self.pending = waiting;
         for p in due {
             if !self.is_owner(&p.signer) {
@@ -765,11 +900,12 @@ impl Core {
             match p.kind {
                 PendingKind::RemoveOwner { subject } => {
                     if self.members.remove(&subject).is_some() {
+                        self.stale_keys = true;
                         self.removed.insert(
                             subject,
                             Removal {
                                 seq,
-                                effective_ms: p.effective_ms(),
+                                effective_ms: p.effective_ms().unwrap_or(upto),
                             },
                         );
                     }
@@ -786,6 +922,7 @@ impl Core {
 
     fn remove_member(&mut self, subject: &Id16, seq: u64, time: u64) {
         self.members.remove(subject);
+        self.stale_keys = true;
         self.pending.retain(|p| p.kind.subject() != Some(subject));
         self.removed.insert(
             *subject,
@@ -811,6 +948,12 @@ impl Core {
         if !enabled {
             return Err(LogError::PendingUnsupported);
         }
+        let cooling = self.cooldowns.iter().any(|c| {
+            c.signer == signer && c.subject.as_ref() == kind.subject() && entry.time < c.until
+        });
+        if cooling {
+            return Err(LogError::Cooldown);
+        }
         if self
             .pending
             .iter()
@@ -823,6 +966,7 @@ impl Core {
             kind,
             signer,
             time: entry.time,
+            ack_time: None,
         });
         Ok(())
     }
@@ -832,6 +976,7 @@ impl Core {
         &mut self,
         entry: &LogEntry,
         signers: &[Id16],
+        view: &dyn SigchainView,
         pending_enabled: bool,
     ) -> Result<(), LogError> {
         let signer = signers[0];
@@ -877,17 +1022,27 @@ impl Core {
                 );
                 self.removed.remove(&subject);
             }
-            LogOp::Remove { .. } => {
+            LogOp::Remove { reason, evidence } => {
                 self.require_owner(&signer)?;
                 let subject = entry.subject.ok_or(LogError::Malformed)?;
                 if subject == signer || !self.members.contains_key(&subject) {
                     return Err(LogError::State);
                 }
-                if self.is_owner(&subject) {
+                let closed = *reason == RemoveReason::AccountDeleted;
+                if closed && (evidence.is_none() || view.closed_hash(&subject) != *evidence) {
+                    return Err(LogError::Evidence);
+                }
+                if !self.is_owner(&subject) {
+                    self.remove_member(&subject, entry.seq, entry.time);
+                } else if closed {
+                    // The account closed itself: as good as a `leave`, at once, with proof.
+                    if self.lasting_owners(Some(&subject)) == 0 {
+                        return Err(LogError::State);
+                    }
+                    self.remove_member(&subject, entry.seq, entry.time);
+                } else {
                     let kind = PendingKind::RemoveOwner { subject };
                     self.add_pending(entry, signer, kind, pending_enabled)?;
-                } else {
-                    self.remove_member(&subject, entry.seq, entry.time);
                 }
             }
             LogOp::Leave => {
@@ -962,11 +1117,15 @@ impl Core {
                 }
                 self.limits.insert(r.to, *l);
                 self.epoch = r.to;
+                self.stale_keys = false;
             }
             LogOp::SpaceDelete => {
                 self.require_owner(&signer)?;
                 self.require_live_space()?;
-                if self.members.len() > 1 {
+                // Only another owner can cancel, so only then does it wait. A sole owner's
+                // delete is at once: the server grace and the archives protect it, and
+                // `space_restore` undoes it.
+                if self.owners().any(|o| *o != signer) {
                     let kind = PendingKind::SpaceDelete;
                     self.add_pending(entry, signer, kind, pending_enabled)?;
                 } else {
@@ -993,7 +1152,9 @@ impl Core {
                 self.rules = Some((*version, *hash));
             }
             LogOp::Cancel { target_seq } => {
-                // A frozen owner may cancel: that is how it gets out of it.
+                // Any owner, the signer and the target included, even a frozen one: a
+                // retraction harms nobody, and the target's cancel is the coup protection.
+                // Valid until the entry is settled in log order, whatever the time says.
                 if !self.is_owner(&signer) {
                     return Err(LogError::Permission);
                 }
@@ -1002,10 +1163,47 @@ impl Core {
                     .iter()
                     .position(|p| p.seq == *target_seq)
                     .ok_or(LogError::State)?;
-                if self.pending[at].signer == signer {
+                let cancelled = self.pending.remove(at);
+                self.cooldowns.push(Cooldown {
+                    signer: cancelled.signer,
+                    subject: cancelled.kind.subject().copied(),
+                    until: entry.time.saturating_add(COOLDOWN_MS),
+                });
+            }
+            LogOp::Ack { target_seq } => {
+                // Another owner has seen the entry. A frozen owner may ack too.
+                if !self.is_owner(&signer) {
                     return Err(LogError::Permission);
                 }
-                self.pending.remove(at);
+                let pending = self
+                    .pending
+                    .iter_mut()
+                    .find(|p| p.seq == *target_seq)
+                    .ok_or(LogError::State)?;
+                if pending.signer == signer {
+                    return Err(LogError::Permission);
+                }
+                if pending.ack_time.is_some() {
+                    return Err(LogError::State);
+                }
+                pending.ack_time = Some(entry.time);
+            }
+            LogOp::Identity {
+                identity,
+                sigchain_hash,
+            } => {
+                let subject = entry.subject.ok_or(LogError::Malformed)?;
+                if signer != subject || self.frozen(&signer) {
+                    return Err(LogError::Permission);
+                }
+                let member = self.members.get_mut(&subject).ok_or(LogError::State)?;
+                if member.identity == *identity {
+                    return Err(LogError::State);
+                }
+                if !view.identity_rotation(&subject, sigchain_hash, identity) {
+                    return Err(LogError::Evidence);
+                }
+                member.identity = *identity;
             }
         }
         Ok(())
@@ -1099,6 +1297,13 @@ impl LogState {
         self.settled(at_ms).deleted
     }
 
+    /// "Keys not yet changed": a member left or was removed, or a rebuild dropped an entry
+    /// that changed who holds keys, and no `rotate` came since. The first owner device that
+    /// sees it writes the `rotate` that completes the removal.
+    pub fn keys_stale(&self) -> bool {
+        self.core.stale_keys
+    }
+
     /// Whether this client knows the rules the log last set.
     pub fn rules_status(&self) -> RulesStatus {
         match self.core.rules {
@@ -1127,7 +1332,7 @@ impl LogState {
     pub fn apply(
         &mut self,
         entry: &LogEntry,
-        accounts: SignerAccounts<'_>,
+        view: &dyn SigchainView,
         delivery: Delivery,
     ) -> Result<(), LogError> {
         if entry.dataset != self.dataset {
@@ -1152,22 +1357,113 @@ impl LogState {
         if !entry.is_well_formed() {
             return Err(LogError::Malformed);
         }
-        check_time(entry.time, self.core.last_time, delivery).map_err(|problem| match problem {
-            TimeProblem::Hold => LogError::Clock,
-            TimeProblem::Backwards => LogError::Time,
+        // No live lower bound for pending entries (FINDINGS P1): only an `ack` must be fresh.
+        let live_lower = matches!(entry.op, LogOp::Ack { .. });
+        check_time(entry.time, self.core.last_time, delivery, live_lower).map_err(|problem| {
+            match problem {
+                TimeProblem::Hold => LogError::Clock,
+                TimeProblem::Backwards => LogError::Time,
+            }
         })?;
         let signers = entry
             .signers
             .iter()
-            .map(|device| accounts(device, entry.time).ok_or(LogError::Permission))
+            .map(|device| {
+                view.log_signer(device, entry.time)
+                    .ok_or(LogError::Permission)
+            })
             .collect::<Result<Vec<Id16>, LogError>>()?;
         let mut core = self.core.clone();
-        core.settle(entry.seq, entry.time);
-        core.apply_op(entry, &signers, self.pending_rules)?;
+        // A cancel does not settle first: it is valid until a later entry settled the pending
+        // one in log order, whatever its own time says.
+        if !matches!(entry.op, LogOp::Cancel { .. }) {
+            core.settle(entry.seq, entry.time);
+        }
+        core.apply_op(entry, &signers, view, self.pending_rules)?;
         core.last_time = Some(entry.time);
         self.core = core;
         self.hashes.insert(entry.seq, hash);
         Ok(())
+    }
+
+    /// Pins an entry without its effect (FINDINGS P4 of the pending review): hash and `seq`
+    /// stay, so the chain and every later `prev_hash` keep working. A `rotate` keeps its
+    /// epoch, because cells may already be encrypted under it, with the limits of the epoch
+    /// before; only its membership effect is gone.
+    fn pin_skipped(&mut self, entry: &LogEntry) {
+        if let LogOp::Rotate(r) = &entry.op {
+            let previous = self.core.limits.get(&self.core.epoch).copied();
+            if let Some(limits) = previous {
+                self.core.limits.entry(r.to).or_insert(limits);
+            }
+            self.core.epoch = self.core.epoch.max(r.to);
+        }
+        if matches!(
+            entry.op,
+            LogOp::Add { .. } | LogOp::Rotate(_) | LogOp::Transfer | LogOp::Identity { .. }
+        ) {
+            self.core.stale_keys = true;
+        }
+        self.hashes.insert(entry.seq, entry.hash());
+    }
+
+    /// Builds the state again from every stored entry after the sigchain voided a device
+    /// (FINDINGS 4 of the pending review). Entries `voids` names are skipped, entries that
+    /// fail in the state without them are skipped as dependent (one pass in order is the
+    /// fixpoint: an entry only depends on earlier ones). Skipped entries stay pinned. Call it
+    /// on an empty state: it sets the dataset and the pending switch. `now_ms` is the
+    /// receiver's clock; entries are taken as history.
+    pub fn rebuild(
+        mut self,
+        entries: &[LogEntry],
+        voids: &dyn Fn(&LogEntry) -> bool,
+        view: &dyn SigchainView,
+        now_ms: u64,
+    ) -> Result<Rebuilt, LogError> {
+        if !self.hashes.is_empty() {
+            return Err(LogError::State);
+        }
+        let mut skipped = Vec::new();
+        let mut previous: Option<[u8; 32]> = None;
+        for (i, entry) in entries.iter().enumerate() {
+            if entry.dataset != self.dataset
+                || entry.seq != i as u64
+                || entry.prev_hash != previous.unwrap_or(GENESIS_PREV_HASH)
+            {
+                return Err(LogError::Chain);
+            }
+            previous = Some(entry.hash());
+            if voids(entry) {
+                self.pin_skipped(entry);
+                skipped.push(Skipped {
+                    seq: entry.seq,
+                    reason: SkipReason::Void,
+                });
+                continue;
+            }
+            match self.apply(entry, view, Delivery::Catchup { now_ms }) {
+                Ok(()) => {}
+                Err(
+                    err @ (LogError::Chain
+                    | LogError::Fork(_)
+                    | LogError::Malformed
+                    | LogError::UnknownVersion
+                    | LogError::TooLarge
+                    | LogError::Signature(_)),
+                ) => return Err(err),
+                Err(_) => {
+                    self.pin_skipped(entry);
+                    skipped.push(Skipped {
+                        seq: entry.seq,
+                        reason: SkipReason::Dependent,
+                    });
+                }
+            }
+        }
+        Ok(Rebuilt {
+            state: self,
+            skipped,
+        })
     }
 
     fn mark_fork(&mut self, seq: u64) -> LogError {
@@ -1239,6 +1535,9 @@ impl KeyAck {
         Ok(ack)
     }
 }
+
+#[cfg(test)]
+mod pending_tests;
 
 #[cfg(test)]
 mod rights_tests;

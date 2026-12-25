@@ -16,7 +16,10 @@ use crate::cbor::{self, Value};
 use crate::fields::{self, Fields};
 use crate::kdf::labels;
 use crate::keyring::Directory;
-use crate::keys::{sign_multi, signed_message, split_multi, verify_signature, DeviceSigner};
+use crate::keys::{
+    identity_fingerprint, sign_multi, signed_message, split_multi, verify_signature, DeviceSigner,
+};
+use crate::log::SigchainView;
 use crate::timing::{check_time, TimeProblem};
 use crate::types::{Clock, Id16};
 use crate::Delivery;
@@ -538,6 +541,41 @@ impl ChainState {
         pinned_genesis.is_some_and(|pinned| *pinned != self.genesis_hash())
     }
 
+    /// The hash of the `account_closed` entry, the evidence a membership log removal for a
+    /// deleted account carries (FINDINGS 6 of the pending review).
+    pub fn closed_hash(&self) -> Option<[u8; 32]> {
+        self.entries
+            .iter()
+            .find(|e| matches!(e.op, ChainOp::AccountClosed) && !self.void.contains(&e.seq))
+            .map(SigchainEntry::hash)
+    }
+
+    /// Whether the chain has an `identity_rotate` entry with this hash whose new keys have
+    /// this fingerprint: what an `identity` entry of the membership log claims.
+    pub fn identity_rotation(&self, hash: &[u8; 32], identity: &[u8; 32]) -> bool {
+        self.entries.iter().any(|e| match &e.op {
+            ChainOp::IdentityRotate {
+                identity_wrap,
+                identity_sign,
+                ..
+            } => {
+                !self.void.contains(&e.seq)
+                    && e.hash() == *hash
+                    && identity_fingerprint(identity_wrap, identity_sign) == *identity
+            }
+            _ => false,
+        })
+    }
+
+    /// Whether entries `device` signed at `at_ms` are void: the chain revoked it with a cut
+    /// at or before that time.
+    pub fn is_voided(&self, device: &Id16, at_ms: u64) -> bool {
+        self.devices
+            .get(device)
+            .and_then(|d| d.revoked_from)
+            .is_some_and(|cut| at_ms >= cut.millis)
+    }
+
     /// The account a `device` signs log entries for at `at_ms`, or `None` when it may not
     /// (FINDINGS E4): only a `manage` device that is not revoked at that time and whose
     /// `not_after` is not over. Feed it to [`crate::log::LogState::apply`].
@@ -611,12 +649,16 @@ impl ChainState {
         }
         // The time rule (FINDINGS E4, E11): a revoke without `trusted_until` cuts at this
         // `time`, so it is held when it is far from the receiver's clock and never goes back.
-        check_time(entry.time, self.entries.last().map(|e| e.time), delivery).map_err(
-            |problem| match problem {
-                TimeProblem::Hold => ChainError::Clock,
-                TimeProblem::Backwards => ChainError::Time,
-            },
-        )?;
+        check_time(
+            entry.time,
+            self.entries.last().map(|e| e.time),
+            delivery,
+            true,
+        )
+        .map_err(|problem| match problem {
+            TimeProblem::Hold => ChainError::Clock,
+            TimeProblem::Backwards => ChainError::Time,
+        })?;
         let msg = signed_message(labels::SIG_SIGCHAIN, &body, &[]);
         for (i, (sig, signer)) in sigs.iter().zip(&entry.signers).enumerate() {
             let key = self
@@ -796,6 +838,69 @@ impl ChainState {
                 directory.revoke_from(id, cut);
             }
         }
+    }
+}
+
+impl SigchainView for ChainState {
+    fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16> {
+        ChainState::log_signer(self, device, at_ms)
+    }
+
+    fn closed_hash(&self, account: &Id16) -> Option<[u8; 32]> {
+        (account == &self.account)
+            .then(|| ChainState::closed_hash(self))
+            .flatten()
+    }
+
+    fn identity_rotation(&self, account: &Id16, hash: &[u8; 32], identity: &[u8; 32]) -> bool {
+        account == &self.account && ChainState::identity_rotation(self, hash, identity)
+    }
+
+    fn voided(&self, device: &Id16, at_ms: u64) -> bool {
+        self.is_voided(device, at_ms)
+    }
+}
+
+/// The sigchains of a Space's members, as one [`SigchainView`] for the membership log.
+#[derive(Debug, Clone, Default)]
+pub struct ChainSet {
+    chains: BTreeMap<Id16, ChainState>,
+}
+
+impl ChainSet {
+    pub fn new() -> ChainSet {
+        ChainSet::default()
+    }
+
+    /// Adds or replaces the chain of its account.
+    pub fn insert(&mut self, chain: ChainState) {
+        self.chains.insert(*chain.account(), chain);
+    }
+
+    pub fn get(&self, account: &Id16) -> Option<&ChainState> {
+        self.chains.get(account)
+    }
+}
+
+impl SigchainView for ChainSet {
+    fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16> {
+        self.chains
+            .values()
+            .find_map(|c| ChainState::log_signer(c, device, at_ms))
+    }
+
+    fn closed_hash(&self, account: &Id16) -> Option<[u8; 32]> {
+        self.chains.get(account)?.closed_hash()
+    }
+
+    fn identity_rotation(&self, account: &Id16, hash: &[u8; 32], identity: &[u8; 32]) -> bool {
+        self.chains
+            .get(account)
+            .is_some_and(|c| c.identity_rotation(hash, identity))
+    }
+
+    fn voided(&self, device: &Id16, at_ms: u64) -> bool {
+        self.chains.values().any(|c| c.is_voided(device, at_ms))
     }
 }
 
@@ -1404,5 +1509,78 @@ mod tests {
         // Before the cut it signed, from the cut on it does not.
         assert_eq!(state.log_signer(&acc.manage_id, 3_999), Some(acc.id));
         assert_eq!(state.log_signer(&acc.manage_id, 4_000), None);
+    }
+
+    #[test]
+    fn the_chain_backs_closures_identity_renewals_and_voids_for_the_log() {
+        let (acc, mut state, add) = start();
+        assert_eq!(state.closed_hash(), None);
+        let new_identity = DeviceSigner::generate(&mut OsRng);
+        let rotate = entry(
+            acc.id,
+            Some(&add),
+            3_000,
+            ChainOp::IdentityRotate {
+                identity_wrap: [8; 32],
+                identity_sign: new_identity.public(),
+                generation: 1,
+            },
+            vec![ChainSigner::Identity, ChainSigner::Root],
+        );
+        state
+            .apply(&rotate.sign(&[&acc.identity, &acc.root]).unwrap(), HISTORY)
+            .unwrap();
+        let fingerprint = identity_fingerprint(&[8; 32], &new_identity.public());
+        assert!(state.identity_rotation(&rotate.hash(), &fingerprint));
+        assert!(!state.identity_rotation(&rotate.hash(), &[1; 32]));
+        assert!(!state.identity_rotation(&[1; 32], &fingerprint));
+        let closed = entry(
+            acc.id,
+            Some(&rotate),
+            4_000,
+            ChainOp::AccountClosed,
+            vec![ChainSigner::Root],
+        );
+        state
+            .apply(&closed.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
+        assert_eq!(state.closed_hash(), Some(closed.hash()));
+        // The same through the set the membership log is given.
+        let mut set = ChainSet::new();
+        set.insert(state);
+        assert_eq!(
+            SigchainView::closed_hash(&set, &acc.id),
+            Some(closed.hash())
+        );
+        assert_eq!(SigchainView::closed_hash(&set, &[9; 16]), None);
+        assert!(SigchainView::identity_rotation(
+            &set,
+            &acc.id,
+            &rotate.hash(),
+            &fingerprint
+        ));
+        assert_eq!(set.log_signer(&acc.manage_id, 5_000), Some(acc.id));
+        assert_eq!(set.log_signer(&[99; 16], 5_000), None);
+        assert!(!set.voided(&acc.manage_id, 5_000));
+    }
+
+    #[test]
+    fn a_revoked_device_is_void_from_its_cut_for_the_log() {
+        let (acc, mut state, add) = start();
+        let revoke = entry(
+            acc.id,
+            Some(&add),
+            4_000,
+            ChainOp::DeviceRevoke {
+                device: acc.manage_id,
+                trusted_until: None,
+            },
+            vec![ChainSigner::Root],
+        );
+        state
+            .apply(&revoke.sign(&[&acc.root]).unwrap(), HISTORY)
+            .unwrap();
+        assert!(!SigchainView::voided(&state, &acc.manage_id, 3_999));
+        assert!(SigchainView::voided(&state, &acc.manage_id, 4_000));
     }
 }

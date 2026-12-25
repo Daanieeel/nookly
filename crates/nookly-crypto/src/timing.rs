@@ -38,11 +38,14 @@ pub(crate) enum TimeProblem {
     Backwards,
 }
 
-/// `previous` is the `time` of the entry before.
+/// `previous` is the `time` of the entry before. `live_lower` turns on the lower bound of a
+/// live entry: the log needs it for `ack` only (a pending entry is never held for being old,
+/// FINDINGS P1), the sigchain for every entry.
 pub(crate) fn check_time(
     time: u64,
     previous: Option<u64>,
     delivery: Delivery,
+    live_lower: bool,
 ) -> Result<(), TimeProblem> {
     if previous.is_some_and(|p| time < p) {
         return Err(TimeProblem::Backwards);
@@ -51,7 +54,10 @@ pub(crate) fn check_time(
     if time > now.saturating_add(LIVE_WINDOW_MS) {
         return Err(TimeProblem::Hold);
     }
-    if matches!(delivery, Delivery::Live { .. }) && time.saturating_add(LIVE_WINDOW_MS) < now {
+    if live_lower
+        && matches!(delivery, Delivery::Live { .. })
+        && time.saturating_add(LIVE_WINDOW_MS) < now
+    {
         return Err(TimeProblem::Hold);
     }
     Ok(())
@@ -66,15 +72,25 @@ mod tests {
     #[test]
     fn live_entries_sit_within_an_hour_of_now() {
         let live = Delivery::Live { now_ms: NOW };
-        assert_eq!(check_time(NOW, None, live), Ok(()));
-        assert_eq!(check_time(NOW - LIVE_WINDOW_MS, None, live), Ok(()));
-        assert_eq!(check_time(NOW + LIVE_WINDOW_MS, None, live), Ok(()));
+        assert_eq!(check_time(NOW, None, live, true), Ok(()));
+        assert_eq!(check_time(NOW - LIVE_WINDOW_MS, None, live, true), Ok(()));
+        assert_eq!(check_time(NOW + LIVE_WINDOW_MS, None, live, true), Ok(()));
         assert_eq!(
-            check_time(NOW - LIVE_WINDOW_MS - 1, None, live),
+            check_time(NOW - LIVE_WINDOW_MS - 1, None, live, true),
             Err(TimeProblem::Hold)
         );
         assert_eq!(
-            check_time(NOW + LIVE_WINDOW_MS + 1, None, live),
+            check_time(NOW + LIVE_WINDOW_MS + 1, None, live, true),
+            Err(TimeProblem::Hold)
+        );
+    }
+
+    #[test]
+    fn the_lower_bound_is_for_the_caller_to_ask() {
+        let live = Delivery::Live { now_ms: NOW };
+        assert_eq!(check_time(NOW - 5 * PENDING_MS, None, live, false), Ok(()));
+        assert_eq!(
+            check_time(NOW + LIVE_WINDOW_MS + 1, None, live, false),
             Err(TimeProblem::Hold)
         );
     }
@@ -82,9 +98,12 @@ mod tests {
     #[test]
     fn history_trusts_the_past_but_not_the_future() {
         let catchup = Delivery::Catchup { now_ms: NOW };
-        assert_eq!(check_time(NOW - 40 * PENDING_MS, None, catchup), Ok(()));
         assert_eq!(
-            check_time(NOW + LIVE_WINDOW_MS + 1, None, catchup),
+            check_time(NOW - 40 * PENDING_MS, None, catchup, true),
+            Ok(())
+        );
+        assert_eq!(
+            check_time(NOW + LIVE_WINDOW_MS + 1, None, catchup, true),
             Err(TimeProblem::Hold)
         );
     }
@@ -92,9 +111,9 @@ mod tests {
     #[test]
     fn time_never_goes_back() {
         let catchup = Delivery::Catchup { now_ms: NOW };
-        assert_eq!(check_time(NOW - 5, Some(NOW - 5), catchup), Ok(()));
+        assert_eq!(check_time(NOW - 5, Some(NOW - 5), catchup, true), Ok(()));
         assert_eq!(
-            check_time(NOW - 6, Some(NOW - 5), catchup),
+            check_time(NOW - 6, Some(NOW - 5), catchup, true),
             Err(TimeProblem::Backwards)
         );
     }
