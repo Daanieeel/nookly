@@ -21,7 +21,7 @@ use nookly_crypto::keys::{
 };
 use nookly_crypto::log::{
     EpochLimits, Grant, KeyAck, LogEntry, LogOp, LogState, RemoveReason, Role, Rotation,
-    GENESIS_PREV_HASH, KNOWN_RULES,
+    SigchainView, GENESIS_PREV_HASH, KNOWN_RULES,
 };
 use nookly_crypto::pairing::{pairing_code, pairing_commitment, seal_device_name};
 use nookly_crypto::recovery::{open_ark_with_recovery, seal_ark_for_recovery};
@@ -1075,28 +1075,82 @@ fn log_vectors(fx: &Fixture) -> Json {
     })
 }
 
-/// Who may sign what, the pending rules and the time rule (FINDINGS E4, E11, S2): scripts of
-/// entries with the result `LogState::apply` gives each. Device 0 is the owner's, device 1 the
-/// second account's. An entry that is refused is not part of the chain: the next one follows
-/// the last applied entry.
+/// What the fixture chains tell the log: device 0 (the owner's), device 1 (the second
+/// account's) from the directory, a third device of the owner's account (the thief's in the
+/// rebuild script), a closed account and a renewed identity as the script says.
+struct FixtureView<'a> {
+    fx: &'a Fixture,
+    thief: Id16,
+    closed: Option<(Id16, [u8; 32])>,
+    rotation: Option<(Id16, [u8; 32], [u8; 32])>,
+    voided: Option<(Id16, u64)>,
+}
+
+impl<'a> FixtureView<'a> {
+    fn new(fx: &'a Fixture) -> FixtureView<'a> {
+        FixtureView {
+            fx,
+            thief: id16("thief device"),
+            closed: None,
+            rotation: None,
+            voided: None,
+        }
+    }
+}
+
+impl SigchainView for FixtureView<'_> {
+    fn log_signer(&self, device: &Id16, at_ms: u64) -> Option<Id16> {
+        if self.voided(device, at_ms) {
+            return None;
+        }
+        if *device == self.thief {
+            return Some(self.fx.other_account);
+        }
+        self.fx.directory.get(device).map(|d| d.account)
+    }
+
+    fn closed_hash(&self, account: &Id16) -> Option<[u8; 32]> {
+        self.closed.filter(|(a, _)| a == account).map(|(_, h)| h)
+    }
+
+    fn identity_rotation(&self, account: &Id16, hash: &[u8; 32], identity: &[u8; 32]) -> bool {
+        self.rotation == Some((*account, *hash, *identity))
+    }
+
+    fn voided(&self, device: &Id16, at_ms: u64) -> bool {
+        self.voided
+            .is_some_and(|(d, cut)| d == *device && at_ms >= cut)
+    }
+}
+
+/// Who may sign what, the pending rules and the time rule (FINDINGS E4, E11, S2, P1): scripts
+/// of entries with the result `LogState::apply` gives each. Device 0 is the owner's, device 1
+/// the second account's, device 2 a third device of the owner's account. An entry that is
+/// refused is not part of the chain: the next one follows the last applied entry.
 struct Script<'a> {
     fx: &'a Fixture,
+    view: FixtureView<'a>,
     state: LogState,
     head: Option<LogEntry>,
+    applied: Vec<LogEntry>,
     steps: Vec<Json>,
 }
+
+const THIEF_SEED: &str = "thief device seed";
 
 impl<'a> Script<'a> {
     fn new(fx: &'a Fixture, pending_rules: bool) -> Script<'a> {
         Script {
             fx,
+            view: FixtureView::new(fx),
             state: LogState::new(fx.dataset).with_pending_rules(pending_rules),
             head: None,
+            applied: Vec::new(),
             steps: Vec::new(),
         }
     }
 
-    /// `who` lists the signing devices, 0 for the owner, 1 for the second account.
+    /// `who` lists the signing devices: 0 the owner's, 1 the second account's, 2 the thief's.
     fn step(
         &mut self,
         name: &str,
@@ -1106,9 +1160,11 @@ impl<'a> Script<'a> {
         delivery: Delivery,
     ) {
         let fx = self.fx;
+        let thief_signer = DeviceSigner::from_seed(&bytes32(THIEF_SEED));
         let devices = [
             (fx.foreign_device, &fx.foreign_signer),
             (fx.device, &fx.signer),
+            (self.view.thief, &thief_signer),
         ];
         let epoch = match &op {
             LogOp::Create { .. } => 0,
@@ -1127,8 +1183,7 @@ impl<'a> Script<'a> {
             time,
         };
         let keys: Vec<&DeviceSigner> = who.iter().map(|i| devices[*i].1).collect();
-        let accounts = |device: &Id16, _: u64| fx.directory.get(device).map(|d| d.account);
-        let result = self.state.apply(&entry, &accounts, delivery);
+        let result = self.state.apply(&entry, &self.view, delivery);
         let (mode, now_ms) = match delivery {
             Delivery::Live { now_ms } => ("live", now_ms),
             Delivery::Catchup { now_ms } => ("catchup", now_ms),
@@ -1141,21 +1196,46 @@ impl<'a> Script<'a> {
             "result": match &result { Ok(()) => "ok".to_owned(), Err(e) => error_name(e) },
         }));
         if result.is_ok() {
+            self.applied.push(entry.clone());
             self.head = Some(entry);
         }
     }
 
-    fn json(self, name: &str, description: &str, pending_rules: bool) -> Json {
-        json!({"name": name, "description": description, "pending_rules": pending_rules, "steps": self.steps})
+    /// The role of an account at a time after all steps, pending entries settled virtually.
+    fn queries(&self, asks: &[(&str, Id16, u64)]) -> Vec<Json> {
+        asks.iter()
+            .map(|(name, account, at_ms)| {
+                let role = self
+                    .state
+                    .role_at(account, *at_ms)
+                    .map(|r| format!("{r:?}"));
+                json!({"name": name, "account": h(account), "at_ms": at_ms, "role": role})
+            })
+            .collect()
+    }
+
+    fn json(self, name: &str, description: &str, pending_rules: bool, queries: Vec<Json>) -> Json {
+        json!({
+            "name": name,
+            "description": description,
+            "pending_rules": pending_rules,
+            "closed": self.view.closed.map(|(a, e)| json!({"account": h(&a), "evidence": h(&e)})),
+            "rotation": self.view.rotation.map(|(a, s, i)| json!({"account": h(&a), "sigchain_hash": h(&s), "identity": h(&i)})),
+            "steps": self.steps,
+            "queries": queries,
+            "keys_stale": self.state.keys_stale(),
+        })
     }
 }
 
 fn rights_vectors(fx: &Fixture) -> Json {
     const T0: u64 = 1_764_999_000_000;
     const HOUR: u64 = 3_600_000;
+    const DAY: u64 = 24 * HOUR;
     let now = Delivery::Catchup {
         now_ms: T0 + 1_000 * HOUR,
     };
+    let live = |now_ms: u64| Delivery::Live { now_ms };
     let (owner, second, third) = (fx.other_account, fx.account, id16("third member"));
     let fourth = id16("fourth member");
     let ident = |name: &str| bytes32(name);
@@ -1187,9 +1267,11 @@ fn rights_vectors(fx: &Fixture) -> Json {
         )
     };
     let transfer = (LogOp::Transfer, Some(second), None);
+    let ack = |target_seq: u64| (LogOp::Ack { target_seq }, None, None);
+    let cancel = |target_seq: u64| (LogOp::Cancel { target_seq }, None, None);
 
     // S2: until the pending rules are switched on, owner removal, owner demotion and Space
-    // delete are refused.
+    // delete with another owner are refused.
     let mut off = Script::new(fx, false);
     off.step("create", create.clone(), &[0], T0, now);
     off.step(
@@ -1238,11 +1320,12 @@ fn rights_vectors(fx: &Fixture) -> Json {
     );
     let off = off.json(
         "pending-refused",
-        "pending rules off: an owner removal, demotion and Space delete are PendingUnsupported",
+        "pending rules off: an owner removal, demotion and Space delete with another owner are PendingUnsupported",
         false,
+        vec![],
     );
 
-    // The pending rules on: 24 hours, cancel, a frozen owner, settlement by the next entry.
+    // The pending rules on: the wait starts with the ack, cancel and cooldown, a frozen owner.
     let mut on = Script::new(fx, true);
     on.step("create", create.clone(), &[0], T0, now);
     on.step(
@@ -1252,7 +1335,7 @@ fn rights_vectors(fx: &Fixture) -> Json {
         T0 + 1,
         now,
     );
-    on.step("transfer", transfer, &[0, 1], T0 + 2, now);
+    on.step("transfer", transfer.clone(), &[0, 1], T0 + 2, now);
     on.step("remove-an-owner", remove(second), &[0], T0 + HOUR, now);
     on.step(
         "frozen-owner-cannot-add",
@@ -1262,52 +1345,103 @@ fn rights_vectors(fx: &Fixture) -> Json {
         now,
     );
     on.step(
-        "signer-cannot-cancel-its-own-entry",
-        (LogOp::Cancel { target_seq: 3 }, None, None),
+        "signer-cannot-ack-its-own-entry",
+        ack(3),
         &[0],
         T0 + 3 * HOUR,
         now,
     );
+    on.step("the-target-acks", ack(3), &[1], T0 + 4 * HOUR, now);
+    on.step("a-second-ack-is-refused", ack(3), &[1], T0 + 5 * HOUR, now);
+    on.step("the-target-cancels", cancel(3), &[1], T0 + 40 * HOUR, now);
     on.step(
-        "cancel",
-        (LogOp::Cancel { target_seq: 3 }, None, None),
-        &[1],
-        T0 + 23 * HOUR,
+        "start-again-in-the-cooldown",
+        remove(second),
+        &[0],
+        T0 + 41 * HOUR,
         now,
     );
-    on.step("remove-again", remove(second), &[0], T0 + 24 * HOUR, now);
     on.step(
-        "cancel-after-the-removal-took-effect",
-        (LogOp::Cancel { target_seq: 5 }, None, None),
-        &[1],
-        T0 + 48 * HOUR,
+        "start-again-after-7-days",
+        remove(second),
+        &[0],
+        T0 + 40 * HOUR + 7 * DAY,
+        now,
+    );
+    on.step("ack-again", ack(6), &[1], T0 + 41 * HOUR + 7 * DAY, now);
+    on.step(
+        "settling-add",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 65 * HOUR + 7 * DAY,
         now,
     );
     on.step(
         "removed-owner-cannot-sign",
-        add(third, "third identity", Role::Viewer),
+        add(fourth, "fourth identity", Role::Viewer),
         &[1],
-        T0 + 48 * HOUR + 1,
+        T0 + 66 * HOUR + 7 * DAY,
         now,
     );
-    on.step(
-        "add-after-settlement",
-        add(third, "third identity", Role::Viewer),
-        &[0],
-        T0 + 48 * HOUR + 2,
-        now,
-    );
+    let queries = on.queries(&[
+        (
+            "second-is-no-owner-after-the-24-hours",
+            second,
+            T0 + 65 * HOUR + 7 * DAY,
+        ),
+        ("owner-stays-owner", owner, T0 + 65 * HOUR + 7 * DAY),
+    ]);
     let on = on.json(
         "pending-on",
-        "pending rules on: an owner removal waits 24 hours from its time and another owner cancels",
+        "pending rules on: the wait is 24 hours from the first ack of another owner, the target cancels, a cooldown of 7 days follows",
         true,
+        queries,
     );
 
-    // The time rule (E4, E11): live entries within an hour of the receiver's clock, never
-    // back, never far ahead.
-    let live = |now_ms: u64| Delivery::Live { now_ms };
+    // FINDINGS P1: the backdated removal. The entry carries the previous entry's time, the
+    // log was idle for weeks. Nobody holds it, nothing happens until another owner acked it.
+    let mut backdated = Script::new(fx, true);
+    backdated.step("create", create.clone(), &[0], T0, now);
+    backdated.step(
+        "add-editor",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1,
+        now,
+    );
+    backdated.step("transfer", transfer.clone(), &[0, 1], T0 + 2, now);
+    backdated.step(
+        "backdated-removal",
+        remove(second),
+        &[0],
+        T0 + 2,
+        live(T0 + 21 * DAY),
+    );
+    backdated.step(
+        "owner-keeps-writing",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 21 * DAY,
+        live(T0 + 21 * DAY),
+    );
+    backdated.step(
+        "a-stale-ack-is-held",
+        ack(3),
+        &[1],
+        T0 + 21 * DAY,
+        live(T0 + 21 * DAY + 2 * HOUR),
+    );
+    let queries = backdated.queries(&[("without-an-ack-the-owner-stays", second, T0 + 400 * DAY)]);
+    let backdated = backdated.json(
+        "backdated-removal",
+        "a removal with the time of the previous entry is neither held nor applied: it waits for an ack",
+        true,
+        queries,
+    );
+
+    // The time rule (E4, E11, P1): only an ack must be fresh when it arrives live.
     let mut time = Script::new(fx, false);
-    time.step("create", create, &[0], T0, live(T0));
+    time.step("create", create.clone(), &[0], T0, live(T0));
     time.step(
         "live-an-hour-late",
         add(second, "second identity", Role::Editor),
@@ -1316,18 +1450,11 @@ fn rights_vectors(fx: &Fixture) -> Json {
         live(T0 + HOUR + 1),
     );
     time.step(
-        "live-too-old",
+        "live-old-entries-are-fine",
         add(third, "third identity", Role::Viewer),
         &[0],
         T0 + 1,
-        live(T0 + HOUR + 2),
-    );
-    time.step(
-        "catchup-old-is-fine",
-        add(third, "third identity", Role::Viewer),
-        &[0],
-        T0 + 1,
-        now,
+        live(T0 + 30 * DAY),
     );
     time.step(
         "too-far-ahead",
@@ -1345,14 +1472,192 @@ fn rights_vectors(fx: &Fixture) -> Json {
     );
     let time = time.json(
         "time-rule",
-        "a live entry sits within an hour of now, an entry far ahead is held, time never goes back",
+        "an entry far ahead is held, an old entry is not, time never goes back",
         false,
+        vec![],
     );
 
+    // Identity renewal and the evidence of a removal for a deleted account.
+    let mut proof = Script::new(fx, true);
+    let sigchain_hash = bytes32("identity rotate entry");
+    let closed_hash = bytes32("account closed entry");
+    proof.view.rotation = Some((second, sigchain_hash, ident("renewed identity")));
+    proof.view.closed = Some((third, closed_hash));
+    let renew = |hash: [u8; 32]| {
+        (
+            LogOp::Identity {
+                identity: ident("renewed identity"),
+                sigchain_hash: hash,
+            },
+            Some(second),
+            None,
+        )
+    };
+    let remove_closed = |evidence: [u8; 32]| {
+        (
+            LogOp::Remove {
+                reason: RemoveReason::AccountDeleted,
+                evidence: Some(evidence),
+            },
+            Some(third),
+            None,
+        )
+    };
+    proof.step("create", create.clone(), &[0], T0, now);
+    proof.step(
+        "add-editor",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1,
+        now,
+    );
+    proof.step(
+        "add-viewer",
+        add(third, "third identity", Role::Viewer),
+        &[0],
+        T0 + 2,
+        now,
+    );
+    proof.step(
+        "renewal-the-chain-does-not-back",
+        renew(bytes32("another entry")),
+        &[1],
+        T0 + 3,
+        now,
+    );
+    proof.step(
+        "renewal-by-another-member",
+        renew(sigchain_hash),
+        &[0],
+        T0 + 3,
+        now,
+    );
+    proof.step("renewal", renew(sigchain_hash), &[1], T0 + 4, now);
+    proof.step(
+        "removal-with-wrong-evidence",
+        remove_closed(bytes32("not the closed entry")),
+        &[0],
+        T0 + 5,
+        now,
+    );
+    proof.step(
+        "removal-with-evidence",
+        remove_closed(closed_hash),
+        &[0],
+        T0 + 6,
+        now,
+    );
+    let proof = proof.json(
+        "identity-and-evidence",
+        "an identity renewal and a removal for a deleted account need what the sigchain holds",
+        true,
+        vec![],
+    );
+
+    // Rebuild after a sigchain cut: the thief's add is void, the rotate that listed its
+    // member and the entries on that member depend on it. The epoch stays.
+    let mut story = Script::new(fx, false);
+    story.step("create", create, &[0], T0, now);
+    story.step(
+        "add-editor",
+        add(second, "second identity", Role::Editor),
+        &[0],
+        T0 + 1000,
+        now,
+    );
+    story.step(
+        "thief-adds-a-member",
+        add(third, "third identity", Role::Editor),
+        &[2],
+        T0 + 2000,
+        now,
+    );
+    let mut members = vec![
+        ident("owner identity"),
+        ident("second identity"),
+        ident("third identity"),
+    ];
+    members.sort();
+    let rotate = (
+        LogOp::Rotate(Rotation {
+            limits: LIMITS,
+            from: 0,
+            to: 1,
+            kcv: [4; 16],
+            members,
+            grants: vec![],
+        }),
+        None,
+        None,
+    );
+    story.step("rotate-with-that-member", rotate, &[0], T0 + 3000, now);
+    story.step(
+        "honest-add",
+        add(fourth, "fourth identity", Role::Viewer),
+        &[0],
+        T0 + 4000,
+        now,
+    );
+    story.step(
+        "role-of-the-void-member",
+        (LogOp::Role, Some(third), Some(Role::Viewer)),
+        &[0],
+        T0 + 5000,
+        now,
+    );
+    story.step(
+        "remove-the-void-member",
+        remove(third),
+        &[0],
+        T0 + 6000,
+        now,
+    );
+    let cut = T0 + 2000;
+    let thief = story.view.thief;
+    let mut view = FixtureView::new(fx);
+    view.voided = Some((thief, cut));
+    let rebuilt = LogState::new(fx.dataset)
+        .rebuild(
+            &story.applied,
+            &|e| nookly_crypto::log::signed_by_voided(e, &view),
+            &view,
+            T0 + 1_000 * HOUR,
+        )
+        .unwrap();
+    let mut accounts: Vec<String> = rebuilt.state.members().keys().map(|a| h(a)).collect();
+    accounts.sort();
+    let thief_signer = DeviceSigner::from_seed(&bytes32(THIEF_SEED));
+    let signed: Vec<String> = story
+        .applied
+        .iter()
+        .map(|e| {
+            let key = if e.signers[0] == thief {
+                &thief_signer
+            } else {
+                &fx.foreign_signer
+            };
+            h(&e.sign(&[key]).unwrap())
+        })
+        .collect();
+    let rebuild = json!({
+        "name": "rebuild-after-a-cut",
+        "description": "the sigchain voided the thief's device from the cut: its entry is void, what depended on it is skipped, the epoch stays and the keys are stale",
+        "entries": signed,
+        "cut": {"device": h(&thief), "from_ms": cut},
+        "skipped": rebuilt.skipped.iter().map(|s| json!({"seq": s.seq, "reason": format!("{:?}", s.reason)})).collect::<Vec<_>>(),
+        "members": accounts,
+        "epoch": rebuilt.state.epoch(),
+        "head_seq": rebuilt.state.head().map(|h| h.0),
+        "keys_stale": rebuilt.state.keys_stale(),
+    });
+
     json!({
-        "scenarios": [off, on, time],
+        "scenarios": [off, on, backdated, time, proof],
+        "rebuild": [rebuild],
         "owner_device": h(&fx.foreign_device),
         "second_device": h(&fx.device),
+        "thief_device": h(&thief),
+        "thief_public": h(&thief_signer.public()),
         "known_rules": KNOWN_RULES.iter().map(|(v, hash)| json!({"version": v, "hash": h(hash)})).collect::<Vec<_>>(),
     })
 }
