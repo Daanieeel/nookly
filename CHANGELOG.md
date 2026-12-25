@@ -2,6 +2,16 @@
 
 All notable changes to Nookly are listed here.
 
+## 1.9.0 (2026-12-25)
+
+### Changed
+
+- Groundwork for encrypted sync and shared Spaces: your pins and the order of your Spaces and modules are now kept as your own, so they can stay yours once a Space is shared.
+
+### Fixed
+
+- Fixed saving sometimes failing with "database is locked" when the app and the command line change your data at the same time. One now waits for the other.
+
 ## 1.8.3 (2026-12-17)
 
 ### Fixed

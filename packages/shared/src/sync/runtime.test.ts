@@ -446,10 +446,11 @@ describe("the desktop's sync", () => {
     backup.mockClear();
     account.failPushesAfter = account.pushes;
     addSpace(driver);
-    expect(await sync.unsentCount()).toBe(1);
+    // The Space and its place in the order (the personal overlay).
+    expect(await sync.unsentCount()).toBe(2);
     const result = await sync.signOut();
     expect(backup).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ unsent: 1, backupPath: "/backups/before-sign-out" });
+    expect(result).toEqual({ unsent: 2, backupPath: "/backups/before-sign-out" });
     expect(driver.rows("SELECT name FROM spaces")).toEqual([]);
   });
 
@@ -465,11 +466,12 @@ describe("the desktop's sync", () => {
       now(),
       now(),
     );
-    expect(await sync.unsentCount()).toBe(2);
+    // The Space, its place in the order (the personal overlay) and the note.
+    expect(await sync.unsentCount()).toBe(3);
     const result = await sync.signOut({ keepLocalCopy: true });
     // Nothing is cleared, so nothing needs a backup.
     expect(backup).not.toHaveBeenCalled();
-    expect(result).toEqual({ unsent: 2, backupPath: null });
+    expect(result).toEqual({ unsent: 3, backupPath: null });
     expect(account.calls).toContain("signOut");
     expect(sync.store.getState()).toMatchObject({ user: null, status: { state: "off" } });
     expect(driver.rows("SELECT name FROM spaces")).toEqual([{ name: "Personal" }]);
@@ -507,7 +509,7 @@ describe("the desktop's sync", () => {
     await expect(sync.signOut()).rejects.toThrow("The disk is full.");
     expect(sync.store.getState().user).toEqual(ADA);
     expect(driver.rows("SELECT name FROM spaces")).toEqual([{ name: "Personal" }]);
-    expect(await sync.unsentCount()).toBe(1);
+    expect(await sync.unsentCount()).toBe(2);
     sync.stop();
   });
 

@@ -10,7 +10,12 @@ export type SqlValue = string | number | null;
 export type Row = Record<string, SqlValue>;
 
 const scopeSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("none") }),
+  /// Belongs to a Space as a whole: shared with its members once Spaces are shared.
+  z.object({ kind: z.literal("space") }),
+  /// The person's own (settings, the personal overlay): never shared.
+  z.object({ kind: z.literal("account") }),
+  /// A fixed list every device seeds alike (task statuses, recipe tags): nobody's content.
+  z.object({ kind: z.literal("catalog") }),
   z.object({ kind: z.literal("column"), column: z.string() }),
   z.object({
     kind: z.literal("via"),
@@ -81,6 +86,9 @@ const desktopSchema = z.object({
   syncTriggers: z.array(z.string()),
   /// Tables each device keeps for itself that the phone needs too (reading Files).
   deviceTables: z.array(z.string()),
+  /// Statements that fill new tables from rows already there (the personal overlay),
+  /// run after the schema is built. Each leaves rows already there alone.
+  backfills: z.array(z.string()),
   /// Rows the desktop's migrations seed, like the default task statuses.
   seeds: z.array(z.object({ table: z.string(), rows: z.array(z.record(z.string(), sqlValue)) })),
   entityTypes: z.array(entityTypeSchema),

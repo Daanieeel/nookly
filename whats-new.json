@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.9.0",
+      "date": "2026-12-25",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed saving sometimes failing with \"database is locked\" when the app and the command line change your data at the same time. One now waits for the other."
+        ]
+      }
+    },
+    {
       "version": "1.8.3",
       "date": "2026-12-17",
       "highlights": [],

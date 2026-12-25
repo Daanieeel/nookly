@@ -110,6 +110,9 @@ fn changes_are_marked_once_sync_is_on() {
             ("space_modules".into(), r#"["s","tasks"]"#.into(), 2),
             ("spaces".into(), "s".into(), 1),
             ("task_statuses".into(), "x".into(), 2),
+            // The personal overlay follows the Space and module order (migration 56).
+            ("user_module_state".into(), r#"["s","tasks"]"#.into(), 1),
+            ("user_space_state".into(), "s".into(), 1),
         ]
     );
 }
@@ -130,6 +133,29 @@ fn a_batch_runs_in_one_transaction() {
     assert!(outcome.is_err());
     let rows = run_query(&conn, "SELECT * FROM sync_meta", &[]).unwrap();
     assert!(rows.is_empty(), "the first statement was rolled back");
+}
+
+#[test]
+fn a_batch_waits_for_another_connections_write_instead_of_failing() {
+    let (mut app, _, other) = crate::db::write_lock_tests::OtherWriter::start();
+    let outcome = run_batch(
+        &mut app,
+        &[
+            // A guard reads first, the write comes after it.
+            Statement::guard(
+                "SELECT value FROM sync_meta WHERE key = 'w'",
+                vec![],
+                Value::Null,
+            ),
+            Statement::run(
+                "INSERT INTO sync_meta (key, value) VALUES ('w', '1')",
+                vec![],
+            ),
+        ],
+    );
+    other.finish();
+    assert_eq!(outcome.unwrap(), BatchOutcome::Done);
+    assert!(app.is_autocommit());
 }
 
 #[test]
@@ -259,6 +285,39 @@ fn an_edit_is_never_dated_before_the_newest_clock_seen() {
         .query_row("SELECT changed_at FROM sync_dirty", [], |row| row.get(0))
         .unwrap();
     assert_eq!(changed_at, ahead);
+}
+
+#[test]
+fn every_table_without_an_entity_says_whether_it_is_the_spaces_or_the_persons() {
+    // Encryption plan, phase 0b: rows of a Space are shared with its members later,
+    // the person's own rows (settings, the personal overlay) never are.
+    let kind = |name: &str| {
+        let table = SYNCED_TABLES.iter().find(|t| t.name == name).unwrap();
+        serde_json::to_value(table.scope).unwrap()["kind"].clone()
+    };
+    for table in ["spaces", "space_modules", "labels"] {
+        assert_eq!(kind(table), json!("space"), "{table}");
+    }
+    // Fixed lists every device seeds alike, nobody's content.
+    for table in ["task_statuses", "recipe_tags"] {
+        assert_eq!(kind(table), json!("catalog"), "{table}");
+    }
+    for table in [
+        "account_settings",
+        "user_entity_state",
+        "user_space_state",
+        "user_module_state",
+    ] {
+        assert_eq!(kind(table), json!("account"), "{table}");
+    }
+    for table in SYNCED_TABLES {
+        assert_ne!(
+            serde_json::to_value(table.scope).unwrap()["kind"],
+            json!("none"),
+            "{} is not classified",
+            table.name
+        );
+    }
 }
 
 // Opening a page waited up to two minutes for the one database lock: after a big pull, the

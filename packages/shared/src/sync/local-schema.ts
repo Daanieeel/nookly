@@ -39,9 +39,10 @@ function ifMissing(sql: string): string {
     .replace(/^CREATE TRIGGER /i, "CREATE TRIGGER IF NOT EXISTS ");
 }
 
-/// Creates or upgrades a device database to the desktop's schema without touching a
+/// Creates or upgrades a device database to the desktop's schema without changing a
 /// row: missing tables, indexes and triggers are created, missing columns added, the
-/// seeded rows put in where missing. Sync's triggers are rebuilt, as they hold no data.
+/// seeded rows put in where missing, and new tables filled from rows already there
+/// (`backfills`, which never overwrite). Sync's triggers are rebuilt, as they hold no data.
 /// Runs on every launch; when the schema version already matches it only checks.
 export async function ensureSchema(driver: SqlDriver): Promise<void> {
   const [version] = await driver.query("PRAGMA user_version", []);
@@ -83,6 +84,9 @@ export async function ensureSchema(driver: SqlDriver): Promise<void> {
     add(trigger);
   }
   statements.push(...seedStatements());
+  // A backfill is plain statements without a `;` in their text, so it splits on them.
+  for (const backfill of DESKTOP_SCHEMA.backfills)
+    for (const sql of backfill.split(";").map((s) => s.trim())) if (sql) add(sql);
   add(`PRAGMA user_version = ${DESKTOP_SCHEMA.schemaVersion}`);
   const result = await driver.batch(statements);
   if (result.outcome !== "done") throw new Error("Couldn't prepare the database.");

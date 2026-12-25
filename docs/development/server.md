@@ -19,3 +19,28 @@ Pages and tasks can be shared (`SHAREABLE_TYPES`). A recipient gets the item's o
 ## Designed, not built: sharing a whole Space
 
 A share would name a Space instead of an entity, and carry every row whose entity lives in it, plus the Space row itself. Records already carry their entity (`scope`), so the server would match on the entities' `space_id`. Left out for now: a Space holds far more than a person usually means to share, and a page level share covers the case people ask for.
+
+## Encrypted sync (v2)
+
+Next to the v1 sync, off by default: `E2EE=true` turns it on, `SERVER_GENERATION` is changed by hand after a database restore. v1 behaves the same either way (`TEST_E2EE=true bun test` runs the whole v1 suite with it on, and `test/v2-old-clients.test.ts` runs the real 1.0.3 client). The server stores envelopes it cannot read (`src/v2/envelope.ts` is the one module that decodes them, `src/v2/cbor.ts` the deterministic CBOR; both follow the `nookly-crypto` crate, whose vectors `test/v2-vectors.test.ts` reads) and checks only plaintext headers: who may write which `class` and `op`, epoch, clock, sizes, rates.
+
+| Endpoint                                                        | What it does                                                                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v2/sync/hello`                                           | `capabilities` (`e2ee: 1` when on), `generation`, the account's state, per dataset the chain head, and `intact`                 |
+| `POST /v2/sync/push`                                            | A CBOR list of envelopes, up to 500 and 8 MiB. One result per change: applied, duplicate, superseded, rejected                  |
+| `POST /v2/sync/pull`                                            | Cursors for up to 20 datasets, answered as CBOR with the server stamp (author, seq, received_at)                                |
+| `POST /v2/datasets/create`, `log/append`, `log/read`, `release` | The first log entry (seq 0, `create`), signed entries at the head, reading the log from a seq, an owner freeing a row's binding |
+| `POST /v2/account/e2ee`                                         | Turns the account `on` for good                                                                                                 |
+
+Everything but `hello` answers 404 while the switch is off. Dataset ids travel in bodies, never in paths.
+
+Tables (migrations 0009 and 0010, `scripts/rollback-v2.sql` drops them and leaves v1 as it was): `datasets` (a per dataset counter under row lock, `quota_account_id` restricts), `dataset_members`, `dataset_grants` and `dataset_grant_scopes` (guests, no endpoint yet), the append only `membership_log` and `chain_v2` (the hash chain), `records_v2`, `records_v2_history` (overwritten and losing cells, kept 28 days), `rids_v2` (row bindings), `dataset_epochs`, `dataset_author_usage`, `dataset_notices`, `account_e2ee_on`. `blobs_v2` and `doc_updates` exist for the file and page relay, which are not served yet (a push with op 4 or 5 answers `unsupported`).
+
+Rules the server holds, so a member cannot replace what is not theirs (FINDINGS 1, T1):
+
+- A row (`rid`) keeps the family it was first written in: `content`, `structure`, `space` and `admin` mix, `comment` and `overlay` each only with themselves. A cell keeps its first class (`class-mismatch`). A comment stays its author's, owners moderate (`not-author`).
+- A profile row (`self`) needs `scope_id` equal to the author's account and is kept under that account as well, so writing someone's row id first claims nothing.
+- An editor tombstones only a row whose cells are all `structure`. An owner can free a binding.
+- Roles come from the table in `src/v2/rules.ts`. Overlay exists only in personal datasets, guests write only their granted scopes.
+
+Also: `received_at` is never used to decide anything (T5), `account_closed` is a signed sigchain entry and the server never removes a member by itself, an account deletion only ends its access and posts a notice for the owners (T7), an `on` account takes no plaintext write whatever the switch says (T9, `e2ee_on`), the signed membership log is the version authority and the server stores `log_seq` and `log_hash` as sent (T22). No envelope field is ever logged, and nothing in `src/v2` can open a ciphertext (both tested).

@@ -73,4 +73,36 @@ describe("a device's own database", () => {
     ]);
     expect(await tables(d)).toContain("note_settings");
   });
+
+  it("copies pins and order into the personal overlay of an older phone", async () => {
+    const d = new BareDriver();
+    await ensureSchema(d);
+    // A phone from before the overlay: its tables, triggers and version are gone.
+    for (const t of ["user_entity_state", "user_space_state", "user_module_state"])
+      d.db.exec(`DROP TABLE ${t}`);
+    for (const { name } of await d.query(
+      "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'overlay_%'",
+      [],
+    ))
+      d.db.exec(`DROP TRIGGER ${String(name)}`);
+    d.db.exec("PRAGMA user_version = 55");
+    d.db.exec(
+      `INSERT INTO spaces (id, name, color, created_at, updated_at, position) VALUES ('s', 'S', '#000', 'x', 'x', 4);
+       INSERT INTO space_modules (space_id, module_key, added_at, position) VALUES ('s', 'tasks', 'x', 2);
+       INSERT INTO entities (id, space_id, type, title, pinned, created_at, updated_at) VALUES ('e', 's', 'note', 'E', 1, 'x', 'x');`,
+    );
+    await ensureSchema(d);
+    expect(await d.query("SELECT entity_id, pinned FROM user_entity_state", [])).toEqual([
+      { entity_id: "e", pinned: 1 },
+    ]);
+    expect(await d.query("SELECT space_id, position FROM user_space_state", [])).toEqual([
+      { space_id: "s", position: 4 },
+    ]);
+    expect(await d.query("SELECT module_key, position FROM user_module_state", [])).toEqual([
+      { module_key: "tasks", position: 2 },
+    ]);
+    // From now on a pin is written in both places.
+    d.db.exec("UPDATE entities SET pinned = 0 WHERE id = 'e'");
+    expect(await d.query("SELECT pinned FROM user_entity_state", [])).toEqual([{ pinned: 0 }]);
+  });
 });

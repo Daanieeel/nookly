@@ -1,6 +1,6 @@
 [package]
 name = "nookly"
-version = "1.8.4"
+version = "1.9.0"
 license = "AGPL-3.0-only"
 description = "A Tauri App"
 authors = ["you"]
@@ -38,6 +38,9 @@ uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 inventory = "0.3"
 thiserror = "2"
+# End to end encryption primitives (envelope v1, key schedule, wraps). Not called by the app yet:
+# linking it here keeps the two building together until the sync engine uses it.
+nookly-crypto = { path = "../../../crates/nookly-crypto" }
 reqwest = { version = "0.12", default-features = false, features = [
   "rustls-tls",
   "blocking",
@@ -223,7 +226,8 @@ opt-level = 3
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# No `panic = "abort"`: the crypto crate catches a panic inside one synced cell, which needs
+# unwinding. Every other panic still ends the app, from the panic hook (`panic_hook.rs`).
 strip = true
 
 # A second launch (a `nookly://` link clicked while Nookly runs) hands its link to the running

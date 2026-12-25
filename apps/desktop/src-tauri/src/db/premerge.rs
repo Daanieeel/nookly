@@ -57,7 +57,7 @@ pub(crate) fn rewind(conn: &Connection) -> SqlResult<bool> {
     if !is_premerge(conn)? {
         return Ok(false);
     }
-    let tx = conn.unchecked_transaction()?;
+    let tx = super::write_transaction(conn)?;
     for (table, column) in MOVED {
         if has_column(&tx, table, column)? {
             tx.execute_batch(&format!(
@@ -74,7 +74,7 @@ pub(crate) fn rewind(conn: &Connection) -> SqlResult<bool> {
 /// After migrating: puts the values kept by `rewind` into the columns migration 52
 /// added, then removes the kept columns. Does nothing when there are none.
 pub(crate) fn restore(conn: &Connection) -> SqlResult<()> {
-    let tx = conn.unchecked_transaction()?;
+    let tx = super::write_transaction(conn)?;
     for (table, column) in MOVED {
         let kept = format!("{KEPT_PREFIX}{column}");
         if !has_column(&tx, table, &kept)? {

@@ -162,8 +162,7 @@ pub fn remove_space_module(
             "module '{module_key}' cannot be removed on its own"
         )));
     }
-    conn.execute_batch("SAVEPOINT remove_space_module")?;
-    let result = (|| -> AppResult<()> {
+    super::atomically(conn, || {
         let now = super::now();
         for key in group {
             ensure_space_module(conn, space_id, key)?;
@@ -183,17 +182,7 @@ pub fn remove_space_module(
             )?;
         }
         Ok(())
-    })();
-    match result {
-        Ok(()) => {
-            conn.execute_batch("RELEASE remove_space_module")?;
-            Ok(())
-        }
-        Err(e) => {
-            conn.execute_batch("ROLLBACK TO remove_space_module; RELEASE remove_space_module")?;
-            Err(e)
-        }
-    }
+    })
 }
 
 /// Every module added to this Space and not removed since — explicitly (the sidebar's '+') or

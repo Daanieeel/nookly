@@ -1,9 +1,12 @@
-// Production code must not panic: the release profile aborts the whole app on a panic.
+// Production code must not panic: a panic ends the whole app (`panic_hook.rs`).
 // Use `?` with an `AppError`, or `crate::error::literal_regex` for a regex literal. Tests
 // may unwrap freely.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 use tauri::Manager;
+
+// Linked early, not called yet: the sync engine uses it from the next step on.
+use nookly_crypto as _;
 
 mod automation;
 mod backup;
@@ -20,6 +23,7 @@ mod keychain;
 mod keychain_tidy;
 mod logging;
 mod moodle;
+mod panic_hook;
 mod spelling;
 mod store_guard;
 mod sync;
@@ -384,9 +388,8 @@ pub fn run() {
         &context.config().plugins.0,
     ));
 
-    // Capture panics to a crash log before `panic = "abort"` kills the process,
-    // so any future startup crash is diagnosable without a debug build.
-    install_panic_hook();
+    // Before the database opens, so no panic can leave the app running half broken.
+    panic_hook::install(db::standalone_app_data_dir().ok());
     handle_command_line();
 
     let builder = tauri::Builder::default();
@@ -449,6 +452,8 @@ pub fn run() {
 pub fn run_extract_worker() -> bool {
     let wanted = std::env::args().nth(1).as_deref() == Some(extract::worker::FLAG);
     if wanted {
+        // The worker never touches the app's data, so it writes no crash record either.
+        panic_hook::install(None);
         extract::worker::run();
     }
     wanted
@@ -523,28 +528,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     commands::reader::start(app.handle(), extract::worker::Worker::new());
     commands::office::remove_unlocked_leftovers(&std::env::temp_dir());
     Ok(())
-}
-
-/// Installs a panic hook that writes the panic to the log, and also appends a record to
-/// `crash.log` in the app data directory, before `panic = "abort"`
-/// kills the process. The hook fires before the abort, so the message survives the crash
-/// for later diagnosis. `crash.log` is capped, oldest records first. The default hook still
-/// runs after, so a debug build keeps its output on stderr, with the backtrace.
-fn install_panic_hook() {
-    let previous = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        tracing::error!(panic = %info, "Nookly panicked");
-        if let Ok(dir) = db::standalone_app_data_dir() {
-            let record = crash_report::record(
-                chrono::Utc::now(),
-                env!("CARGO_PKG_VERSION"),
-                &info.to_string(),
-            );
-            let _ =
-                logging::append_capped(&dir.join("crash.log"), &record, logging::CRASH_LOG_LIMIT);
-        }
-        previous(info);
-    }));
 }
 
 /// Shows the blue "DEV" icon in the dock during `bun run dev`, which runs the bare binary and

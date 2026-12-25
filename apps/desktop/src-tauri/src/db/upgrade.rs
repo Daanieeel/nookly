@@ -83,6 +83,8 @@ pub(crate) const DECLARED: &[(usize, &[(&str, &str)])] = &[
     (53, &[]),
     // Sync triggers for references; nothing existing changes.
     (54, &[]),
+    // The personal overlay: new tables filled from pins and order; nothing existing changes.
+    (56, &[]),
 ];
 
 /// Tables a migration renamed, old name first.

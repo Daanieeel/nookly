@@ -64,6 +64,20 @@ import { Hub, type LiveSocket } from "./sync/hub.ts";
 import { SyncService } from "./sync/service.ts";
 import { CollabService } from "./collab/service.ts";
 import { type BlobStore, SHA256_PATTERN } from "./storage/blobs.ts";
+import {
+  accountRequest,
+  appendRequest,
+  bytesOf,
+  capabilities,
+  createRequest,
+  helloRequest,
+  pullRequest,
+  readLogRequest,
+  readPushBody,
+  releaseRequest,
+  requireOn,
+} from "./v2/routes.ts";
+import { DatasetService, LIMITS as V2_LIMITS } from "./v2/service.ts";
 
 export interface AppDeps {
   config: Config;
@@ -172,6 +186,19 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
   const sharing = new ShareService(db, sync, hub, mailer, config, log);
   const collab = new CollabService(db, sync, accounts, config, log);
   const collabSockets = new Map<string, ReturnType<typeof collab.hocuspocus.handleConnection>>();
+  const datasets = new DatasetService(db, log, {
+    changes: new RateLimiter(config.V2_AUTHOR_CHANGES_PER_MINUTE, MINUTE),
+    bytes: new RateLimiter(config.V2_AUTHOR_BYTES_PER_HOUR, HOUR),
+  });
+  datasets.onChanged = (datasetId, readers) => {
+    for (const reader of readers) hub.notifyDataset(reader, datasetId);
+  };
+  // Runs whether or not `E2EE` is on: datasets made while it was on stay tied to accounts.
+  sync.closed = (ids) => datasets.closed(ids);
+  accounts.deletion = {
+    check: (userId) => datasets.checkAccountDeletion(userId),
+    release: (tx, userId) => datasets.releaseAccount(tx, userId),
+  };
 
   const scale = config.RATE_LIMIT_SCALE;
   const limits = {
@@ -349,9 +376,21 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
     .onRequest(({ request, set }) => {
       // Every answer says which version of the server it came from.
       set.headers[SERVER_VERSION_HEADER] = config.version;
-      if (new URL(request.url).pathname.startsWith("/v1/blobs/")) return;
+      const path = new URL(request.url).pathname;
+      if (path.startsWith("/v1/blobs/")) return;
+      // With `E2EE` off only `hello` is there; the rest answers as a server without /v2
+      // does, before any body is read or checked.
+      if (!config.E2EE && path.startsWith("/v2/") && path !== "/v2/sync/hello") {
+        set.status = 404;
+        return failure("not_found", "Not found.");
+      }
       const length = Number(request.headers.get("content-length") ?? 0);
-      if (length > config.MAX_BODY_BYTES) {
+      // An encrypted push holds up to 8 MiB of envelopes, plus their framing.
+      const most =
+        path === "/v2/sync/push"
+          ? Math.max(config.MAX_BODY_BYTES, V2_LIMITS.pushBytes + 64 * 1024)
+          : config.MAX_BODY_BYTES;
+      if (length > most) {
         set.status = 413;
         return failure("too_large", "The request is too large.");
       }
@@ -1082,6 +1121,7 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
           async ({ request, params, set }) => {
             const claims = await claimsOf(request);
             limit(limits.files, `files:${claims.userId}`);
+            await datasets.assertOpen(claims.userId);
             const store = files();
             const length = Number(request.headers.get("content-length") ?? 0);
             if (length > config.MAX_BLOB_BYTES) {
@@ -1146,6 +1186,7 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
           async ({ request, body }) => {
             const claims = await claimsOf(request);
             limit(limits.sync, `sync:${claims.userId}`);
+            await datasets.assertOpen(claims.userId);
             const results = await sync.push(claims.userId, body.changes);
             const device = await accounts.deviceOf(claims.sessionId);
             await sync.registerDevice(claims.userId, body.changes, device.name, device.platform);
@@ -1189,7 +1230,11 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
         )
         .post(
           "/conflicts",
-          async ({ request, body }) => sync.reportConflict((await claimsOf(request)).userId, body),
+          async ({ request, body }) => {
+            const claims = await claimsOf(request);
+            await datasets.assertOpen(claims.userId);
+            return sync.reportConflict(claims.userId, body);
+          },
           {
             body: conflictReportSchema,
             detail: {
@@ -1202,7 +1247,9 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
         .post(
           "/conflicts/:id/resolve",
           async ({ request, params, set }) => {
-            await sync.resolveConflict((await claimsOf(request)).userId, params.id);
+            const claims = await claimsOf(request);
+            await datasets.assertOpen(claims.userId);
+            await sync.resolveConflict(claims.userId, params.id);
             set.status = 204;
           },
           {
@@ -1248,6 +1295,7 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
           async ({ request, body, set }) => {
             const claims = await claimsOf(request);
             limit(limits.share, `share:${claims.userId}`);
+            await datasets.assertOpen(claims.userId);
             set.status = 201;
             return sharing.create(claims.userId, body.entityId, body.recipient, body.role);
           },
@@ -1281,7 +1329,9 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
         .post(
           "/shares/:id/accept",
           async ({ request, params, set }) => {
-            await sharing.respond((await claimsOf(request)).userId, params.id, true);
+            const claims = await claimsOf(request);
+            await datasets.assertOpen(claims.userId);
+            await sharing.respond(claims.userId, params.id, true);
             set.status = 204;
           },
           {
@@ -1303,7 +1353,9 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
         .post(
           "/invites/accept",
           async ({ request, body, set }) => {
-            await sharing.acceptInvite((await claimsOf(request)).userId, body.token);
+            const claims = await claimsOf(request);
+            await datasets.assertOpen(claims.userId);
+            await sharing.acceptInvite(claims.userId, body.token);
             set.status = 204;
           },
           {
@@ -1318,7 +1370,9 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
         .patch(
           "/shares/:id",
           async ({ request, params, body, set }) => {
-            await sharing.changeRole((await claimsOf(request)).userId, params.id, body.role);
+            const claims = await claimsOf(request);
+            await datasets.assertOpen(claims.userId);
+            await sharing.changeRole(claims.userId, params.id, body.role);
             set.status = 204;
           },
           {
@@ -1427,7 +1481,168 @@ export function buildApp({ config, db, mailer, log, storage = null }: AppDeps) {
             sockets.delete(ws.id);
           },
         }),
+    )
+    // End to end encrypted sync. `hello` always answers, with the capabilities; the rest
+    // only while `E2EE` is on.
+    .group("/v2", (v2) =>
+      v2
+        .post(
+          "/sync/hello",
+          async ({ request, body }) => {
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            const answer = {
+              capabilities: capabilities(config.E2EE),
+              generation: config.SERVER_GENERATION,
+              serverTime: Date.now(),
+              // Said whatever the switch is: an `on` account must not be taken for a plain one.
+              account: await datasets.accountState(claims.userId),
+            };
+            if (!config.E2EE) return answer;
+            return {
+              ...answer,
+              limits: V2_LIMITS,
+              usage: await datasets.usage(claims.userId),
+              datasets: await datasets.hello(claims.userId, body.datasets),
+            };
+          },
+          {
+            body: helloRequest,
+            detail: {
+              summary: "What the server can do, and where each encrypted dataset stands",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/sync/push",
+          async ({ request }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            const envelopes = readPushBody(await request.arrayBuffer());
+            const results = await datasets.push(claims.userId, envelopes);
+            const skewed = results.some((r) => r.reason === "clock-skew");
+            return skewed ? { results, serverTime: Date.now() } : { results };
+          },
+          {
+            parse: "none",
+            detail: {
+              summary: "Send encrypted changes (a CBOR list of envelopes)",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/sync/pull",
+          async ({ request, body }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            const answer = await datasets.pull(claims.userId, body.cursors);
+            return new Response(Buffer.from(answer), {
+              headers: { "content-type": "application/cbor" },
+            });
+          },
+          {
+            body: pullRequest,
+            detail: {
+              summary: "Fetch encrypted changes since each cursor (CBOR)",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/account/e2ee",
+          async ({ request }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            return datasets.turnOn(claims.userId);
+          },
+          {
+            body: accountRequest,
+            detail: {
+              summary: "Turn end to end encryption on for the account, for good",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/datasets/create",
+          async ({ request, body, set }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            set.status = 201;
+            return datasets.create(claims.userId, body.dataset, body.kind, bytesOf(body.entry));
+          },
+          {
+            body: createRequest,
+            detail: {
+              summary: "Create a dataset with its first log entry",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/datasets/log/append",
+          async ({ request, body }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            return datasets.append(claims.userId, body.dataset, bytesOf(body.entry));
+          },
+          {
+            body: appendRequest,
+            detail: {
+              summary: "Append a signed entry to a dataset's membership log",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/datasets/log/read",
+          async ({ request, body }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            return datasets.readLog(claims.userId, body.dataset, body.from);
+          },
+          {
+            body: readLogRequest,
+            detail: {
+              summary: "Read a dataset's membership log",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        )
+        .post(
+          "/datasets/release",
+          async ({ request, body, set }) => {
+            requireOn(config.E2EE);
+            const claims = await claimsOf(request);
+            limit(limits.sync, `v2:${claims.userId}`);
+            await datasets.release(claims.userId, body.dataset, Buffer.from(body.rid, "hex"));
+            set.status = 204;
+          },
+          {
+            body: releaseRequest,
+            detail: {
+              summary: "Let the next write to a row bind its class and author anew (owners)",
+              tags: ["Encrypted sync"],
+              security: [{ bearer: [] }],
+            },
+          },
+        ),
     );
 
-  return { app, hub, auth, accounts, sync, sharing, collab };
+  return { app, hub, auth, accounts, sync, sharing, collab, datasets };
 }

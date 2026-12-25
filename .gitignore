@@ -55,3 +55,6 @@ PROMPT.md
 .env
 
 .reference-images
+
+# Releases of the apps kept to test the server against (apps/server/test/v2-old-clients.test.ts)
+apps/server/.old-clients

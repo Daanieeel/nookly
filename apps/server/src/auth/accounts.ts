@@ -89,6 +89,8 @@ const driverError = z.object({
   cause: z.object({ code: z.string().optional() }).optional(),
 });
 
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
 /// What a username may be: the same as the sign up form takes.
 const USERNAME = /^[A-Za-z0-9_.]{3,30}$/;
 
@@ -98,6 +100,12 @@ export class AccountService {
   private readonly db: Database;
   private readonly auth: Auth;
   private readonly storage: BlobStore | null;
+  /// What else an account deletion has to untie: the encrypted sync's datasets
+  /// (`DatasetService`). `check` may refuse before anything is deleted.
+  deletion?: {
+    check(userId: string): Promise<void>;
+    release(tx: Transaction, userId: string): Promise<void>;
+  };
   /// When each session was last written as used, so a busy device writes once a minute.
   private readonly touched = new Map<string, number>();
 
@@ -392,6 +400,7 @@ export class AccountService {
         "Confirm with your sign in provider before deleting the account.",
       );
     }
+    await this.deletion?.check(claims.userId);
     const [user] = await this.db.select().from(authUser).where(eq(authUser.id, claims.userId));
     // Files first: if storage fails the account stays, and deleting can be tried again.
     await this.storage?.deleteOwner(claims.userId);
@@ -399,6 +408,7 @@ export class AccountService {
       if (user && !isPlaceholderEmail(user.email)) {
         await tx.delete(shares).where(eq(shares.recipientEmail, user.email));
       }
+      await this.deletion?.release(tx, claims.userId);
       await tx.delete(authUser).where(eq(authUser.id, claims.userId));
       // Of its devices only the ones signed out from the list are still remembered, with
       // nothing about them but the token's hash.

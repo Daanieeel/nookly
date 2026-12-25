@@ -36,6 +36,18 @@ export class Hub {
     }
   }
 
+  /// A dataset of the encrypted sync (v2) changed. Apps before it ignore the message.
+  notifyDataset(userId: string, datasetId: string) {
+    const text = JSON.stringify({ type: "dataset-changes", dataset: datasetId });
+    for (const socket of this.sockets.get(userId) ?? []) {
+      try {
+        socket.send(text);
+      } catch {
+        // A socket that just closed; its close handler removes it.
+      }
+    }
+  }
+
   /// A session was ended: its devices hear it at once, instead of on their next request.
   /// `unauthorized` makes an app clear the device, so it is only for one signed out from
   /// the devices list; `forbidden` for any other end.

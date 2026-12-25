@@ -43,8 +43,12 @@ pub mod mention_keys;
 #[cfg(test)]
 pub(crate) mod migration_upgrade_tests;
 mod migrations;
+#[cfg(test)]
+pub(crate) use migrations::OVERLAY_BACKFILL;
 pub mod mindmap_layout;
 pub mod notes;
+#[cfg(test)]
+mod overlay_tests;
 pub mod page_json;
 #[cfg(test)]
 mod perf_baseline;
@@ -82,6 +86,8 @@ pub mod upgrade;
 #[cfg(test)]
 mod upgrade_tests;
 pub mod views;
+#[cfg(test)]
+pub(crate) mod write_lock_tests;
 
 use rusqlite::Connection;
 use std::sync::{Mutex, MutexGuard};
@@ -150,24 +156,88 @@ pub(crate) fn require_one_of(
     Ok(())
 }
 
-/// Runs `f` inside a SAVEPOINT, so a call that fails halfway leaves nothing
-/// behind: everything it wrote is rolled back. Savepoints nest, so this is
-/// safe inside a caller's own transaction or savepoint (Empty Trash, the
-/// CLI's `--dry-run`).
+/// Runs `f` as one write, so a call that fails halfway leaves nothing
+/// behind: everything it wrote is rolled back. Safe inside a caller's own
+/// transaction or savepoint (Empty Trash, the CLI's `--dry-run`), where it
+/// becomes a savepoint (see `WriteScope`).
 pub(crate) fn atomically<T>(
     conn: &Connection,
     f: impl FnOnce() -> crate::error::AppResult<T>,
 ) -> crate::error::AppResult<T> {
-    conn.execute_batch("SAVEPOINT atomically")?;
+    let scope = WriteScope::begin(conn, "atomically")?;
     match f() {
         Ok(value) => {
-            conn.execute_batch("RELEASE atomically")?;
+            scope.commit()?;
             Ok(value)
         }
         Err(e) => {
-            conn.execute_batch("ROLLBACK TO atomically; RELEASE atomically")?;
+            scope.rollback()?;
             Err(e)
         }
+    }
+}
+
+/// A transaction that holds the database's write lock from its start. The app and
+/// the CLI open the same file: a transaction that starts as a reader and writes
+/// later fails at once with "database is locked" when the other one wrote in
+/// between, since SQLite cannot wait out a reader turning into a writer. Taking
+/// the lock up front makes it wait for the other write instead (the connection's
+/// busy timeout). Every transaction that writes starts here or in `WriteScope`.
+pub(crate) fn write_transaction(conn: &Connection) -> rusqlite::Result<rusqlite::Transaction<'_>> {
+    rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)
+}
+
+/// A group of writes that land all or nothing. With no transaction open yet it
+/// starts one that holds the write lock from the start (see `write_transaction`);
+/// inside a caller's transaction or savepoint it is a savepoint named `name`, so
+/// rolling it back undoes only its own writes.
+pub(crate) struct WriteScope<'c> {
+    conn: &'c Connection,
+    name: &'static str,
+    outermost: bool,
+}
+
+impl<'c> WriteScope<'c> {
+    pub(crate) fn begin(conn: &'c Connection, name: &'static str) -> rusqlite::Result<Self> {
+        let outermost = conn.is_autocommit();
+        if outermost {
+            conn.execute_batch("BEGIN IMMEDIATE")?;
+        } else {
+            conn.execute_batch(&format!("SAVEPOINT {name}"))?;
+        }
+        Ok(Self {
+            conn,
+            name,
+            outermost,
+        })
+    }
+
+    /// Keeps the writes. A transaction that cannot commit is rolled back, so the
+    /// connection is never left inside it.
+    pub(crate) fn commit(self) -> rusqlite::Result<()> {
+        if !self.outermost {
+            return self.conn.execute_batch(&format!("RELEASE {}", self.name));
+        }
+        let committed = self.conn.execute_batch("COMMIT");
+        if committed.is_err() && !self.conn.is_autocommit() {
+            let _ = self.conn.execute_batch("ROLLBACK");
+        }
+        committed
+    }
+
+    /// Undoes the writes.
+    pub(crate) fn rollback(self) -> rusqlite::Result<()> {
+        if !self.outermost {
+            let name = self.name;
+            return self
+                .conn
+                .execute_batch(&format!("ROLLBACK TO {name}; RELEASE {name}"));
+        }
+        // SQLite may already have rolled the transaction back after an error.
+        if self.conn.is_autocommit() {
+            return Ok(());
+        }
+        self.conn.execute_batch("ROLLBACK")
     }
 }
 
