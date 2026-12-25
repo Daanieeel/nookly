@@ -1,5 +1,4 @@
 import * as arrows from "@nookly/glass-icons/icons/arrows";
-import * as brands from "@nookly/glass-icons/icons/brands";
 import * as calendar from "@nookly/glass-icons/icons/calendar";
 import * as core from "@nookly/glass-icons/icons/core";
 import * as devices from "@nookly/glass-icons/icons/devices";
@@ -20,7 +19,6 @@ export const GLASS_FAMILIES: Families = {
   interface: interfaceIcons,
   symbols,
   world,
-  brands,
 };
 
 export const GLASS_ICON_COUNT = countIcons(GLASS_FAMILIES);

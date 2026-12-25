@@ -4,7 +4,7 @@ import type { PackSlug } from "@/lib/open-source";
 /// the icons themselves, so the number is written here; `counts.test.ts` fails when a
 /// release of the package changes it.
 export const ICON_COUNT = {
-  "glass-icons": 312,
-  "pebble-icons": 312,
-  "duotone-icons": 312,
+  "glass-icons": 356,
+  "pebble-icons": 356,
+  "duotone-icons": 356,
 } satisfies Record<PackSlug, number>;

@@ -17,7 +17,7 @@
   - Running, P3 server directory: `t3-8abd64db-6eb921e86c04c780`, branch `t3/e2ee-key-directory-server`: `f175bb89` (directory, sigchain, migration 0011); left: pairing relay, wraps, S1, S3.
   - After the freeze: refresh the server fixture `apps/server/test/fixtures/crypto-vectors.json` (a smaller copy made for the server tests, not the whole file) and the phone fixtures.
   - Later, from the audit: a fork resolution rule (own note before P6), and the automatic "complete the removal" rotation.
-  - `origin/main` moved on (1.8.2 to 1.8.4): merge it into this branch before the PR.
+  - `origin/main` (1.8.4) merged in on 2026-12-25.
   - Worktrees hold uncommitted work: never remove them before the developer committed or the lead saved it.
 - Next: fold the developers' branches in as they report, then bindings (desktop direct, phone Expo module with batch C call, wasm for the CLI host), the format freeze with the audit thread on the finished spec, plan hygiene once the owner confirmed FINDINGS, then P3.
 - Resumed 2026-12-09 evening. Owner: parallelize hard, subagents are extra developers.
@@ -33,7 +33,7 @@
   - [x] P1 threat model `docs/development/e2ee-threat-model.md` (commit `2cb032a2`). Its 22 open questions were answered by the audit thread: FINDINGS "Answers to the threat model gaps" T1 to T22 (commit `9f1e1920`). Buildable now: T1, T2, T4 to T9, T11, T13, T15 to T22 (passed to the crypto and server developers). Waiting for the owner: T3 (signed checkpoints against omission), T10 (user presence for destructive `manage` signatures), T14 (exclude `nookly.db` from device backups).
   - Working assumption for all of them: FINDINGS are applied as written (owner: "beachte diese während deiner umsetzung"); the freeze still waits for the owner and the audit thread.
 - Waiting for the owner: confirm dropping 0c and 0e (contradicts `01-decisions.md`), confirm `collab-e2ee-plan/FINDINGS.md`, decide T3, T10, T14 (FINDINGS answers); then the plan hygiene.
-- Not pushed, no PR yet.
+- Draft PR from this branch to `main`, opened 2026-12-25. Owner: checks run on the PR (GitHub's runners), not on this machine. Locally only the isolated tests of the change being written. Push after folding a developer's branch in, then read the PR checks. Never merge.
 
 ## How to continue
 

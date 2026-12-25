@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { type Piece, parseField } from "./html.ts";
 import { bad } from "./package.ts";
-import { isClozeConfig } from "./proto.ts";
+import { isClozeConfig, protoFields } from "./proto.ts";
 import { type ReadDb, int, text } from "./sqlite.ts";
+import { renderTemplate } from "./template.ts";
 
 /// A note read from the collection: its two sides, and the deck its card is in.
 export interface Note {
@@ -40,7 +41,26 @@ async function legacyObjects(db: ReadDb, column: "models" | "decks") {
   const parsed = z
     .record(
       z.string(),
-      z.object({ type: z.number().optional(), name: z.string().optional() }).loose(),
+      z
+        .object({
+          type: z.number().optional(),
+          name: z.string().optional(),
+          flds: z
+            .array(z.object({ name: z.string(), ord: z.number().optional() }).loose())
+            .optional(),
+          tmpls: z
+            .array(
+              z
+                .object({
+                  ord: z.number().optional(),
+                  qfmt: z.string().optional(),
+                  afmt: z.string().optional(),
+                })
+                .loose(),
+            )
+            .optional(),
+        })
+        .loose(),
     )
     .safeParse(json);
   return parsed.success ? parsed.data : {};
@@ -62,6 +82,78 @@ async function clozeModels(db: ReadDb): Promise<Set<number>> {
   return found;
 }
 
+/// What a note type shows: the names of its fields and its first template.
+interface NoteType {
+  fields: string[];
+  question: string;
+  answer: string;
+}
+
+const byOrder = <T extends { ord?: number | undefined }>(items: T[] = []) =>
+  [...items].sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+
+/// The note types by id. Those whose fields or template cannot be read are left out.
+async function noteTypes(db: ReadDb): Promise<Map<number, NoteType>> {
+  const found = new Map<number, NoteType>();
+  const entry = (id: number) => {
+    const known = found.get(id) ?? { fields: [], question: "", answer: "" };
+    found.set(id, known);
+    return known;
+  };
+  if (await hasTable(db, "notetypes")) {
+    // The newest layout: fields and templates are tables of their own.
+    if (await hasTable(db, "fields")) {
+      for (const row of await db.all("SELECT ntid, name FROM fields ORDER BY ntid, ord")) {
+        entry(int(row.ntid)).fields.push(text(row.name));
+      }
+    }
+    if (await hasTable(db, "templates")) {
+      const seen = new Set<number>();
+      for (const row of await db.all("SELECT ntid, config FROM templates ORDER BY ntid, ord")) {
+        const id = int(row.ntid);
+        if (seen.has(id) || !(row.config instanceof Uint8Array)) continue;
+        seen.add(id);
+        const note = entry(id);
+        const decoder = new TextDecoder();
+        for (const { field, wire } of protoFields(row.config)) {
+          if (wire.kind !== "bytes") continue;
+          if (field === 1) note.question = decoder.decode(wire.bytes);
+          else if (field === 2) note.answer = decoder.decode(wire.bytes);
+        }
+      }
+    }
+  } else {
+    for (const [id, model] of Object.entries(await legacyObjects(db, "models"))) {
+      const [template] = byOrder(model.tmpls);
+      found.set(Number(id), {
+        fields: byOrder(model.flds).map((f) => f.name),
+        question: template?.qfmt ?? "",
+        answer: template?.afmt ?? "",
+      });
+    }
+  }
+  for (const [id, note] of found) {
+    if (note.fields.length === 0 || note.question.trim() === "") found.delete(id);
+  }
+  return found;
+}
+
+/// The two sides of a note: what its note type's first template shows, or its first two fields
+/// when the note type has none Nookly can read or the template shows nothing.
+function sidesOf(
+  noteType: NoteType | undefined,
+  fields: [string, string, ...string[]],
+): Pick<Note, "front" | "back"> {
+  if (noteType) {
+    const values = new Map(noteType.fields.map((name, index) => [name, fields[index] ?? ""]));
+    const front = parseField(renderTemplate(noteType.question, values, ""));
+    // The answer repeats the question as `{{FrontSide}}`; the back is what it adds.
+    const back = parseField(renderTemplate(noteType.answer, values, ""));
+    if (front.length > 0 || back.length > 0) return { front, back };
+  }
+  return { front: parseField(fields[0]), back: parseField(fields[1]) };
+}
+
 /// The names of the decks by id.
 async function deckNames(db: ReadDb): Promise<Map<number, string>> {
   const names = new Map<number, string>();
@@ -80,6 +172,7 @@ async function deckNames(db: ReadDb): Promise<Map<number, string>> {
 
 export async function readCollection(db: ReadDb): Promise<Collection> {
   const cloze = await clozeModels(db);
+  const types = await noteTypes(db);
   const names = await deckNames(db);
   // The deck of a note is the one its first card is in (the original one, for a card that
   // sits in a filtered deck right now).
@@ -97,12 +190,12 @@ export async function readCollection(db: ReadDb): Promise<Collection> {
       collection.cloze += 1;
       continue;
     }
-    const [front, back] = text(row.flds).split(FIELD_SEPARATOR);
+    const [front, back, ...more] = text(row.flds).split(FIELD_SEPARATOR);
     if (front === undefined || back === undefined) {
       collection.incomplete += 1;
       continue;
     }
-    const sides = { front: parseField(front), back: parseField(back) };
+    const sides = sidesOf(types.get(int(row.mid)), [front, back, ...more]);
     if (sides.front.length === 0 && sides.back.length === 0) {
       collection.incomplete += 1;
       continue;

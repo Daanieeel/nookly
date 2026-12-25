@@ -1,6 +1,36 @@
 {
   "versions": [
     {
+      "version": "1.9.0",
+      "date": "2026-12-25",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed saving sometimes failing with \"database is locked\" when the app and the command line change your data at the same time. One now waits for the other."
+        ]
+      }
+    },
+    {
+      "version": "1.8.3",
+      "date": "2026-12-17",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed importing an Anki deck whose cards use their own layout: the card now shows the question on the front and the answer on the back, with its pictures, instead of the card's ID on the front and the question on the back."
+        ]
+      }
+    },
+    {
+      "version": "1.8.2",
+      "date": "2026-12-11",
+      "highlights": [],
+      "more": {
+        "Fixed": [
+          "Fixed pages and notes sometimes taking very long to open right after changes from your other devices arrived."
+        ]
+      }
+    },
+    {
       "version": "1.8.1",
       "date": "2026-12-08",
       "highlights": [],

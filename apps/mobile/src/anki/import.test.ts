@@ -15,6 +15,7 @@ import {
   type TestNote,
   basic,
   buildPackage,
+  templated,
 } from "./test-package.ts";
 import { nodeEngine } from "./test-sqlite.ts";
 import { memorySource } from "./zip.ts";
@@ -68,6 +69,52 @@ describe("importing an Anki package", () => {
       ]);
       const cards = await listCards(db, id);
       expect(cards.every((c) => c.state === "new" && c.reps === 0 && !c.lastReviewAt)).toBe(true);
+    }
+  });
+
+  it("makes a card of what the note type's template shows, in both layouts", async () => {
+    // Bug: the first two fields were taken as front and back, so a custom note type whose first
+    // field is an id made the id the front and the question the back, and the answer was lost.
+    for (const layout of LAYOUTS) {
+      const { db, other } = await setup();
+      const source = await pack(
+        layout,
+        [
+          templated(["k1-01", "<p>What is <b>latency</b>?</p>", "", "<p>Delay.</p>", "K1"]),
+          templated([
+            "k1-02",
+            "<p>Name the layers.</p>",
+            '<img src="layers.png">',
+            "<ul><li>One</li><li>Two</li></ul>",
+            "K1",
+          ]),
+          // The answer is all the note holds: it is still a card.
+          templated(["", "", "", "Only an answer", ""]),
+        ],
+        [["layers.png", Uint8Array.from([137, 80, 78, 71])]],
+      );
+      const preview = await previewApkg(source, "x.apkg", nodeEngine);
+      expect(preview.items[0]?.text).toBe("K1 \u00b7 k1-01");
+      const id = await importApkg(db, other, source, "x.apkg", nodeEngine, new Folder());
+      const cards = await listCards(db, id);
+      expect(cards).toHaveLength(3);
+
+      // The question as the template lays it out, the answer without the question again.
+      expect(cards[0]?.front).toBe("K1 \u00b7 k1-01\nWhat is **latency**?");
+      expect(cards[0]?.back).toBe("Delay.\nNo picture");
+
+      const front = cards[1]?.frontBlocks ?? [];
+      expect(front[0]).toMatchObject({
+        type: "paragraph",
+        content: "K1 \u00b7 k1-02\nName the layers.",
+      });
+      expect(front[1]?.type).toBe("image");
+      expect(front[1]?.content.startsWith("[layers.png](mention:")).toBe(true);
+      const back = cards[1]?.backBlocks ?? [];
+      expect(back).toHaveLength(1);
+      expect(back[0]).toMatchObject({ type: "bulleted_list", content: "One\nTwo" });
+
+      expect(cards[2]?.back).toBe("Only an answer\nNo picture");
     }
   });
 

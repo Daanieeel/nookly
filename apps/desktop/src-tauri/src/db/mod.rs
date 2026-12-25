@@ -1,5 +1,6 @@
 pub mod anki;
 pub mod anki_html;
+pub mod anki_template;
 #[cfg(test)]
 mod anki_tests;
 pub mod ascii_frame;

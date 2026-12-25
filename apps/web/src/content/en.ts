@@ -345,7 +345,6 @@ export const en = {
         interface: "Interface",
         symbols: "Symbols",
         world: "World",
-        brands: "Brands",
       },
       size: "Size",
       surface: "Surface",

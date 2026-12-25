@@ -8,35 +8,30 @@ function iconOf(container: HTMLElement) {
   return svg;
 }
 
-/// Every colour a glass logo is painted with.
-function colours(svg: SVGElement) {
-  return new Set(
-    [...svg.querySelectorAll("[fill], [stop-color]")]
-      .flatMap((el) => [el.getAttribute("fill"), el.getAttribute("stop-color")])
-      .filter((value): value is string => Boolean(value) && !value?.startsWith("url("))
-      .map((value) => value.toLowerCase()),
-  );
-}
-
 describe("BrandIcon", () => {
-  it("draws the three systems with the icon pack's glass logos", () => {
-    for (const brand of ["windows", "linux", "apple"] as const) {
+  it("draws the three systems with the shared system logos", () => {
+    for (const [brand, os] of [
+      ["windows", "windows"],
+      ["linux", "linux"],
+      ["apple", "apple"],
+    ] as const) {
       const { container } = render(<BrandIcon brand={brand} />);
-      expect(iconOf(container).hasAttribute("data-glass-icon")).toBe(true);
+      expect(iconOf(container).getAttribute("data-os-logo")).toBe(os);
     }
   });
 
-  it("paints a logo in its brand colours, and in the text colour when it is not coloured", () => {
+  it("paints Windows in its blue, and in the text colour when it is not coloured", () => {
     const brand = render(<BrandIcon brand="windows" />);
     const mono = render(<BrandIcon brand="windows" colored={false} />);
-    expect(colours(iconOf(brand.container))).not.toEqual(colours(iconOf(mono.container)));
-    expect(colours(iconOf(mono.container))).toContain("currentcolor");
+    expect(iconOf(brand.container).getAttribute("fill")).toBe("#0078d4");
+    expect(iconOf(mono.container).getAttribute("fill")).toBe("currentColor");
   });
 
-  it("gives Apple's logo, which has no colour, a light and a dark surface", () => {
-    const light = render(<BrandIcon brand="apple" theme="light" />);
-    const dark = render(<BrandIcon brand="apple" theme="dark" />);
-    expect(light.container.innerHTML).not.toBe(dark.container.innerHTML);
+  it("draws Apple's and Linux's logos in the text colour, so they fit any surface", () => {
+    for (const brand of ["apple", "linux"] as const) {
+      const { container } = render(<BrandIcon brand={brand} />);
+      expect(iconOf(container).getAttribute("fill")).toBe("currentColor");
+    }
   });
 
   it("keeps the other marks in their brand colour", () => {

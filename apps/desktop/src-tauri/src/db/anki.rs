@@ -1,9 +1,10 @@
 //! Export and import of one Deck as an Anki package (`.apkg`).
 //!
 //! Import creates a new Deck whose cards are its own cards, never a separate Anki collection.
-//! A note of Anki's front and back kind (Basic, and any type whose first two fields are a
-//! question and an answer) becomes one card: its first field is the front and its second the
-//! back. Pictures come along as new Files in the chosen Space, the way the pictures of a
+//! A note becomes one card, as its note type's first template lays it out: the question is the
+//! front and the answer, without the question repeated, the back (`anki_template`). A note type
+//! with no template Nookly can read (or one that shows nothing) falls back to the first two
+//! fields, which is what Basic is. Pictures come along as new Files in the chosen Space, the way the pictures of a
 //! `nookly-deck` file do, and so do sounds, as audio blocks. A picture the package does not
 //! hold becomes a paragraph with its name. Everything Anki keeps about studying (scheduling,
 //! review history, the study options of a deck) stays behind: imported cards start as new.
@@ -20,6 +21,7 @@
 //! what is kept in memory: only the collection and one picture at a time are read.
 
 use crate::db::anki_html::{self, Piece};
+use crate::db::anki_template;
 use crate::db::decks::{self, Face};
 use crate::db::entities::Entity;
 use crate::db::page_json::BlockJson;
@@ -325,6 +327,121 @@ fn cloze_models(db: &Connection) -> AppResult<HashSet<i64>> {
     Ok(found)
 }
 
+/// What a note type shows: the names of its fields and its first template.
+#[derive(Default)]
+struct NoteType {
+    fields: Vec<String>,
+    question: String,
+    answer: String,
+}
+
+/// The items of a note type's `flds` or `tmpls` list, in the order of their `ord`.
+fn by_order(list: &Value) -> Vec<&Value> {
+    let mut items: Vec<&Value> = list.as_array().into_iter().flatten().collect();
+    items.sort_by_key(|item| item["ord"].as_i64().unwrap_or(0));
+    items
+}
+
+fn text(item: Option<&Value>, key: &str) -> String {
+    item.and_then(|i| i[key].as_str()).unwrap_or("").to_string()
+}
+
+/// The note types by id. Those whose fields or template cannot be read are left out.
+fn note_types(db: &Connection) -> AppResult<HashMap<i64, NoteType>> {
+    let mut found: HashMap<i64, NoteType> = HashMap::new();
+    if has_table(db, "notetypes") {
+        // The newest layout: fields and templates are tables of their own.
+        if has_table(db, "fields") {
+            let mut stmt = db
+                .prepare("SELECT ntid, name FROM fields ORDER BY ntid, ord")
+                .map_err(bad)?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
+                .map_err(bad)?;
+            for row in rows {
+                let (id, name) = row.map_err(bad)?;
+                found.entry(id).or_default().fields.push(name);
+            }
+        }
+        if has_table(db, "templates") {
+            let mut stmt = db
+                .prepare("SELECT ntid, config FROM templates ORDER BY ntid, ord")
+                .map_err(bad)?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?)))
+                .map_err(bad)?;
+            let mut seen = HashSet::new();
+            for row in rows {
+                let (id, config) = row.map_err(bad)?;
+                if !seen.insert(id) {
+                    continue;
+                }
+                let note_type = found.entry(id).or_default();
+                for (field, wire) in proto_fields(&config) {
+                    if let Wire::Bytes(text) = wire {
+                        let text = String::from_utf8_lossy(text).into_owned();
+                        match field {
+                            1 => note_type.question = text,
+                            2 => note_type.answer = text,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        let models: String = db
+            .query_row("SELECT models FROM col", [], |r| r.get(0))
+            .map_err(bad)?;
+        if let Ok(Value::Object(models)) = serde_json::from_str::<Value>(&models) {
+            for (id, model) in models {
+                let Ok(id) = id.parse() else { continue };
+                let template = by_order(&model["tmpls"]);
+                found.insert(
+                    id,
+                    NoteType {
+                        fields: by_order(&model["flds"])
+                            .into_iter()
+                            .map(|f| f["name"].as_str().unwrap_or("").to_string())
+                            .collect(),
+                        question: text(template.first().copied(), "qfmt"),
+                        answer: text(template.first().copied(), "afmt"),
+                    },
+                );
+            }
+        }
+    }
+    found.retain(|_, t| !t.fields.is_empty() && !t.question.trim().is_empty());
+    Ok(found)
+}
+
+/// The two sides of a note: what its note type's first template shows, or its first two fields
+/// when the note type has none Nookly can read or the template shows nothing.
+fn sides(note_type: Option<&NoteType>, fields: &[&str]) -> (Vec<Piece>, Vec<Piece>) {
+    if let Some(note_type) = note_type {
+        let values: HashMap<&str, &str> = note_type
+            .fields
+            .iter()
+            .map(String::as_str)
+            .zip(fields.iter().copied())
+            .collect();
+        let front = anki_template::render(&note_type.question, &values, "");
+        // The answer repeats the question as `{{FrontSide}}`; the back is what it adds.
+        let back = anki_template::render(&note_type.answer, &values, "");
+        let (front, back) = (
+            anki_html::parse_field(&front),
+            anki_html::parse_field(&back),
+        );
+        if !front.is_empty() || !back.is_empty() {
+            return (front, back);
+        }
+    }
+    (
+        anki_html::parse_field(fields[0]),
+        anki_html::parse_field(fields[1]),
+    )
+}
+
 /// The names of the decks by id.
 fn deck_names(db: &Connection) -> AppResult<HashMap<i64, String>> {
     let mut names = HashMap::new();
@@ -355,6 +472,7 @@ fn deck_names(db: &Connection) -> AppResult<HashMap<i64, String>> {
 
 fn read_collection(db: &Connection) -> AppResult<Collection> {
     let cloze = cloze_models(db)?;
+    let note_types = note_types(db)?;
     let names = deck_names(db)?;
     // The deck of a note is the one its first card is in (the original one, for a card that
     // sits in a filtered deck right now).
@@ -392,12 +510,12 @@ fn read_collection(db: &Connection) -> AppResult<Collection> {
             collection.cloze += 1;
             continue;
         }
-        let mut fields = fields.split('\u{1f}');
-        let (Some(front), Some(back)) = (fields.next(), fields.next()) else {
+        let fields: Vec<&str> = fields.split('\u{1f}').collect();
+        if fields.len() < 2 {
             collection.incomplete += 1;
             continue;
-        };
-        let (front, back) = (anki_html::parse_field(front), anki_html::parse_field(back));
+        }
+        let (front, back) = sides(note_types.get(&model), &fields);
         if front.is_empty() && back.is_empty() {
             collection.incomplete += 1;
             continue;

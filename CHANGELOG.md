@@ -2,7 +2,7 @@
 
 All notable changes to Nookly are listed here.
 
-## 1.9.0 (2026-12-09)
+## 1.9.0 (2026-12-25)
 
 ### Changed
 
@@ -11,6 +11,18 @@ All notable changes to Nookly are listed here.
 ### Fixed
 
 - Fixed saving sometimes failing with "database is locked" when the app and the command line change your data at the same time. One now waits for the other.
+
+## 1.8.3 (2026-12-17)
+
+### Fixed
+
+- Fixed importing an Anki deck whose cards use their own layout: the card now shows the question on the front and the answer on the back, with its pictures, instead of the card's ID on the front and the question on the back.
+
+## 1.8.2 (2026-12-11)
+
+### Fixed
+
+- Fixed pages and notes sometimes taking very long to open right after changes from your other devices arrived.
 
 ## 1.8.1 (2026-12-08)
 
